@@ -60,33 +60,44 @@ else
 fi
 
 if [[ -n "$NGINX_DUMP" ]]; then
-  # Prefer the vhost for CHURCHHUB_PUBLIC_URL (ignore other sites' /media/ alias blocks).
-  MEDIA_SERVER_SCOPE=""
+  PUBLIC_HOST=""
   if [[ -n "$PUBLIC_URL" ]]; then
     PUBLIC_HOST="${PUBLIC_URL#https://}"
     PUBLIC_HOST="${PUBLIC_HOST#http://}"
     PUBLIC_HOST="${PUBLIC_HOST%%/*}"
-    if [[ -n "$PUBLIC_HOST" ]]; then
-      MEDIA_SERVER_SCOPE="$(echo "$NGINX_DUMP" | awk -v host="$PUBLIC_HOST" '
-        $0 ~ ("server_name[[:space:]]+" host ";") { in_srv=1; next }
-        in_srv && /^[[:space:]]*server[[:space:]]*\{/ { in_srv=0 }
-        in_srv { print }
-      ')"
-    fi
   fi
-  NGINX_MEDIA_SOURCE="${MEDIA_SERVER_SCOPE:-$NGINX_DUMP}"
 
-  # Catch-all location /media/ { ... } must use proxy_pass, not alias (branding subpaths may alias).
+  NGINX_MEDIA_SOURCE=""
+  for vhost in /etc/nginx/sites-enabled/churchhub /etc/nginx/sites-available/churchhub; do
+    if [[ -n "$PUBLIC_HOST" && -r "$vhost" ]] && grep -q "$PUBLIC_HOST" "$vhost"; then
+      NGINX_MEDIA_SOURCE="$(cat "$vhost")"
+      break
+    fi
+  done
+  if [[ -z "$NGINX_MEDIA_SOURCE" && -n "$PUBLIC_HOST" ]]; then
+    NGINX_MEDIA_SOURCE="$(echo "$NGINX_DUMP" | awk -v host="$PUBLIC_HOST" '
+      $0 ~ ("server_name[[:space:]].*" host) { in_srv=1 }
+      in_srv && /^[[:space:]]*server[[:space:]]*\{/ && !($0 ~ ("server_name[[:space:]].*" host)) { exit }
+      in_srv { print }
+    ')"
+  fi
+  if [[ -z "$NGINX_MEDIA_SOURCE" ]]; then
+    NGINX_MEDIA_SOURCE="$NGINX_DUMP"
+  fi
+
+  # Catch-all location /media/ { ... } — not /media/platform/... (branding may use alias).
   MEDIA_BLOCK="$(echo "$NGINX_MEDIA_SOURCE" | awk '
-    /location \/media\/ \{/ { capture=1; block=$0; next }
+    /^[[:space:]]*location \/media\/ \{/ { capture=1; block=$0; next }
     capture { block=block "\n" $0 }
-    capture && /\}/ { print block; capture=0; block="" }
-  ' | tail -n 1)"
+    capture && /^[[:space:]]*\}/ { print block; capture=0; block="" }
+  ')"
 
   if [[ -z "$MEDIA_BLOCK" ]]; then
     note_warn "No exact 'location /media/' block in nginx -T (custom vhost?)"
-  elif echo "$MEDIA_BLOCK" | grep -qE 'proxy_pass[[:space:]]+http'; then
+  elif echo "$MEDIA_BLOCK" | grep -qE 'proxy_pass[[:space:]]+(http|https|unix:)'; then
     note_ok "location /media/ proxies to application"
+  elif echo "$MEDIA_BLOCK" | grep -qE 'proxy_pass[[:space:]]+[A-Za-z0-9_-]+'; then
+    note_ok "location /media/ proxies to application (upstream)"
   elif echo "$MEDIA_BLOCK" | grep -q 'alias'; then
     note_fail "location /media/ uses alias — bypasses Django protected_media (see deploy/nginx/churchhub.conf)"
   else

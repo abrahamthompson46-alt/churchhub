@@ -6,7 +6,14 @@ from django.urls import reverse
 
 from church_system.church_scope import get_active_church, require_church
 from church_system.flash import flash_info
-from permissions.checks import can_manage_finances, can_view_finance_reports, can_view_reports
+from permissions.checks import (
+    can_export_reports_csv,
+    can_export_reports_excel,
+    can_export_reports_pdf,
+    can_manage_finances,
+    can_view_finance_reports,
+    can_view_reports,
+)
 from transactions.models import Account
 
 from . import repositories as repo
@@ -54,6 +61,18 @@ def _hierarchy_kwargs(cleaned):
 
 def _check_report_access(user, report_key, active_church=None):
     return user_may_access_report(user, report_key, active_church=active_church)
+
+
+def _require_report_export_permission(user, export_fmt):
+    """KL-SEC-03: format-specific export permission (view alone is not enough)."""
+    checkers = {
+        "csv": can_export_reports_csv,
+        "excel": can_export_reports_excel,
+        "pdf": can_export_reports_pdf,
+    }
+    checker = checkers.get(export_fmt)
+    if not checker or not checker(user):
+        raise PermissionDenied
 
 
 def _export_query_string(request, export_fmt, async_export=False):
@@ -163,6 +182,7 @@ def export_job_download(request, pk):
     job = selectors.export_job_for_user(request.user, pk)
     if not job.is_ready:
         raise Http404
+    _require_report_export_permission(request.user, job.export_format)
     return FileResponse(
         job.export_file.open("rb"),
         content_type=job.content_type,
@@ -193,6 +213,7 @@ def run_report(request, report_key):
     show_zeros = _flag_enabled(request.GET.get("show_zeros")) if report_key == "trial_balance" else False
 
     if form.is_valid() and want_async:
+        _require_report_export_permission(request.user, export_fmt)
         # Skip sync build_report — Celery rebuilds the export (avoids double work)
         params = _report_export_params(request, report_key, form.cleaned_data)
         job = _queue_async_export(
@@ -240,6 +261,7 @@ def run_report(request, report_key):
         )
 
     if data and export_fmt in ("csv", "excel", "pdf"):
+        _require_report_export_permission(request.user, export_fmt)
         params = _report_export_params(request, report_key, form.cleaned_data)
         row_count = len(data.get("rows") or [])
         log_report_access(

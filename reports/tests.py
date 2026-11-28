@@ -191,6 +191,24 @@ class ReportsTests(TestCase):
         self.assertTrue(meta.get("requires_advanced"))
         self.assertNotIn("requires_feature", meta)
 
+    def test_csv_export_denied_without_export_permission(self):
+        from permissions.models import Permission, PermissionOverride
+
+        perm = Permission.objects.get(codename="export_reports_csv")
+        PermissionOverride.objects.create(
+            user=self.treasury,
+            permission=perm,
+            granted=False,
+            reason="Test deny export",
+        )
+        self._login("treasury_r")
+        session = self.client.session
+        session["current_church_id"] = str(self.church.pk)
+        session.save()
+        url = reverse("reports:run", args=["financial_summary"])
+        response = self.client.get(url, {"period": "monthly", "export": "csv"})
+        self.assertEqual(response.status_code, 403)
+
     def test_run_report_writes_audit_log(self):
         self._login("treasury_r")
         before = ReportAccessAuditLog.objects.count()

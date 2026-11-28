@@ -168,6 +168,29 @@ class RemittancePolicyTests(TestCase):
         batch.refresh_from_db()
         self.assertEqual(batch.status, "POSTED")
 
+    def test_church_settlement_requires_open_working_day(self):
+        from transactions.services import WorkingDayClosedError, close_working_day
+
+        txn = record_receipt(
+            church=self.church,
+            created_by=self.treasurer,
+            tithe_amount=Decimal("50.00"),
+        )
+        approve_transaction(txn, self.pastor)
+        today = timezone.now().date()
+        batch = create_settlement_draft(
+            from_unit_type="CHURCH",
+            from_unit_id=self.church.pk,
+            offering_type="TITHE",
+            period_start=today.replace(day=1),
+            period_end=today,
+            user=self.treasurer,
+            church=self.church,
+        )
+        close_working_day(self.church, self.pastor)
+        with self.assertRaises(WorkingDayClosedError):
+            post_settlement_batch(batch, self.pastor)
+
     def test_district_settlement_posts_on_child_church_coa(self):
         """District→conference posting writes church-scoped clearing journals."""
         txn = record_receipt(

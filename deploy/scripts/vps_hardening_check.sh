@@ -12,6 +12,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
+PUBLIC_URL="${CHURCHHUB_PUBLIC_URL:-}"
 
 echo "=== ChurchHub VPS hardening check ($(date -u +%Y-%m-%dT%H:%M:%SZ)) ==="
 echo "App root: $ROOT"
@@ -59,8 +60,24 @@ else
 fi
 
 if [[ -n "$NGINX_DUMP" ]]; then
+  # Prefer the vhost for CHURCHHUB_PUBLIC_URL (ignore other sites' /media/ alias blocks).
+  MEDIA_SERVER_SCOPE=""
+  if [[ -n "$PUBLIC_URL" ]]; then
+    PUBLIC_HOST="${PUBLIC_URL#https://}"
+    PUBLIC_HOST="${PUBLIC_HOST#http://}"
+    PUBLIC_HOST="${PUBLIC_HOST%%/*}"
+    if [[ -n "$PUBLIC_HOST" ]]; then
+      MEDIA_SERVER_SCOPE="$(echo "$NGINX_DUMP" | awk -v host="$PUBLIC_HOST" '
+        $0 ~ ("server_name[[:space:]]+" host ";") { in_srv=1; next }
+        in_srv && /^[[:space:]]*server[[:space:]]*\{/ { in_srv=0 }
+        in_srv { print }
+      ')"
+    fi
+  fi
+  NGINX_MEDIA_SOURCE="${MEDIA_SERVER_SCOPE:-$NGINX_DUMP}"
+
   # Catch-all location /media/ { ... } must use proxy_pass, not alias (branding subpaths may alias).
-  MEDIA_BLOCK="$(echo "$NGINX_DUMP" | awk '
+  MEDIA_BLOCK="$(echo "$NGINX_MEDIA_SOURCE" | awk '
     /location \/media\/ \{/ { capture=1; block=$0; next }
     capture { block=block "\n" $0 }
     capture && /\}/ { print block; capture=0; block="" }
@@ -76,7 +93,7 @@ if [[ -n "$NGINX_DUMP" ]]; then
     note_warn "location /media/ block found but proxy_pass not detected — review manually"
   fi
 
-  if echo "$NGINX_DUMP" | grep -q 'location /internal-media/'; then
+  if echo "$NGINX_MEDIA_SOURCE" | grep -q 'location /internal-media/'; then
     note_ok "internal-media location present for X-Accel-Redirect"
   else
     note_warn "No /internal-media/ block — MEDIA_X_ACCEL_REDIRECT may not work"
@@ -85,7 +102,6 @@ fi
 
 echo
 echo "--- Optional: anonymous fetch of a non-public media path ---"
-PUBLIC_URL="${CHURCHHUB_PUBLIC_URL:-}"
 PROBE_PATH="${CHURCHHUB_MEDIA_PROBE_PATH:-/media/members/photos/probe-not-a-real-file.jpg}"
 if [[ -n "$PUBLIC_URL" ]] && command -v curl >/dev/null 2>&1; then
   code="$(curl -sS -o /dev/null -w "%{http_code}" "${PUBLIC_URL%/}${PROBE_PATH}" || true)"

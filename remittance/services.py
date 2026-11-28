@@ -834,6 +834,7 @@ def post_settlement_batch(batch, user):
         _log_audit,
         approve_module_journal,
         assert_period_open,
+        assert_working_day_allows_posting,
         validate_transaction_balance,
     )
 
@@ -855,6 +856,7 @@ def post_settlement_batch(batch, user):
             offering_type=batch.offering_type,
         )
         assert_period_open(church, batch.period_end)
+        assert_working_day_allows_posting(church, batch.period_end)
         payable_type = (
             "TITHE_REMIT_PAYABLE"
             if batch.offering_type == "TITHE"

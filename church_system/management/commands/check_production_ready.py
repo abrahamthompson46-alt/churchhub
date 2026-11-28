@@ -39,6 +39,24 @@ class Command(BaseCommand):
         note(int(getattr(settings, "SESSION_ABSOLUTE_AGE", 0) or 0) > 0, "Absolute session age configured")
         note(int(getattr(settings, "SECURE_HSTS_SECONDS", 0) or 0) >= 31536000, "HSTS at least 1 year")
 
+        env_name = (getattr(settings, "DJANGO_ENV", "") or "").strip().lower()
+        note(env_name == "production", "DJANGO_ENV is production", env_name or "(empty)")
+
+        if not debug:
+            note(
+                bool(getattr(settings, "MEDIA_X_ACCEL_REDIRECT", False)),
+                "MEDIA_X_ACCEL_REDIRECT enabled (private media via Nginx internal)",
+            )
+
+        cache_backend = (settings.CACHES.get("default") or {}).get("BACKEND", "")
+        require_redis = bool(getattr(settings, "REQUIRE_REDIS", False))
+        redis_ok = "redis" in cache_backend.lower()
+        note(
+            redis_ok or not require_redis,
+            "Cache uses Redis when REQUIRE_REDIS",
+            cache_backend.rsplit(".", 1)[-1] if cache_backend else "(none)",
+        )
+
         missing = 0
         for ok, label, detail in rows:
             mark = "OK" if ok else "MISSING"
@@ -50,7 +68,8 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write(
             "Operator-only (this command cannot do them): TLS at the edge, "
-            "UFW/Fail2Ban, offsite backup, manage.py migrate, "
+            "UFW/Fail2Ban, offsite backup, Nginx vhost alignment, "
+            "bash deploy/scripts/vps_hardening_check.sh, manage.py migrate, "
             "manage.py reencrypt_mfa_secrets, manage.py restore_drill."
         )
         if options["strict"] and missing:

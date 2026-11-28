@@ -18,7 +18,8 @@ Mark each item **Done** before declaring production live.
 - [ ] `REDIS_URL` set on **all** web and Celery workers
 - [ ] Email credentials / API keys via env only
 - [ ] `MFA_ENCRYPTION_KEY` set (required off PythonAnywhere); `manage.py reencrypt_mfa_secrets`
-- [ ] `python manage.py check_production_ready` (fix MISSING rows)
+- [ ] `python manage.py check_production_ready --strict` (fix MISSING rows)
+- [ ] `bash deploy/scripts/vps_hardening_check.sh` on the VPS (Nginx `/media/` proxies to Django; see `deploy/nginx/churchhub.conf`)
 - [ ] `python manage.py migrate` includes members.0012 and sitecontrol.0027
 - [ ] `CHURCHHUB_SESSION_ABSOLUTE_AGE` reviewed (default 12 hours)
 - [ ] Fail2Ban + UFW applied from `deploy/fail2ban/` and `deploy/firewall/ufw-churchhub.sh`

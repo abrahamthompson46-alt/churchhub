@@ -44,9 +44,9 @@ This document lists **accepted** limitations at RC1. Items marked **Blocker** mu
 
 | ID | Limitation | Severity | Pilot OK? | Mitigation |
 |----|------------|----------|-----------|------------|
-| KL-OPS-01 | Django always routes app `/media/` to `protected_media`. Repo Nginx template proxies private `/media/` through the app. **Live** `/etc/nginx/sites-enabled/churchhub` (checked 8 Nov 2026) still `alias`es `/media/` to disk, which **bypasses** Django ACL until an operator applies the template (`sudo`). Hostname CH-SEC-P2 is FIXED (`server_name mychurch.zreta.com`). | High | Not until live Nginx matches the template | Replace live `location /media/` alias with proxy + `internal` `/internal-media/`; see `deploy/nginx/churchhub.conf` |
+| KL-OPS-01 | **Current:** Django serves ACL on every `/media/` request (`church_system.urls` → `protected_media`). Production uses `MEDIA_X_ACCEL_REDIRECT` + Nginx `location /internal-media/`. Repo template `deploy/nginx/churchhub.conf` proxies catch-all `/media/` to Gunicorn (not disk `alias`). **Production VPS** `mychurch.zreta.com` verified 2026-11-29: `vps_hardening_check.sh` fail=0 (proxy + internal-media; anonymous probe 302). Re-run hardening after any Nginx edit; never leave a backup `*.bak` vhost in `sites-enabled`. | Low | Yes | `bash deploy/scripts/vps_hardening_check.sh`; keep branding `alias` only for explicit public paths |
 | KL-OPS-02 | LocMemCache if Redis missing with multi-worker Gunicorn | Critical | **No** | `REDIS_URL` required in production settings |
-| KL-OPS-03 | Restore drill evidence is operator-owned | Medium | Yes | Run drill before pilot; record in runbook |
+| KL-OPS-03 | Restore drill is operator-owned but **scripted** on VPS (`deploy/scripts/vps_setup_restore_drill.sh`); `check_production_ready` flags logs older than 90 days. Evidence on pilot VPS: `drill_20261129_145529.json`. | Medium | Yes (with drill log) | Quarterly `restore_drill`; fresh `backup_database --verify` |
 | KL-OPS-04 | Celery/Beat optional in dev; required for backups/async at scale | Medium | Yes | Run worker + Beat in pilot prod |
 | KL-OPS-05 | No built-in blue/green or canary deploy | Low | Yes | Render/manual rollback |
 

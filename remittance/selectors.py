@@ -40,8 +40,8 @@ def policies_for_unit(unit_type, unit_id):
 
 
 def policy_by_pk(pk):
-    """Deprecated: use get_policy_for_user for views (church/policy scope)."""
-    return get_object_or_404(RemittancePolicy, pk=pk)
+    """Unscoped lookup is forbidden — use get_policy_for_user."""
+    raise Http404
 
 
 def get_policy_for_user(request, pk):
@@ -246,8 +246,8 @@ def settlement_desk_summary(desk_type, desk_id, church_ids):
 
 
 def settlement_by_pk(pk):
-    """Deprecated: use get_settlement_for_user for views."""
-    return get_object_or_404(SettlementBatch, pk=pk)
+    """Unscoped lookup is forbidden — use get_settlement_for_user."""
+    raise Http404
 
 
 def get_settlement_for_user(request, pk):

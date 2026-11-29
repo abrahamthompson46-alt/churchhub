@@ -15,7 +15,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 | ID | Sev | Confidence | Class | Title |
 |----|-----|------------|-------|-------|
-| CH-ENT-001 | High | Strongly Indicated | Ops / Security | Live media/TLS edge unverified; stale KL-OPS-01 can undo the Django media gate |
+| CH-ENT-001 | High | Remediated (VPS) | Ops / Security | Media edge verified 2026-11-29; KL-OPS-01 corrected in docs |
 | CH-ENT-002 | High | Accepted | Accounting-control | Module journals skip ApprovalCase by design; checker uses actor_may_decide |
 | CH-ENT-003 | Medium | Confirmed | Accounting-control | Enterprise audit dual-write is best-effort; hash chain is Python-only |
 | CH-ENT-004 | Medium | Confirmed | Workflow / Usability | Pending reject has no reason; bulk approve lacks preflight |
@@ -25,7 +25,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-008 | Medium | Remediated | Workflow | Remittance desk GET aligns with nav (view_dashboard_finance) |
 | CH-ENT-009 | Medium | Confirmed | Ops | CI/deploy gaps (branch filter, 50% coverage, non-blocking audit, placeholder deploy) |
 | CH-ENT-010 | Medium | Remediated | Usability | Remittance two-lane legend on desk, settlement, payment (2026-11-29) |
-| CH-ENT-011 | Low | Strongly Indicated | Security (footgun) | Generic remittance `*_by_pk` selectors are unscoped |
+| CH-ENT-011 | Low | Remediated | Security (footgun) | `policy_by_pk` / `settlement_by_pk` fail closed (404) |
 | CH-ENT-012 | Low | Strongly Indicated | Security (tests) | CSRF middleware on; authenticated CSRF-negative tests narrow |
 | CH-ENT-013 | Medium | Strongly Indicated | Accounting-control | Audit immutability bypassable with privileged DB / bulk ORM |
 | CH-ENT-014 | Medium | Confirmed | Ops | Render blueprint omits MFA_ENCRYPTION_KEY and durable media |
@@ -40,17 +40,12 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-001 — High — Live edge and stale media-ops guidance
+## CH-ENT-001 — High — Live edge and stale media-ops guidance — **Remediated on VPS (2026-11-29)**
 
-1. **Domain / module:** Deployment, Nginx, `church_system.media_views`  
-2. **What exists:** Django always routes `media/<path:path>` to `protected_media` (`church_system/urls.py` lines 82–85). Production settings force HTTPS cookies/HSTS (`church_system/settings/production.py` 29–54). Repo Nginx template sends private media through Django (`deploy/nginx/churchhub.conf`). Historical CH-SEC-001 is FIXED in `docs/SECURITY_FINDINGS_REGISTER.md`. CH-SEC-P2 remains OPEN (hostname template vs live host).  
-3. **What is wrong:** Live vhost, `X-Accel-Redirect` `internal`, and bucket policy cannot be proven from git. `docs/KNOWN_LIMITATIONS.md` KL-OPS-01 still says media is **not** served by Django when `DEBUG=False`, which contradicts `urls.py`. An operator following KL-OPS-01 could point Nginx at disk and **bypass** object ACL.  
-4. **Impact:** Cross-tenant PII/export files if the edge skips Django.  
-5. **Confidence:** Strongly Indicated (code vs docs Confirmed; live host Unverified).  
-6. **Verify without destruction:** Compare live Nginx to `deploy/nginx/churchhub.conf`; request a foreign-church `/media/` path as a low-privilege user on **staging**; confirm 404 and no `X-Accel` on deny (pattern in `church_system/tests_media_access.py`).  
-7. **Remediation:** Fix KL-OPS-01; run production-readiness checklist; keep Django as the only ACL gate.  
-8. **Tests:** Existing media ACL tests; add a deploy-doc review checkbox. Migration: no.  
-9. **Class:** Ops / Security  
+1. **Evidence:** Production `mychurch.zreta.com` — `vps_hardening_check.sh` fail=0 (Nginx `/media/` proxies to app; `/internal-media/` present; anonymous media probe 302).  
+2. **Docs:** `docs/KNOWN_LIMITATIONS.md` KL-OPS-01 updated to match Django ACL + template; no longer claims disk-only media in production.  
+3. **Re-check:** After every Nginx vhost change; no duplicate `sites-enabled` backups.  
+4. **Class:** Ops / Security  
 
 ---
 
@@ -133,10 +128,10 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-011 — Low — Unscoped PK helpers
+## CH-ENT-011 — Low — Unscoped PK helpers — **Remediated (2026-11-29)**
 
-1. **Evidence:** `remittance/selectors.py` `policy_by_pk` / `settlement_by_pk` (~41–42, ~231–232). Callers currently re-check scope (`remittance/views.py` ~208–220, ~467–489). Safer pattern: `members/selectors.py` scoped get.  
-2. **Remediation:** Scoped selectors; cross-tenant PK tests.  
+1. **Current:** Views use `get_policy_for_user` / `get_settlement_for_user`. Legacy `policy_by_pk` / `settlement_by_pk` raise `Http404` (fail closed).  
+2. **Tests:** `remittance.tests_layers`; `remittance.tests_settlement_desk` foreign batch POST.  
 3. **Class:** Security (footgun)  
 
 ---

@@ -169,3 +169,26 @@ class RemittanceLayerTests(TestCase):
         self.assertTrue(
             SettlementBatch.objects.filter(pk=batch.pk).exists()
         )
+
+    def test_unscoped_policy_and_settlement_by_pk_fail_closed(self):
+        policy = RemittancePolicy.objects.filter(
+            unit_type="CHURCH", unit_id=self.church.pk
+        ).first()
+        batch = repo.create_settlement_batch(
+            offering_type="TITHE",
+            from_unit_type="CHURCH",
+            from_unit_id=self.church.pk,
+            to_unit_type="DISTRICT",
+            to_unit_id=self.church.district_id,
+            period_start=date.today().replace(day=1),
+            period_end=date.today(),
+            gross_received=Decimal("1.00"),
+            retain_amount=Decimal("0.00"),
+            remit_amount=Decimal("1.00"),
+            status="DRAFT",
+            created_by=self.user,
+        )
+        with self.assertRaises(Http404):
+            selectors.policy_by_pk(policy.pk)
+        with self.assertRaises(Http404):
+            selectors.settlement_by_pk(batch.pk)

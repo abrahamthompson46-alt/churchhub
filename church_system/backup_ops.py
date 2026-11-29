@@ -294,7 +294,8 @@ def psql_restore_gzip(sql_gz: Path, db: dict) -> None:
                 if not chunk:
                     break
                 psql_proc.stdin.write(chunk)
-        psql_proc.stdin.close()
+        # Do not close stdin before communicate() — Python 3.12+ raises
+        # ValueError: flush of closed file when communicate flushes stdin.
         _stdout, stderr = psql_proc.communicate()
         if psql_proc.returncode != 0:
             err = (stderr or b"").decode("utf-8", errors="replace")

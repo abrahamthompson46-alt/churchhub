@@ -328,8 +328,8 @@ Production health JSON redacts raw exception text. See `docs/WAVE1_OBSERVABILITY
 
 ## 11. CI/CD (Current)
 
-`.github/workflows/ci.yml`: lint (Ruff), SQLite+coverage, Postgres+Redis tests, pip-audit (advisory).  
-`.github/workflows/deploy-production.yml`: manual `workflow_dispatch` with GitHub Environment `production` approval gate.
+`.github/workflows/ci.yml`: lint (Ruff), SQLite+coverage (≥50%), Postgres+Redis tests, **blocking** `pip-audit`, `production-settings-smoke` (`manage.py check --deploy` with production settings), `workflow_dispatch`, PR concurrency cancel.  
+`.github/workflows/deploy-production.yml`: manual `workflow_dispatch` with GitHub Environment `production` approval; runs `makemigrations --check` before operator deploy (VPS steps in `docs/PRODUCTION_RUNBOOK.md`).
 
 ---
 

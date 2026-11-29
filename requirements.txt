@@ -9,7 +9,7 @@ gunicorn>=23.0.0
 whitenoise>=6.8.0
 et_xmlfile==2.0.0
 openpyxl==3.1.5
-pillow==12.3.0
+pillow>=13.0.0,<14
 psycopg2-binary==2.9.11
 PyMySQL>=1.1.0
 pysqlite3==0.6.0

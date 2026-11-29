@@ -23,7 +23,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-006 | Medium | Remediated | Accounting-control | Settlement post requires open working day (2026-11-29) |
 | CH-ENT-007 | Medium | Remediated | Accounting-control | Recon match audit + distinct finalizer (2026-11-29) |
 | CH-ENT-008 | Medium | Remediated | Workflow | Remittance desk GET aligns with nav (view_dashboard_finance) |
-| CH-ENT-009 | Medium | Confirmed | Ops | CI/deploy gaps (branch filter, 50% coverage, non-blocking audit, placeholder deploy) |
+| CH-ENT-009 | Medium | Partial | Ops | CI: blocking audit, prod smoke job, Pillow 13+; deploy gate still manual |
 | CH-ENT-010 | Medium | Remediated | Usability | Remittance two-lane legend on desk, settlement, payment (2026-11-29) |
 | CH-ENT-011 | Low | Remediated | Security (footgun) | `policy_by_pk` / `settlement_by_pk` fail closed (404) |
 | CH-ENT-012 | Low | Strongly Indicated | Security (tests) | CSRF middleware on; authenticated CSRF-negative tests narrow |
@@ -111,12 +111,11 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-009 — Medium — CI and release engineering
+## CH-ENT-009 — Medium — CI and release engineering — **Partial (2026-11-29)**
 
-1. **Evidence:** `.github/workflows/ci.yml` `on.push/pull_request` branches `main|master|develop`; coverage `--fail-under=50`; `dependency-audit` `continue-on-error: true`; `deploy-production.yml` is a manual placeholder.  
-2. **Impact:** This feature branch may merge with only local tests; dependency CVEs can ship; no automated prod deploy/rollback.  
-3. **Remediation:** PR into `develop`; raise coverage gate gradually; make audit blocking for High CVEs; document manual Render rollback.  
-4. **Class:** Ops  
+1. **Current:** `dependency-audit` blocking; Pillow `>=13.0.0`; `production-settings-smoke` job (`check --deploy`); CI `workflow_dispatch` + concurrency; deploy workflow runs migration check before notify. Coverage still 50%; no automated VPS deploy hook.  
+2. **Remaining:** Raise coverage floor; wire deploy workflow to provider hook when chosen.  
+3. **Class:** Ops  
 
 ---
 

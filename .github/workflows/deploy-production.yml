@@ -22,7 +22,21 @@ jobs:
           echo "Set confirm=deploy to proceed"
           exit 1
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Migration check (pre-deploy)
+        env:
+          DJANGO_SECRET_KEY: deploy-gate-secret-key-not-production-xx
+          DJANGO_DEBUG: "True"
+          DJANGO_ENV: development
+          DJANGO_SETTINGS_MODULE: church_system.settings
+        run: python manage.py makemigrations --check --dry-run
       - name: Notify
         run: |
           echo "Production deploy approved for ${{ github.sha }}"
-          echo "Hook your provider here (Render deploy hook, SSH, container promote)."
+          echo "Operator: VPS git pull, migrate, collectstatic, systemctl restart (see docs/PRODUCTION_RUNBOOK.md)."

@@ -81,6 +81,30 @@ def posted_church_settlement_overlaps_month(church, month_date, offering_types=N
     )
 
 
+def bank_remit_blocked_months(church, period_start, period_end):
+    """Month-start dates in range where bank/cut-off remittance already recorded."""
+    blocked = []
+    for month in iter_month_starts(period_start, period_end):
+        if bank_cutoff_remittance_active(church, month):
+            blocked.append(month)
+    return blocked
+
+
+def default_church_settlement_period(church, as_of):
+    """
+    Suggested draft period: working month, or the prior full month if this
+    month is already closed via bank remittance.
+    """
+    month = month_start(as_of)
+    if bank_cutoff_remittance_active(church, month):
+        if month.month == 1:
+            prev = date(month.year - 1, 12, 1)
+        else:
+            prev = date(month.year, month.month - 1, 1)
+        return prev, month_end(prev)
+    return month, as_of
+
+
 def assert_settlement_not_blocked_by_bank_remit(
     church, period_start, period_end, offering_type=None
 ):

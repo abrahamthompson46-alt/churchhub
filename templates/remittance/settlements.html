@@ -66,29 +66,37 @@
         {% endif %}
     </ul>
 
-    <details class="mb-3"{% if status_filter or offering_filter %} open{% endif %}>
+    <details class="mb-3"{% if status_filter or offering_filter or period_from or period_to %} open{% endif %}>
         <summary class="small text-muted" style="cursor:pointer">Filters</summary>
-        <form method="get" class="row g-2 align-items-end mt-2">
+        <form method="get" class="d-flex flex-wrap gap-2 align-items-end mt-2">
             <input type="hidden" name="desk_type" value="{{ desk.unit_type }}">
             <input type="hidden" name="desk_id" value="{{ desk.unit_id }}">
             <input type="hidden" name="tab" value="{{ tab }}">
-            <div class="col-auto">
+            <div>
                 <label class="form-label small text-muted mb-1">Status</label>
-                <select name="status" class="form-select form-select-sm">
+                <select name="status" class="form-select form-select-sm" style="max-width:7rem;">
                     <option value="">Any</option>
                     <option value="DRAFT" {% if status_filter == "DRAFT" %}selected{% endif %}>Draft</option>
                     <option value="POSTED" {% if status_filter == "POSTED" %}selected{% endif %}>Posted</option>
                 </select>
             </div>
-            <div class="col-auto">
+            <div>
                 <label class="form-label small text-muted mb-1">Offering</label>
-                <select name="offering" class="form-select form-select-sm">
+                <select name="offering" class="form-select form-select-sm" style="max-width:7.5rem;">
                     <option value="">Any</option>
                     <option value="TITHE" {% if offering_filter == "TITHE" %}selected{% endif %}>Tithe</option>
                     <option value="COMBINED" {% if offering_filter == "COMBINED" %}selected{% endif %}>Combined</option>
                 </select>
             </div>
-            <div class="col-auto">
+            <div>
+                <label class="form-label small text-muted mb-1">Period from</label>
+                <input type="date" name="period_from" class="form-control form-control-sm" style="max-width:9.5rem;" value="{% if period_from %}{{ period_from|date:'Y-m-d' }}{% endif %}">
+            </div>
+            <div>
+                <label class="form-label small text-muted mb-1">Period to</label>
+                <input type="date" name="period_to" class="form-control form-control-sm" style="max-width:9.5rem;" value="{% if period_to %}{{ period_to|date:'Y-m-d' }}{% endif %}">
+            </div>
+            <div>
                 <button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button>
             </div>
         </form>
@@ -99,28 +107,34 @@
     <details class="mb-4"{% if not batch_rows %} open{% endif %}>
         <summary class="small text-muted" style="cursor:pointer">New draft</summary>
         <div class="mt-3">
+            {% if draft_blocked_months %}
+            <div class="alert alert-info py-2 small mb-3" role="status">
+                <strong>Bank remittance already recorded</strong> for {{ draft_blocked_months|join:", " }}.
+                Settlement drafts cannot include those months — use a shorter period (e.g. one open month) or record cash only on the <a href="{% url 'dashboard:cutoff' %}">Remittance desk</a>.
+            </div>
+            {% endif %}
             {% if can_hierarchy_edit and hierarchy_draft_units %}
-            <form method="post" class="row g-2 align-items-end mb-3">
+            <form method="post" class="d-flex flex-wrap gap-2 align-items-end mb-3">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="create_draft">
                 <input type="hidden" name="draft_scope" value="hierarchy">
-                <div class="col-md-3">
+                <div>
                     <label class="form-label small text-muted mb-1">From unit</label>
                     {{ hierarchy_draft_form.from_unit }}
                 </div>
-                <div class="col-md-2">
+                <div>
                     <label class="form-label small text-muted mb-1">Offering</label>
                     {{ hierarchy_draft_form.offering_type }}
                 </div>
-                <div class="col-md-2">
+                <div>
                     <label class="form-label small text-muted mb-1">Start</label>
                     {{ hierarchy_draft_form.period_start }}
                 </div>
-                <div class="col-md-2">
+                <div>
                     <label class="form-label small text-muted mb-1">End</label>
                     {{ hierarchy_draft_form.period_end }}
                 </div>
-                <div class="col-md-3">
+                <div class="pb-1">
                     <button type="submit" class="btn btn-primary btn-sm">Create hierarchy draft</button>
                 </div>
             </form>
@@ -128,22 +142,22 @@
             <p class="small text-muted mb-3">This desk has no unit that can settle upward. Conference drafts need districts below, or a union linked in Organization.</p>
             {% endif %}
             {% if can_edit %}
-            <form method="post" class="row g-2 align-items-end">
+            <form method="post" class="d-flex flex-wrap gap-2 align-items-end">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="create_draft">
-                <div class="col-md-3">
+                <div>
                     <label class="form-label small text-muted mb-1">Offering</label>
                     {{ draft_form.offering_type }}
                 </div>
-                <div class="col-md-3">
+                <div>
                     <label class="form-label small text-muted mb-1">Start</label>
                     {{ draft_form.period_start }}
                 </div>
-                <div class="col-md-3">
+                <div>
                     <label class="form-label small text-muted mb-1">End</label>
                     {{ draft_form.period_end }}
                 </div>
-                <div class="col-md-3">
+                <div class="pb-1">
                     <button type="submit" class="btn btn-outline-primary btn-sm">Create church draft</button>
                 </div>
             </form>

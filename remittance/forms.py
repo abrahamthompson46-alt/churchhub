@@ -93,10 +93,35 @@ class RemittancePolicyForm(forms.ModelForm):
 class SettlementDraftForm(forms.Form):
     offering_type = forms.ChoiceField(
         choices=RemittancePolicy.OFFERING_TYPES,
-        widget=forms.Select(attrs=select_attrs()),
+        widget=forms.Select(attrs=select_attrs(style="max-width:9.5rem;")),
     )
-    period_start = forms.DateField(widget=forms.DateInput(attrs=input_attrs(type="date")))
-    period_end = forms.DateField(widget=forms.DateInput(attrs=input_attrs(type="date")))
+    period_start = forms.DateField(
+        widget=forms.DateInput(attrs=input_attrs(type="date", style="max-width:9.5rem;")),
+    )
+    period_end = forms.DateField(
+        widget=forms.DateInput(attrs=input_attrs(type="date", style="max-width:9.5rem;")),
+    )
+
+    def __init__(self, *args, church=None, **kwargs):
+        self.church = church
+        super().__init__(*args, **kwargs)
+
+    def _validate_bank_remit_window(self, church, start, end, offering_type=None):
+        if not church or not start or not end:
+            return
+        from remittance.cross_path import bank_remit_blocked_months
+
+        if offering_type and offering_type not in _PAYABLE_OFFERING_TYPES:
+            return
+        blocked = bank_remit_blocked_months(church, start, end)
+        if not blocked:
+            return
+        labels = ", ".join(m.strftime("%B %Y") for m in blocked)
+        raise ValidationError(
+            f"District bank remittance is already recorded for {labels}. "
+            "Shorten the period so it does not include those months "
+            "(settlement is ledger-only; cash was already posted on the Remittance desk)."
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -104,7 +129,17 @@ class SettlementDraftForm(forms.Form):
         end = cleaned.get("period_end")
         if start and end and end < start:
             raise ValidationError("Period end must be on or after period start.")
+        if self.church:
+            self._validate_bank_remit_window(
+                self.church,
+                start,
+                end,
+                offering_type=cleaned.get("offering_type"),
+            )
         return cleaned
+
+
+_PAYABLE_OFFERING_TYPES = ("TITHE", "COMBINED")
 
 
 class HierarchySettlementDraftForm(SettlementDraftForm):
@@ -116,12 +151,13 @@ class HierarchySettlementDraftForm(SettlementDraftForm):
     )
 
     def __init__(self, *args, user=None, church=None, desk_choices=None, **kwargs):
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, church=church, **kwargs)
         choices = desk_choices or []
         self.fields["from_unit"].choices = [("", "Select unit")] + [
             (f"{unit_type}:{unit_id}", label)
             for unit_type, unit_id, label in choices
         ]
+        self.fields["from_unit"].widget.attrs.setdefault("style", "max-width:14rem;")
 
     def clean_from_unit(self):
         raw = self.cleaned_data.get("from_unit") or ""
@@ -129,6 +165,21 @@ class HierarchySettlementDraftForm(SettlementDraftForm):
             raise ValidationError("Select the unit sending this settlement.")
         unit_type, unit_id = raw.split(":", 1)
         return unit_type.upper(), unit_id
+
+    def clean(self):
+        cleaned = super().clean()
+        from_unit = cleaned.get("from_unit")
+        if from_unit and from_unit[0] == "CHURCH":
+            from remittance import selectors
+
+            church = selectors.church_by_pk(from_unit[1])
+            self._validate_bank_remit_window(
+                church,
+                cleaned.get("period_start"),
+                cleaned.get("period_end"),
+                offering_type=cleaned.get("offering_type"),
+            )
+        return cleaned
 
 
 class WelfareCaseForm(forms.Form):

@@ -92,11 +92,22 @@ def active_policy_exists(unit_type, unit_id, offering_type, application_scope):
 # ---------------------------------------------------------------------------
 
 
-def settlements_for_church(church, limit=50):
-    return SettlementBatch.objects.filter(
+def _settlement_batches_overlap_period(qs, period_start, period_end):
+    if period_start and period_end:
+        return qs.filter(
+            period_start__lte=period_end,
+            period_end__gte=period_start,
+        )
+    return qs
+
+
+def settlements_for_church(church, limit=50, *, period_start=None, period_end=None):
+    qs = SettlementBatch.objects.filter(
         Q(from_unit_type="CHURCH", from_unit_id=church.pk)
         | Q(to_unit_type="CHURCH", to_unit_id=church.pk)
-    ).order_by("-period_end", "-created_at")[:limit]
+    )
+    qs = _settlement_batches_overlap_period(qs, period_start, period_end)
+    return qs.order_by("-period_end", "-created_at")[:limit]
 
 
 def settlements_incoming_to_unit(
@@ -162,6 +173,8 @@ def settlement_desk_batches(
     tab="all",
     status=None,
     offering_type=None,
+    period_start=None,
+    period_end=None,
     limit=100,
 ):
     """
@@ -192,6 +205,7 @@ def settlement_desk_batches(
         qs = qs.filter(status=status)
     if offering_type:
         qs = qs.filter(offering_type=offering_type)
+    qs = _settlement_batches_overlap_period(qs, period_start, period_end)
     qs = qs.order_by("-period_end", "-created_at").distinct()
     if limit:
         return qs[:limit]

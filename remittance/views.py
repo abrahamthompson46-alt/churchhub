@@ -259,6 +259,10 @@ def settlement_list(request):
     if status_filter and status_filter not in ("DRAFT", "POSTED", "VOID"):
         status_filter = None
     offering_filter = (request.GET.get("offering") or "").upper() or None
+    period_from = _parse_filter_date(request.GET.get("period_from"))
+    period_to = _parse_filter_date(request.GET.get("period_to"))
+    if period_from and period_to and period_to < period_from:
+        period_from, period_to = period_to, period_from
 
     manageable_ids = list(
         get_manageable_churches(request.user).values_list("pk", flat=True)
@@ -276,7 +280,13 @@ def settlement_list(request):
             for d in list_settlement_desks(request.user, church=church)
         ]
         if tab == "local" and show_local_church:
-            batches = list(selectors.settlements_for_church(church))
+            batches = list(
+                selectors.settlements_for_church(
+                    church,
+                    period_start=period_from,
+                    period_end=period_to,
+                )
+            )
             tab = "local"
         else:
             if tab == "local":
@@ -289,6 +299,8 @@ def settlement_list(request):
                     tab=tab,
                     status=status_filter,
                     offering_type=offering_filter,
+                    period_start=period_from,
+                    period_end=period_to,
                 )
             )
         incoming_batches = selectors.settlements_incoming_to_unit(
@@ -309,7 +321,13 @@ def settlement_list(request):
             desk.unit_type, desk.unit_id, manageable_ids
         )
     elif church:
-        batches = list(selectors.settlements_for_church(church))
+        batches = list(
+            selectors.settlements_for_church(
+                church,
+                period_start=period_from,
+                period_end=period_to,
+            )
+        )
         incoming_batches = (
             selectors.settlements_incoming_to_unit(
                 "DISTRICT", church.district_id
@@ -328,10 +346,31 @@ def settlement_list(request):
     else:
         raise PermissionDenied
 
+    from dashboard.services import _church_finance_as_of
+    from remittance.cross_path import (
+        bank_remit_blocked_months,
+        default_church_settlement_period,
+        month_end,
+        month_start,
+    )
+
+    as_of = _church_finance_as_of(church) if church else timezone.localdate()
+    if church:
+        draft_start, draft_end = default_church_settlement_period(church, as_of)
+    else:
+        draft_start, draft_end = month_start(as_of), as_of
     period_defaults = {
-        "period_start": timezone.now().date().replace(day=1),
-        "period_end": timezone.now().date(),
+        "period_start": draft_start,
+        "period_end": draft_end,
     }
+    draft_blocked_months = []
+    if church:
+        horizon_start = month_start(as_of.replace(year=as_of.year - 1))
+        horizon_end = month_end(as_of)
+        draft_blocked_months = [
+            m.strftime("%B %Y")
+            for m in bank_remit_blocked_months(church, horizon_start, horizon_end)
+        ]
     draft_from_units = (
         draftable_hierarchy_from_units(request.user, desk, church=church)
         if hierarchy_mode and desk
@@ -340,7 +379,11 @@ def settlement_list(request):
     hierarchy_initial = dict(period_defaults)
     if draft_from_units:
         hierarchy_initial["from_unit"] = f"{draft_from_units[0][0]}:{draft_from_units[0][1]}"
-    draft_form = SettlementDraftForm(request.POST or None, initial=period_defaults)
+    draft_form = SettlementDraftForm(
+        request.POST or None,
+        church=church,
+        initial=period_defaults,
+    )
     hierarchy_draft_form = HierarchySettlementDraftForm(
         request.POST or None,
         user=request.user,
@@ -382,10 +425,16 @@ def settlement_list(request):
                     return redirect(_settlements_redirect(desk, tab))
                 except RemittancePolicyError as exc:
                     flash_exception(request, exc)
+            else:
+                flash_exception(
+                    request,
+                    hierarchy_draft_form.errors.as_text()
+                    or "Could not create hierarchy draft.",
+                )
         else:
             if not can_create_church or not church:
                 raise PermissionDenied
-            draft_form = SettlementDraftForm(request.POST)
+            draft_form = SettlementDraftForm(request.POST, church=church)
             if draft_form.is_valid():
                 try:
                     create_settlement_draft(
@@ -401,6 +450,11 @@ def settlement_list(request):
                     return redirect(_settlements_redirect(desk, tab="local"))
                 except RemittancePolicyError as exc:
                     flash_exception(request, exc)
+            else:
+                flash_exception(
+                    request,
+                    draft_form.errors.as_text() or "Could not create church draft.",
+                )
 
     batch_rows = [
         {
@@ -437,7 +491,21 @@ def settlement_list(request):
         "can_manage_remittance_policy": can_manage_remittance_policy(request.user),
         "pack_start": period_defaults["period_start"],
         "pack_end": period_defaults["period_end"],
+        "period_from": period_from,
+        "period_to": period_to,
+        "draft_blocked_months": draft_blocked_months,
     })
+
+
+def _parse_filter_date(value):
+    if not value:
+        return None
+    from datetime import datetime
+
+    try:
+        return datetime.strptime(value.strip()[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
 
 
 def _assert_pack_export(user, export_fmt):

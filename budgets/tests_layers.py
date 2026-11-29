@@ -14,6 +14,7 @@ from budgets.services import (
     BudgetServiceError,
     budget_has_approved_actuals,
     budget_line_variance,
+    budget_summary,
     delete_budget,
     get_editable_budget,
     save_budget,
@@ -179,6 +180,33 @@ class BudgetsLayerTests(TestCase):
         with self.assertRaises(BudgetServiceError):
             delete_budget(budget, self.treasury_a, self.church_a)
         self.assertTrue(Budget.objects.filter(pk=budget.pk).exists())
+
+    def test_budget_summary_uses_bulk_actuals(self):
+        Budget.objects.create(
+            church=self.church_a,
+            level="CHURCH",
+            year=self.year,
+            account=self.income_a,
+            amount=Decimal("1000.00"),
+        )
+        Budget.objects.create(
+            church=self.church_a,
+            level="CHURCH",
+            year=self.year,
+            account=self.expense_a,
+            amount=Decimal("800.00"),
+        )
+        Budget.objects.create(
+            church=self.church_a,
+            level="CHURCH",
+            year=self.year,
+            account=Account.objects.get(church=self.church_a, name="Cash"),
+            amount=Decimal("50.00"),
+        )
+        with self.assertNumQueries(2):
+            rows = budget_summary(self.church_a, self.year, level="CHURCH")
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all(r["tracks_actual"] for r in rows))
 
     def test_variance_calculations(self):
         budget = Budget.objects.create(

@@ -86,7 +86,7 @@ def _churches_for_budget(budget):
     return selectors.churches_for_budget_qs(budget)
 
 
-def budget_line_variance(budget):
+def budget_line_variance(budget, *, actual_override=None):
     """Compute variance row for a single budget line."""
     account = budget.account
     if budget.level == "DEPARTMENT":
@@ -105,8 +105,11 @@ def budget_line_variance(budget):
             "notes": budget.notes,
         }
 
-    churches = _churches_for_budget(budget)
-    actual = _quantize(_account_actual(churches, account, budget.year))
+    if actual_override is not None:
+        actual = _quantize(actual_override)
+    else:
+        churches = _churches_for_budget(budget)
+        actual = _quantize(_account_actual(churches, account, budget.year))
     meta = _variance_meta(account.account_type, budget.amount, actual)
     return {
         "budget_id": budget.pk,
@@ -121,14 +124,29 @@ def budget_line_variance(budget):
 
 def budget_summary(church, year, level="CHURCH", district=None, conference=None):
     """Budget vs actual rows for a scope."""
-    budgets = budgets_for_scope(
-        church=church,
-        year=year,
-        level=level,
-        district=district,
-        conference=conference,
+    budgets = list(
+        budgets_for_scope(
+            church=church,
+            year=year,
+            level=level,
+            district=district,
+            conference=conference,
+        )
     )
-    return [budget_line_variance(b) for b in budgets]
+    if not budgets:
+        return []
+    churches = _churches_for_budget(budgets[0])
+    account_ids = [b.account_id for b in budgets if b.level != "DEPARTMENT"]
+    actual_map = selectors.account_actuals_for_year(churches, account_ids, year)
+    return [
+        budget_line_variance(
+            b,
+            actual_override=actual_map.get(b.account_id)
+            if b.level != "DEPARTMENT"
+            else None,
+        )
+        for b in budgets
+    ]
 
 
 def budget_kpis(rows):

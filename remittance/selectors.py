@@ -479,6 +479,25 @@ def welfare_fund_line_total(church, account) -> Decimal:
     return abs(total)
 
 
+def welfare_fund_balance_total_for_churches(churches_qs) -> Decimal:
+    """Sum welfare fund GL balances across churches (one aggregate, not per church)."""
+    from transactions.models import Account, TransactionLine
+
+    account_ids = Account.objects.filter(
+        church__in=churches_qs,
+        account_type="WELFARE_FUND",
+    ).values_list("pk", flat=True)
+    if not account_ids:
+        return Decimal("0.00")
+    total = TransactionLine.objects.filter(
+        account_id__in=account_ids,
+        transaction__church__in=churches_qs,
+        transaction__approval_status="APPROVED",
+        transaction__is_voided=False,
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    return abs(total)
+
+
 # ---------------------------------------------------------------------------
 # Welfare
 # ---------------------------------------------------------------------------

@@ -26,11 +26,11 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-009 | Medium | Partial | Ops | CI: blocking audit, prod smoke job, Pillow 13+; deploy gate still manual |
 | CH-ENT-010 | Medium | Remediated | Usability | Remittance two-lane legend on desk, settlement, payment (2026-11-29) |
 | CH-ENT-011 | Low | Remediated | Security (footgun) | `policy_by_pk` / `settlement_by_pk` fail closed (404) |
-| CH-ENT-012 | Low | Strongly Indicated | Security (tests) | CSRF middleware on; authenticated CSRF-negative tests narrow |
+| CH-ENT-012 | Low | Partial | Security (tests) | Finance approve/reject + switch-church CSRF tests (2026-11-29) |
 | CH-ENT-013 | Medium | Strongly Indicated | Accounting-control | Audit immutability bypassable with privileged DB / bulk ORM |
 | CH-ENT-014 | Medium | Confirmed | Ops | Render blueprint omits MFA_ENCRYPTION_KEY and durable media |
 | CH-ENT-015 | Low | Partial | Usability | Finance transactions + 403 use `page-shell` (2026-11-29) |
-| CH-ENT-016 | Medium | Strongly Indicated | Performance | Welfare/budget reports can N+1 across churches |
+| CH-ENT-016 | Medium | Remediated | Performance | Bulk welfare fund + budget actuals (2026-11-29) |
 | CH-ENT-017 | Low | Remediated | Usability | 403 church context + dashboard links (`church_system/views.py`) |
 | CH-ENT-018 | Low | Confirmed | Accessibility | Skip-link present; remaining unlabeled filters and icon-only portal nav |
 | CH-ENT-019 | Informational | Confirmed | Opportunity | UNION/GC settlement GL still refused (product, not a bug) |
@@ -133,10 +133,10 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-012 — Low — CSRF test breadth
+## CH-ENT-012 — Low — CSRF test breadth — **Partial (2026-11-29)**
 
-1. **Evidence:** `CsrfViewMiddleware` in `church_system/settings/base.py` ~157–183; no `csrf_exempt` hits in this review; focused public CSRF test in `sitecontrol/tests_marketing.py`. Writes use `@require_POST` (e.g. approve/reject).  
-2. **Remediation:** `Client(enforce_csrf_checks=True)` on finance, MFA, church switch.  
+1. **Current:** `transactions/tests_pending_workflow.py` (approve/reject); `dashboard/tests_csrf.py` (switch-church); `sitecontrol/tests_marketing.py` (public inquiry).  
+2. **Remaining:** MFA enroll/verify POSTs.  
 3. **Class:** Security (tests)  
 
 ---
@@ -167,11 +167,10 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-016 — Medium — Report N+1 risk
+## CH-ENT-016 — Medium — Report N+1 risk — **Remediated (2026-11-29)**
 
-1. **Evidence:** `reports/services.py` welfare-per-church; `budgets/services.py` `_account_actual` per line. No `assertNumQueries`. KL-QA-01.  
-2. **Confidence:** Strongly Indicated (pattern, not measured latency).  
-3. **Class:** Performance  
+1. **Current:** `welfare_fund_balance_total_for_churches`; `account_actuals_for_year` + batched `budget_summary`; regression query test in `budgets/tests_layers.py`.  
+2. **Class:** Performance  
 
 ---
 

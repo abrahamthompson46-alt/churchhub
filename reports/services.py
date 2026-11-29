@@ -1264,7 +1264,7 @@ def _asset_hierarchy_rollup_report(request, start, end, **hierarchy):
 
 
 def _welfare_register_report(request, start, end, **hierarchy):
-    from remittance.welfare_services import get_welfare_fund_balance
+    from remittance import selectors as welfare_selectors
 
     churches = _churches_in_scope(request, **hierarchy)
     church_list = list(churches)
@@ -1276,9 +1276,7 @@ def _welfare_register_report(request, start, end, **hierarchy):
     pending = cases.filter(status__in=("PENDING", "UNDER_REVIEW")).count()
     approved_awaiting = cases.filter(status="APPROVED").count()
 
-    fund_balance = Decimal("0")
-    for church in church_list:
-        fund_balance += get_welfare_fund_balance(church)
+    fund_balance = welfare_selectors.welfare_fund_balance_total_for_churches(churches)
 
     headers = ["Date", "Member", "Type", "Reference", "Amount", "Status"]
     rows = []

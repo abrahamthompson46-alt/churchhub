@@ -73,6 +73,28 @@ def account_actual_for_year(churches_qs, account, year):
     return abs(actual)
 
 
+def account_actuals_for_year(churches_qs, account_ids, year):
+    """Bulk actuals keyed by account id for approved lines in a calendar year."""
+    if not account_ids:
+        return {}
+    unique_ids = list({a for a in account_ids})
+    totals = (
+        TransactionLine.objects.filter(
+            account_id__in=unique_ids,
+            transaction__church__in=churches_qs,
+            transaction__approval_status="APPROVED",
+            transaction__is_voided=False,
+            transaction__date__year=year,
+        )
+        .values("account_id")
+        .annotate(total=Sum("amount"))
+    )
+    out = {aid: Decimal("0.00") for aid in unique_ids}
+    for row in totals:
+        out[row["account_id"]] = abs(row["total"] or Decimal("0.00"))
+    return out
+
+
 def duplicate_budget_qs(budget):
     qs = Budget.objects.filter(
         year=budget.year, account=budget.account, level=budget.level

@@ -19,7 +19,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-002 | High | Accepted | Accounting-control | Module journals skip ApprovalCase by design; checker uses actor_may_decide |
 | CH-ENT-003 | Medium | Confirmed | Accounting-control | Enterprise audit dual-write is best-effort; hash chain is Python-only |
 | CH-ENT-004 | Medium | Confirmed | Workflow / Usability | Pending reject has no reason; bulk approve lacks preflight |
-| CH-ENT-005 | Medium | Confirmed | Documentation | SYSTEM_OVERVIEW / CURSOR_AUDIT still describe MFA stub and missing selectors |
+| CH-ENT-005 | Medium | Remediated | Documentation | SYSTEM_OVERVIEW media+MFA; CURSOR_AUDIT banner; readiness drift fixed (2026-11-29) |
 | CH-ENT-006 | Medium | Remediated | Accounting-control | Settlement post requires open working day (2026-11-29) |
 | CH-ENT-007 | Medium | Remediated | Accounting-control | Recon match audit + distinct finalizer (2026-11-29) |
 | CH-ENT-008 | Medium | Remediated | Workflow | Remittance desk GET aligns with nav (view_dashboard_finance) |
@@ -79,12 +79,10 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-005 — Medium — Stale architecture docs
+## CH-ENT-005 — Medium — Stale architecture docs — **Remediated (2026-11-29)**
 
-1. **Evidence:** `docs/AI_CONTEXT/SYSTEM_OVERVIEW.md` lines 56–58, 184 (selectors absent; MFA stub) vs `accounts/mfa.py`, widespread `selectors.py`.  
-2. **Impact:** Agents and operators disable or skip real MFA/media/selector work.  
-3. **Remediation:** Rewrite overview Current sections from code; mark CURSOR_AUDIT historical.  
-4. **Class:** Documentation  
+1. **Current:** `SYSTEM_OVERVIEW.md` reconciled (selectors/MFA/media); `CURSOR_AUDIT_REPORT.md` historical banner updated; `PRODUCTION_READINESS_REPORT` media rows superseded; `SECURITY_AND_DEPLOYMENT_AUDIT` D-02 marked fixed pattern.  
+2. **Class:** Documentation  
 
 ---
 

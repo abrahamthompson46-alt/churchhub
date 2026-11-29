@@ -67,7 +67,7 @@ This document lists **accepted** limitations at RC1. Items marked **Blocker** mu
 
 | ID | Limitation | Severity | Pilot OK? | Mitigation |
 |----|------------|----------|-----------|------------|
-| KL-DOC-01 | Phase 0 module specs still say “MFA stub” in places | Low | Yes | Use `docs/SECURITY/AUTHENTICATION.md` |
+| KL-DOC-01 | Phase 0 archives / July 2026 audit may still say “MFA stub” or empty AI_CONTEXT | Low | Yes | Use `docs/AI_CONTEXT/SYSTEM_OVERVIEW.md` + `SECURITY/AUTHENTICATION.md` |
 | KL-DOC-02 | `OPERATIONS_RUNBOOK.md` predates authenticated `/metrics/` | Low | Yes | Use `PRODUCTION_RUNBOOK.md` |
 | KL-DOC-03 | `PRODUCTION_READINESS_REPORT.md` some Beat/audit items stale vs code | Low | Yes | This file + Security report |
 

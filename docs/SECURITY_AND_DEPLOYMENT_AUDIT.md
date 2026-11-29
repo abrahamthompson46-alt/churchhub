@@ -159,15 +159,14 @@ Severity legend:
 | **Impact** | Same as S-01 |
 | **Fix** | After certbot, uncomment TLS + HTTP→HTTPS redirect; set Django `SECURE_SSL_REDIRECT=true` |
 
-### Finding D-02 — Media served by Nginx without authentication
+### Finding D-02 — Media served by Nginx without authentication — **FIXED (pattern)**
 
 | Field | Detail |
 |-------|--------|
-| **Severity** | **High** |
-| **Evidence** | `location /media/ { alias /opt/churchhub/media/; }` — no auth; Django only mounts media when `DEBUG=True` |
-| **Risk** | Anyone who learns/guesses a media URL can download member photos, documents, branding, export files |
-| **Impact** | PII / document confidentiality breach (UUID paths reduce guessability but not link leakage via email/referrer) |
-| **Fix** | Short term: tight filesystem perms + disallow indexing + short-lived signed URLs for sensitive docs. Medium term: auth-gated download views or S3 pre-signed URLs for member documents |
+| **Severity** | Was **High** |
+| **Current** | Django `protected_media` on all `/media/`; repo template proxies to app; pilot VPS verified 2026-11-29 (`vps_hardening_check.sh`). |
+| **Residual risk** | Operator regression (disk `alias` on `/media/`, backup vhost in `sites-enabled`) |
+| **Fix** | `docs/KNOWN_LIMITATIONS.md` KL-OPS-01; re-run hardening after Nginx edits |
 
 ### Finding D-03 — No Cloudflare (or other WAF) configuration in repo
 

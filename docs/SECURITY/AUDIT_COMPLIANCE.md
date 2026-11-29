@@ -301,7 +301,7 @@ AGENTS principles (GDPR, consent tracking, data minimization) are **design goals
 | No soft-delete | Hard deletes can erase history where allowed | **Current guards:** department delete blocked when referenced; budget delete blocked when approved actuals exist; gift unassign + budget/override deletes audited; payroll lines purge only on draft workflow |
 | Audit tables not all immutable | Only PlatformAuditLog blocks update/delete in model |
 | No unified audit schema | Cross-module forensics harder |
-| MFA stub | Privileged actions lack second factor |
+| MFA (Current) | TOTP / email OTP / recovery; optional enforcement via site policy — see `AUTHENTICATION.md` |
 | Dual remittance paths | Audit story split (cutoff vs settlement; district+ settlement incomplete) |
 | Remaining ad-hoc exports | Payroll/platform CSV may still need `audit_export` (assets and contribution campaign totals are covered) |
 | Field-level privacy masking | Incomplete vs AGENTS PII rules |

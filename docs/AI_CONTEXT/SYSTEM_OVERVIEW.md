@@ -1,5 +1,6 @@
 # ChurchHub — System Overview
 
+**Reconciled with code:** 29 November 2026  
 **Audience:** AI agents and engineers before any code change  
 **Source of truth:** Live Django codebase  
 **Companion docs:** `AGENTS.md`, `ARCHITECTURE.md`, `SECURITY.md`, `CODING_GUIDE.md`, `BUSINESS_LOGIC.md`, `DATABASE_MAP.md`, `CURSOR_AUDIT_REPORT.md`
@@ -182,7 +183,7 @@ There is **no** `Division` model and **no** generic `Organization` model.
 - Org scope levels: `permissions/org_scope.py` (`OrgScopeLevel`)
 - Permission matrix: `permissions` models + `permissions/registry.py` + `permissions/services.user_has_permission`
 - View guards: `permissions.checks` (`permission_required`, `any_permission_required`, `can_*` helpers)
-- MFA: **implemented**, not a stub. `User.mfa_enabled` means the user is **enrolled**. Enforcement is **optional**: platform owners set `SiteSettings.mfa_required_for_privileged` and audiences (default True for starter privileged roles). Methods: TOTP, email OTP, recovery codes (`accounts/mfa.py`, `accounts/mfa_views.py`, `MfaEnforcementMiddleware`). Production (except PythonAnywhere) **requires** `MFA_ENCRYPTION_KEY`. Whether a given live host has the key, policy, and cache-based throttling configured is **unverified** from git. SMS OTP is not implemented.
+- MFA: **implemented**, not a stub. `User.mfa_enabled` means the user is **enrolled**. Enforcement is **optional**: platform owners set `SiteSettings.mfa_required_for_privileged` and audiences (default True for starter privileged roles). Methods: TOTP, email OTP, recovery codes (`accounts/mfa.py`, `accounts/mfa_views.py`, `MfaEnforcementMiddleware`). Production (except PythonAnywhere) **requires** `MFA_ENCRYPTION_KEY` (see `check_production_ready`). SMS OTP is not implemented. Authoritative detail: `docs/SECURITY/AUTHENTICATION.md`.
 
 See `BUSINESS_LOGIC.md` § Permissions and `ADMINISTRATION_AND_PERMISSIONS.md` / `SECURITY.md` for policy intent.
 
@@ -214,6 +215,12 @@ Details: `BUSINESS_LOGIC.md` § Finance and `FINANCE.md`.
 ---
 
 ## 10. Cross-cutting concerns
+
+### Media and private files (Current)
+
+- **`/media/`** is always routed through Django `protected_media` (`church_system/urls.py`) — not open static serving when `DEBUG=False`.
+- Production may use **`MEDIA_X_ACCEL_REDIRECT`** so Nginx serves bytes only after Django authorizes (`deploy/nginx/churchhub.conf`: proxy `/media/` to Gunicorn, `internal` `/internal-media/`).
+- Operator checklist: `docs/KNOWN_LIMITATIONS.md` KL-OPS-01, `bash deploy/scripts/vps_hardening_check.sh`.
 
 | Concern | Where |
 |---------|--------|

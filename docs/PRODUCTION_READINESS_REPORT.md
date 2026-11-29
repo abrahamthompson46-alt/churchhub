@@ -69,16 +69,16 @@ ChurchHub is a mature Django monolith with real multi-tenancy, finance integrity
 | Item | Severity | Notes |
 |------|----------|-------|
 | LocMemCache when `REDIS_URL` unset | **Critical** (multi-worker) | Rate limits and permission cache are **per-process**; Gunicorn default 2 workers → inconsistent lockouts |
-| Media not served when `DEBUG=False` | **High** | `urls.py` only mounts media/static helpers under DEBUG; production needs Disk + reverse-proxy / object storage |
+| ~~Media not served when `DEBUG=False`~~ | — | **Superseded:** `protected_media` always handles `/media/`; production VPS uses Nginx proxy + internal X-Accel (`KL-OPS-01`, Nov 2026) |
 | Absolute session timeout / logout-all | Medium | Idle timeout Current; absolute + device list Planned |
 | FinancialAuditLog model immutability | Medium | Platform audit immutable; financial audit relies on admin discipline |
 | Password history / expiration | Low | Planned in AGENTS |
-| Docs drift | Low | Some Phase 0 auth docs may still say MFA “stub”; **code enforces MFA** |
+| Docs drift | Low | Prefer `SYSTEM_OVERVIEW.md` + `SECURITY/AUTHENTICATION.md`; legacy “MFA stub” phrases in Phase 0 archives are historical |
 
 ### Recommended before go-live
 
 1. Set `REDIS_URL` on every production web instance with `WEB_CONCURRENCY` > 1.  
-2. Attach persistent media (Render Disk or S3) and configure serving path.  
+2. Durable media **disk** on VPS (`MEDIA_ROOT`) + Nginx aligned with `deploy/nginx/churchhub.conf` (ACL stays in Django).  
 3. Enable `SENTRY_DSN`.  
 4. Verify MFA enrollment for all OWNER / SECURITY / SUPER_ADMIN / TREASURY accounts.
 
@@ -222,7 +222,7 @@ P1-6 full suite locally: 599 tests; failures/errors were **test harness** (MFA f
 ## Critical blockers (must resolve before broad production)
 
 1. **`REDIS_URL` for multi-worker production** — shared cache for login rate limits and caches.  
-2. **Durable media strategy** — Render Disk or object storage + how files are served when `DEBUG=False`.  
+2. **Durable media disk** — persist `MEDIA_ROOT`; never Nginx `alias` on catch-all `/media/` (bypasses ACL).  
 3. **CI / test harness green on release Python** — MFA fixture + Py3.14 template store (or pin CI/runtime to 3.13 consistently).  
 4. **Bootstrap hygiene** — `CHURCHHUB_BOOTSTRAP=0` after first success; rotate bootstrap passwords.  
 5. **Email path verified** — Platform SMTP or env SMTP; invitations and MFA/recovery UX depend on it.  

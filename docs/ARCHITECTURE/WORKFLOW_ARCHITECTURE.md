@@ -372,7 +372,7 @@ Celery is configured project-wide; tests run eager. Do not assume every report i
 | Dual remittance paths | Ambiguous operational source of truth |
 | Fat views | Some orchestration still in views — risk of duplicated rules |
 | No visitors CRM | Attendance headcount only — no conversion workflow |
-| MFA stub | Privileged workflow actors not second-factored |
+| MFA (Current) | `MfaEnforcementMiddleware` when `user_requires_mfa`; see `SECURITY/AUTHENTICATION.md` |
 | No public API workflows | All flows are session/browser based |
 
 ---

@@ -5,9 +5,11 @@
 **Scope:** Requested AI/architecture docs, project Cursor rules, Django structure, tenancy, security, finance, and enterprise readiness  
 **Constraint:** No application code was modified for this report
 
-### Status clarification (15 October 2026)
+### Status clarification (29 November 2026)
 
 This document is a **historical** audit dated **19 July 2026**. Sections below remain that snapshot. They are **not** a claim that every listed gap is still Current.
+
+**Start here instead for agents:** `docs/AI_CONTEXT/SYSTEM_OVERVIEW.md` (reconciled 2026-11-29), `docs/KNOWN_LIMITATIONS.md`, live code.
 
 **Later Current (code inspection; not a full re-audit of every finding):**
 
@@ -23,7 +25,7 @@ This document is a **historical** audit dated **19 July 2026**. Sections below r
 
 | Path | Status |
 |------|--------|
-| `docs/AI_CONTEXT/SYSTEM_OVERVIEW.md` | **Empty stub** |
+| `docs/AI_CONTEXT/SYSTEM_OVERVIEW.md` | **Populated** (29 Nov 2026 — was empty in July 2026) |
 | `docs/AI_CONTEXT/BUSINESS_LOGIC.md` | **Empty stub** |
 | `docs/AI_CONTEXT/CODING_GUIDE.md` | **Empty stub** |
 | `docs/ARCHITECTURE/SYSTEM_ARCHITECTURE.md` | **Empty stub** |

@@ -7,7 +7,9 @@
         </div>
         <p class="remittance-flow-legend__title mb-1">Settlement batch</p>
         <p class="remittance-flow-legend__body mb-2">Moves obligations on the chart of accounts (payable → district clearing). <strong>Does not</strong> pay the bank or reduce cash.</p>
+        {% if can_open_settlement_desk %}
         <a class="small fw-medium" href="{% url 'remittance:settlements' %}">Settlement desk →</a>
+        {% endif %}
     </div>
     <div class="remittance-flow-legend__lane remittance-flow-legend__lane--cash{% if active_lane == 'cash' %} is-active{% endif %}">
         <div class="remittance-flow-legend__head">
@@ -16,6 +18,8 @@
         </div>
         <p class="remittance-flow-legend__title mb-1">Remittance payment</p>
         <p class="remittance-flow-legend__body mb-2">Journal debits bank or cash and clears payable/clearing. Requires open working day and checker approval.</p>
+        {% if can_open_remittance_desk %}
         <a class="small fw-medium" href="{% url 'dashboard:cutoff' %}">Remittance desk →</a>
+        {% endif %}
     </div>
 </div>

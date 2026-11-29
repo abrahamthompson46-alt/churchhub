@@ -7,6 +7,8 @@ Menu bar: Home, Members, Finance, Reports, Church Life, Organization, Administra
 Internal menu ids (people, communications, settings) stay stable for badges and CSS.
 """
 
+from accounts.models import UserRole
+
 from permissions.checks import (
     can_approve_announcements,
     can_approve_minutes,
@@ -85,7 +87,6 @@ from permissions.checks import (
     can_view_reports,
     can_view_transactions,
     can_view_welfare,
-    UserRole,
 )
 from permissions.superadmin import is_superadmin
 from sitecontrol.services import church_has_feature
@@ -100,6 +101,43 @@ def _church_feature(church, feature, user=None):
     if not church:
         return False
     return church_has_feature(church, feature)
+
+
+def _can_access_work_inbox(user):
+    """Matches dashboard.views.work_inbox (staff only, not portal or member portal users)."""
+    if not user.is_authenticated:
+        return False
+    if getattr(user, "is_platform_user", False):
+        return False
+    return getattr(user, "role", None) != UserRole.MEMBER
+
+
+def _can_view_remittance_desk(user):
+    """Matches dashboard.views.cutoff GET gate."""
+    return (
+        can_manage_finances(user)
+        or can_run_cutoff(user)
+        or can_view_dashboard_finance(user)
+    )
+
+
+def _can_access_remittance_policy_index(user):
+    """Matches remittance.views._finance_or_policy (GET policy desk)."""
+    return (
+        can_manage_finances(user)
+        or can_manage_settlements(user)
+        or can_manage_remittance_policy(user)
+    )
+
+
+def _can_view_settlement_desk(user):
+    """Matches remittance.views._can_view_settlements."""
+    return (
+        can_manage_finances(user)
+        or can_manage_settlements(user)
+        or can_manage_remittance_policy(user)
+        or can_view_remittance(user)
+    )
 
 
 def _item(label, url_name="", icon="", report_key="", query=""):
@@ -284,21 +322,24 @@ def _finance_sections(user, active_church=None):
         or can_view_welfare(user)
     ):
         remittance_items = []
-        if can_manage_remittance_policy(user) and _church_feature(active_church, "remittance", user):
+        if _can_access_remittance_policy_index(user) and _church_feature(
+            active_church, "remittance", user
+        ):
             remittance_items.append(_item("Remittance Policies", "remittance:index", "bi-percent"))
-        if can_run_cutoff(user) or can_manage_finances(user) or can_view_dashboard_finance(user):
+        if _can_view_remittance_desk(user):
             remittance_items.append(
                 _item("Remittance desk", "dashboard:cutoff", "bi-calendar-check")
             )
-        if can_view_remittance(user) or can_manage_settlements(user):
+        if _can_view_settlement_desk(user):
             remittance_items.append(
                 _item("Settlement Desk", "remittance:settlements", "bi-arrow-up-right-circle")
             )
-        if _church_feature(active_church, "remittance", user) and (
-            can_manage_expenses(user) or can_manage_receipts(user) or can_manage_finances(user)
-        ):
+        if can_manage_finances(user) and _church_feature(active_church, "remittance", user):
             remittance_items.append(_item("Remittance Payment", "transactions:record_remittance", "bi-bank"))
-        if can_view_welfare(user) and _church_feature(active_church, "remittance", user):
+        if (
+            _can_access_remittance_policy_index(user)
+            and _church_feature(active_church, "remittance", user)
+        ):
             remittance_items.append(_item("Welfare", "remittance:welfare", "bi-heart-pulse"))
         if remittance_items:
             sections.append(_section("Remittance & welfare", remittance_items, "remittance", zone="operations"))
@@ -506,8 +547,9 @@ def get_main_navigation(user, active_church=None):
 
     nav = []
     home_items = [_item("Overview", "dashboard:home", "bi-speedometer2")]
-    home_items.append(_item("Work inbox", "dashboard:work_inbox", "bi-inbox"))
-    if can_run_cutoff(user) or can_view_dashboard_finance(user):
+    if _can_access_work_inbox(user):
+        home_items.append(_item("Work inbox", "dashboard:work_inbox", "bi-inbox"))
+    if _can_view_remittance_desk(user):
         home_items.append(_item("Remittance desk", "dashboard:cutoff", "bi-calendar-check"))
     if len(home_items) == 1:
         nav.append(_link("home", "Home", "bi-house-door", "dashboard:home"))
@@ -673,7 +715,7 @@ def get_main_navigation(user, active_church=None):
     if settings_sections:
         nav.append(_dropdown("settings", "Administration", "bi-gear-wide-connected", sections=settings_sections))
 
-    return nav
+    return _prune_main_navigation(nav, user, active_church=active_church)
 
 
 def get_account_navigation(user):
@@ -942,6 +984,28 @@ def get_page_eyebrow(module_key, module_tabs, current_view="", report_key=""):
     return {"section": section, "page": page}
 
 
+def _prune_main_navigation(nav, user, active_church=None):
+    """Drop menu items the user cannot open; hide empty dropdowns."""
+    pruned = []
+    for menu in nav:
+        if menu.get("type") == "dropdown":
+            sections = menu.get("sections") or []
+            new_sections = []
+            for section in sections:
+                items = [
+                    item
+                    for item in section.get("items") or []
+                    if _tab_allowed(user, item.get("url_name", ""), active_church, item)
+                ]
+                if items:
+                    new_sections.append({**section, "items": items})
+            if not new_sections:
+                continue
+            menu = {**menu, "sections": new_sections}
+        pruned.append(menu)
+    return pruned
+
+
 def annotate_nav_badges(nav, badges):
     if not badges:
         return nav
@@ -952,12 +1016,18 @@ def annotate_nav_badges(nav, badges):
     return nav
 
 
-def _tab_allowed(user, url_name, active_church=None):
-    """Return True if the module tab URL is allowed for this user."""
+def _tab_allowed(user, url_name, active_church=None, item=None):
+    """Return True if the module tab or nav item URL is allowed for this user."""
+    if item and item.get("report_key"):
+        from reports.services import user_may_access_report
+
+        return user_may_access_report(
+            user, item["report_key"], active_church=active_church
+        )
     checkers = {
         "dashboard:home": lambda: True,
-        "dashboard:work_inbox": lambda: True,
-        "dashboard:cutoff": lambda: can_run_cutoff(user) or can_view_dashboard_finance(user),
+        "dashboard:work_inbox": lambda: _can_access_work_inbox(user),
+        "dashboard:cutoff": lambda: _can_view_remittance_desk(user),
         "members:configuration": lambda: (
             can_manage_member_configuration(user)
             or can_manage_occupations(user)
@@ -992,27 +1062,76 @@ def _tab_allowed(user, url_name, active_church=None):
         ),
         "transactions:record_receipt": lambda: can_manage_receipts(user),
         "transactions:record_expense": lambda: can_manage_expenses(user),
-        "transactions:record_remittance": lambda: can_manage_expenses(user) or can_manage_receipts(user) or can_manage_finances(user),
+        "transactions:record_remittance": lambda: can_manage_finances(user)
+        and _church_feature(active_church, "remittance", user),
         "transactions:transaction_list": lambda: can_view_transactions(user),
         "transactions:pending_approvals": lambda: can_view_pending_approvals(user),
         "budgets:list": lambda: can_view_budgets(user) or can_manage_budgets(user),
         "transactions:reconciliation_list": lambda: (
             can_view_reconciliation(user) or can_manage_reconciliation(user)
         ),
-        "remittance:index": lambda: (
-            (
-                can_view_remittance(user)
-                or can_manage_remittance_policy(user)
-                or can_manage_settlements(user)
-            )
-            and _church_feature(active_church, "remittance", user)
+        "remittance:index": lambda: _can_access_remittance_policy_index(user)
+        and _church_feature(active_church, "remittance", user),
+        "remittance:settlements": lambda: _can_view_settlement_desk(user),
+        "remittance:welfare": lambda: _can_access_remittance_policy_index(user)
+        and _church_feature(active_church, "remittance", user),
+        "ledger:entries": lambda: can_manage_ledger_entries(user)
+        and _church_feature(active_church, "ledger", user),
+        "ledger:category_report": lambda: can_view_ledger(user)
+        and _church_feature(active_church, "ledger", user),
+        "meetings:create": lambda: can_manage_meetings(user),
+        "meetings:attendance_list": lambda: can_manage_meetings(user),
+        "meetings:pending_minutes": lambda: can_approve_minutes(user),
+        "contributions:campaign_list": lambda: _church_feature(
+            active_church, "contribution_campaigns", user
+        )
+        and (
+            can_view_contribution_reports(user)
+            or can_manage_contribution_campaigns(user)
+            or can_record_contributions(user)
+            or can_manage_finances(user)
         ),
-        "remittance:settlements": lambda: (
-            can_manage_finances(user)
-            or can_manage_settlements(user)
-            or can_manage_remittance_policy(user)
-            or can_view_remittance(user)
-        ),
+        "contributions:campaign_create": lambda: _church_feature(
+            active_church, "contribution_campaigns", user
+        )
+        and (can_manage_contribution_campaigns(user) or can_manage_finances(user)),
+        "reports:welfare_statement": lambda: (
+            can_view_welfare(user) or can_manage_welfare_cases(user)
+        )
+        and _church_feature(active_church, "remittance", user),
+        "assets:asset_list": lambda: (
+            can_view_assets(user) or can_manage_assets(user) or can_manage_asset_policy(user)
+        )
+        and _church_feature(active_church, "assets", user),
+        "assets:asset_create": lambda: can_manage_assets(user)
+        and _church_feature(active_church, "assets", user),
+        "assets:activity_log": lambda: can_manage_assets(user)
+        and _church_feature(active_church, "assets", user),
+        "assets:category_list": lambda: can_manage_asset_policy(user)
+        and _church_feature(active_church, "assets", user),
+        "assets:run_depreciation": lambda: can_manage_asset_policy(user)
+        and _church_feature(active_church, "assets", user),
+        "assets:policy_edit": lambda: can_manage_asset_policy(user)
+        and _church_feature(active_church, "assets", user),
+        "assets:hierarchy": lambda: can_view_all_churches(user)
+        and _church_feature(active_church, "assets", user),
+        "payroll:employee_list": lambda: can_manage_payroll(user)
+        and _church_feature(active_church, "payroll", user),
+        "payroll:run_list": lambda: can_manage_payroll(user)
+        and _church_feature(active_church, "payroll", user),
+        "payroll:hierarchy": lambda: can_manage_payroll(user)
+        and _church_feature(active_church, "payroll", user),
+        "payroll:policy_index": lambda: can_manage_payroll_policy(user)
+        and _church_feature(active_church, "payroll", user),
+        "organization:conference_create": lambda: can_manage_organization(user)
+        and institution_onboarding_allowed(),
+        "organization:general_conference_create": lambda: can_manage_organization(user),
+        "organization:union_create": lambda: can_manage_organization(user),
+        "organization:zone_create": lambda: can_manage_organization(user),
+        "organization:district_create": lambda: can_manage_organization(user),
+        "accounts:system_settings": lambda: can_manage_system_settings(user),
+        "accounts:institution_branding": lambda: can_manage_institution_branding(user),
+        "permissions:index": lambda: can_manage_permissions(user) or can_manage_users(user),
         "payroll:index": lambda: (
             (can_view_payroll(user) or can_manage_payroll(user))
             and _church_feature(active_church, "payroll", user)

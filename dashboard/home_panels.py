@@ -548,7 +548,14 @@ def get_do_next_steps(request, dashboard_role, action_queue, *, include_idle=Tru
         if can_view_meetings(user):
             _idle("Attendance", "Mark Sabbath worship attendance.", "meetings:attendance_list")
     elif dashboard_role in ("leadership", "admin", "overseer", "district_overseer"):
-        _idle("Work inbox", "Journals, minutes, announcements, and welfare in one list.", "dashboard:work_inbox")
+        from church_system.navigation import _can_access_work_inbox
+
+        if _can_access_work_inbox(user):
+            _idle(
+                "Work inbox",
+                "Journals, minutes, announcements, and welfare in one list.",
+                "dashboard:work_inbox",
+            )
         if can_view_members(user):
             _idle("Member directory", "Review membership for your church.", "members:list")
 

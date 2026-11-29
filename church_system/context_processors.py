@@ -7,7 +7,11 @@ from church_system.navigation import (
     get_main_navigation,
     get_module_tabs,
     get_page_eyebrow,
+    _can_access_work_inbox,
+    _can_view_remittance_desk,
+    _can_view_settlement_desk,
 )
+from permissions.checks import can_manage_finances
 
 
 def church_context(request):
@@ -77,6 +81,15 @@ def navigation_context(request):
 
         main_navigation = annotate_nav_badges(main_navigation, get_nav_badges(request))
 
+    nav_caps = {}
+    if request.user.is_authenticated:
+        nav_caps = {
+            "can_open_remittance_desk": _can_view_remittance_desk(request.user),
+            "can_open_settlement_desk": _can_view_settlement_desk(request.user),
+            "can_open_remittance_payment": can_manage_finances(request.user),
+            "can_open_work_inbox": _can_access_work_inbox(request.user),
+        }
+
     return {
         "main_navigation": main_navigation,
         "account_navigation": get_account_navigation(request.user),
@@ -87,6 +100,7 @@ def navigation_context(request):
         "module_key": module_key,
         "module_tabs": module_tabs,
         "page_eyebrow": get_page_eyebrow(module_key, module_tabs, current_view, report_key),
+        **nav_caps,
     }
 
 

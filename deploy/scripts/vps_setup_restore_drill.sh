@@ -92,19 +92,23 @@ MARKER="CHURCHHUB_BACKUP_DRILL_DATABASE_URL"
 if [[ -f "$ENV_FILE" ]] && grep -q "^${MARKER}=" "$ENV_FILE" 2>/dev/null; then
   echo "${MARKER} already in .env"
 else
-  "$PY" -c "
+  ENV_FILE="$ENV_FILE" MARKER="$MARKER" DRILL_URL="$DRILL_URL" "$PY" -c '
 import os
-path = os.environ['ENV_FILE']
-marker = os.environ['MARKER']
-url = os.environ['DRILL_URL']
-line = f'{marker}={url}\n'
-with open(path, 'a', encoding='utf-8') as f:
-    if os.path.getsize(path) and not open(path, 'rb').read().endswith(b'\n'):
-        f.write('\n')
-    f.write('# Throwaway DB for restore_drill (not production)\n')
-    f.write(line)
-print('Appended', marker, 'to', path)
-" ENV_FILE="$ENV_FILE" MARKER="$MARKER" DRILL_URL="$DRILL_URL"
+path = os.environ["ENV_FILE"]
+marker = os.environ["MARKER"]
+url = os.environ["DRILL_URL"]
+with open(path, "a", encoding="utf-8") as f:
+    raw = b""
+    try:
+        raw = open(path, "rb").read()
+    except OSError:
+        pass
+    if raw and not raw.endswith(b"\n"):
+        f.write("\n")
+    f.write("# Throwaway DB for restore_drill (not production)\n")
+    f.write(f"{marker}={url}\n")
+print("Appended", marker, "to", path)
+'
 fi
 
 export CHURCHHUB_BACKUP_DRILL_DATABASE_URL="$DRILL_URL"

@@ -4,7 +4,7 @@
 {% block title %}Pending Approvals — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Pending Approvals" page_description="Review maker entries before they post. Rejections require a reason." %}
 
     {% if page_obj.paginator.count %}

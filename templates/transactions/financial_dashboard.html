@@ -4,7 +4,7 @@
 {% block title %}Church Financial Overview — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Church Financial Overview" page_description="Approved cash and bank movements only. For full general ledger reports, use the Report Center." %}
 
     <p class="mb-3"><a href="{% url 'reports:index' %}" class="btn btn-outline-secondary btn-sm">Open Report Center</a></p>

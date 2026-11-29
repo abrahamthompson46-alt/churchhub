@@ -18,7 +18,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-001 | High | Remediated (VPS) | Ops / Security | Media edge verified 2026-11-29; KL-OPS-01 corrected in docs |
 | CH-ENT-002 | High | Accepted | Accounting-control | Module journals skip ApprovalCase by design; checker uses actor_may_decide |
 | CH-ENT-003 | Medium | Confirmed | Accounting-control | Enterprise audit dual-write is best-effort; hash chain is Python-only |
-| CH-ENT-004 | Medium | Confirmed | Workflow / Usability | Pending reject has no reason; bulk approve lacks preflight |
+| CH-ENT-004 | Medium | Remediated | Workflow / Usability | Pending reject reason + bulk confirm (2026-11-26) |
 | CH-ENT-005 | Medium | Remediated | Documentation | SYSTEM_OVERVIEW media+MFA; CURSOR_AUDIT banner; readiness drift fixed (2026-11-29) |
 | CH-ENT-006 | Medium | Remediated | Accounting-control | Settlement post requires open working day (2026-11-29) |
 | CH-ENT-007 | Medium | Remediated | Accounting-control | Recon match audit + distinct finalizer (2026-11-29) |
@@ -29,9 +29,9 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-012 | Low | Strongly Indicated | Security (tests) | CSRF middleware on; authenticated CSRF-negative tests narrow |
 | CH-ENT-013 | Medium | Strongly Indicated | Accounting-control | Audit immutability bypassable with privileged DB / bulk ORM |
 | CH-ENT-014 | Medium | Confirmed | Ops | Render blueprint omits MFA_ENCRYPTION_KEY and durable media |
-| CH-ENT-015 | Low | Confirmed | Usability | Inconsistent empty states and page-shell |
+| CH-ENT-015 | Low | Partial | Usability | Finance transactions + 403 use `page-shell` (2026-11-29) |
 | CH-ENT-016 | Medium | Strongly Indicated | Performance | Welfare/budget reports can N+1 across churches |
-| CH-ENT-017 | Low | Confirmed | Usability | 403 page does not explain capability or church context |
+| CH-ENT-017 | Low | Remediated | Usability | 403 church context + dashboard links (`church_system/views.py`) |
 | CH-ENT-018 | Low | Confirmed | Accessibility | Skip-link present; remaining unlabeled filters and icon-only portal nav |
 | CH-ENT-019 | Informational | Confirmed | Opportunity | UNION/GC settlement GL still refused (product, not a bug) |
 | CH-ENT-020 | Informational | Confirmed | Opportunity | No payment gateway; subscriptions are manual references |
@@ -159,10 +159,11 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-015 — Low — Empty state / page-shell inconsistency
+## CH-ENT-015 — Low — Empty state / page-shell inconsistency — **Partial (2026-11-29)**
 
-1. **Evidence:** Shared `templates/includes/empty_state.html`; many lists still `text-muted`. ~26 `page-shell` vs ~100 `page-container`.  
-2. **Class:** Usability / technical debt  
+1. **Current:** Core finance queue/list templates under `templates/transactions/` use `page-container page-shell`; shared `empty_state.html` on pending/transactions/recon lists.  
+2. **Remaining:** ledger, reports, members modules still inconsistent.  
+3. **Class:** Usability / technical debt  
 
 ---
 
@@ -174,11 +175,10 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-017 — Low — 403 content
+## CH-ENT-017 — Low — 403 content — **Remediated (2026-11-29)**
 
-1. **Evidence:** `templates/403.html`; `church_system/urls.py` `handler403`.  
-2. **Remediation:** Safe message: required action class + “switch church” + dashboard link. Do not leak permission codenames to members.  
-3. **Class:** Usability  
+1. **Current:** `templates/403.html` — permission/church guidance, `scope_church`, profile + home links; `page-shell`.  
+2. **Class:** Usability  
 
 ---
 

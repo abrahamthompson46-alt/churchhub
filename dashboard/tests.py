@@ -776,6 +776,17 @@ class ViewTests(DashboardTestMixin, TestCase):
         denied = self.client.post(reverse("dashboard:cutoff"), {"recompute": "1"})
         self.assertEqual(denied.status_code, 403)
 
+    def test_cutoff_shows_cash_vs_reclass_legend(self):
+        self._login("treasury")
+        session = self.client.session
+        session["current_church_id"] = str(self.church.id)
+        session.save()
+        response = self.client.get(reverse("dashboard:cutoff"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "remittance-flow-legend")
+        self.assertContains(response, "Cash · bank payment")
+        self.assertContains(response, "Ledger · no cash movement")
+
     def test_cutoff_readonly_for_district_pastor(self):
         from permissions.checks import (
             can_manage_finances,

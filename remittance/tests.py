@@ -738,6 +738,9 @@ class RemittancePolicyTests(TestCase):
         desk = client.get(reverse("remittance:settlements"))
         self.assertEqual(desk.status_code, 200)
         self.assertContains(desk, "Period pack")
+        self.assertContains(desk, "remittance-flow-legend")
+        self.assertContains(desk, "Ledger · no cash movement")
+        self.assertContains(desk, "Ledger reclass")
         before = ReportAccessAuditLog.objects.filter(
             report_key="settlement_register",
             action=ReportAccessAuditLog.ACTION_EXPORT,

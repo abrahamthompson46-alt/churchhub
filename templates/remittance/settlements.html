@@ -10,10 +10,7 @@
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Settlement batches" %}
     {% endif %}
 
-    <div class="alert alert-info small py-2 mb-3" role="note">
-        <strong>Reclassification, not a bank payment.</strong>
-        Settlement batches move obligations between units on the chart of accounts. Cash leaves the church only when you record a <em>remittance payment</em> from the Remittance desk or treasury forms.
-    </div>
+    {% include "includes/remittance_flow_legend.html" with active_lane="reclass" %}
 
     {% if hierarchy_mode and desk %}
     {% if desk_choices|length > 1 %}
@@ -243,6 +240,7 @@
                         <td class="text-end">{{ row.batch.remit_amount|floatformat:2 }}</td>
                         <td>
                             {{ row.batch.get_status_display }}
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">Ledger reclass</span>
                             {% if row.batch.status == "DRAFT" and row.batch.from_unit_type != "CHURCH" and row.batch.from_unit_type != "DISTRICT" %}
                             <span class="badge bg-secondary-subtle text-secondary ms-1">Review only</span>
                             {% endif %}
@@ -252,7 +250,7 @@
                             {% if row.can_post %}
                             <form method="post" action="{% url 'remittance:settlement_post' row.batch.pk %}" class="d-inline">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-primary">Post</button>
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Posts a ledger reclass only — cash and bank balances stay the same">Post reclass</button>
                             </form>
                             {% endif %}
                         </td>

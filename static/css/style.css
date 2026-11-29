@@ -4689,6 +4689,57 @@ main .page-container,
 .cc-settlement-strip__chip--warn { background: rgba(var(--ch-warning-rgb, 255, 193, 7), 0.2); }
 .cc-settlement-strip__link { font-size: 0.8rem; margin-left: auto; }
 
+.remittance-flow-legend {
+    display: grid;
+    gap: 0.75rem;
+}
+@media (min-width: 768px) {
+    .remittance-flow-legend {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.remittance-flow-legend__lane {
+  padding: 0.85rem 1rem;
+  border-radius: var(--ch-radius-sm, 0.375rem);
+  border: 1px solid var(--ch-border, #dee2e6);
+  background: var(--ch-surface-elevated, #fff);
+}
+.remittance-flow-legend__lane--reclass {
+  border-left: 3px solid var(--ch-secondary, #6c757d);
+}
+.remittance-flow-legend__lane--cash {
+  border-left: 3px solid var(--ch-primary, #0d6efd);
+}
+.remittance-flow-legend__lane.is-active {
+  box-shadow: 0 0 0 1px var(--ch-primary, #0d6efd);
+  background: var(--ch-bg-subtle, #f8f9fa);
+}
+.remittance-flow-legend__lane--reclass.is-active {
+  box-shadow: 0 0 0 1px var(--ch-secondary, #6c757d);
+}
+.remittance-flow-legend__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.remittance-flow-legend__you-here {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.65rem;
+}
+.remittance-flow-legend__title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.remittance-flow-legend__body {
+  font-size: 0.82rem;
+  color: var(--ch-text-muted, #6c757d);
+  line-height: 1.45;
+}
+
 .cc-funnel-metrics {
     display: flex;
     flex-wrap: wrap;

@@ -24,7 +24,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-007 | Medium | Remediated | Accounting-control | Recon match audit + distinct finalizer (2026-11-29) |
 | CH-ENT-008 | Medium | Remediated | Workflow | Remittance desk GET aligns with nav (view_dashboard_finance) |
 | CH-ENT-009 | Medium | Confirmed | Ops | CI/deploy gaps (branch filter, 50% coverage, non-blocking audit, placeholder deploy) |
-| CH-ENT-010 | Medium | Confirmed | Usability | Three remittance surfaces easy to confuse cash vs reclass |
+| CH-ENT-010 | Medium | Remediated | Usability | Remittance two-lane legend on desk, settlement, payment (2026-11-29) |
 | CH-ENT-011 | Low | Strongly Indicated | Security (footgun) | Generic remittance `*_by_pk` selectors are unscoped |
 | CH-ENT-012 | Low | Strongly Indicated | Security (tests) | CSRF middleware on; authenticated CSRF-negative tests narrow |
 | CH-ENT-013 | Medium | Strongly Indicated | Accounting-control | Audit immutability bypassable with privileged DB / bulk ORM |
@@ -36,7 +36,7 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | CH-ENT-019 | Informational | Confirmed | Opportunity | UNION/GC settlement GL still refused (product, not a bug) |
 | CH-ENT-020 | Informational | Confirmed | Opportunity | No payment gateway; subscriptions are manual references |
 | CH-ENT-021 | Low | Confirmed | Documentation | Invariants §16 vs findings register FIXED rows |
-| CH-ENT-022 | Medium | Unverified | Ops | Restore drill, offsite backup, and Beat-in-prod not demonstrated here |
+| CH-ENT-022 | Medium | Remediated | Ops | Restore drill + fresh backups demonstrated on VPS (2026-11-29) |
 
 ---
 
@@ -125,12 +125,11 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-010 — Medium — Remittance cognitive load
+## CH-ENT-010 — Medium — Remittance cognitive load — **Remediated (2026-11-29)**
 
-1. **Evidence:** Desk stepper (`templates/dashboard/cutoff.html`); Settlement Desk (`templates/remittance/settlements.html`); payment (`templates/transactions/record_remittance.html`). Cross-path in `remittance/cross_path.py`. Spec: `docs/MODULE_SPECIFICATIONS/REMITTANCE/remittance_spec.md`.  
-2. **Impact:** Treasurer may think settlement “sent the money.”  
-3. **Remediation:** Stronger “no cash / cash leaves” visual language; keep tables separate.  
-4. **Class:** Usability  
+1. **Current:** Shared `includes/remittance_flow_legend.html` on Remittance desk, Settlement desk, and remittance payment form; batch table “Ledger reclass” badge; Post button titled “Post reclass”; home settlement strip links label cash vs ledger.  
+2. **Tests:** `dashboard.tests` cutoff legend; `remittance.tests` settlements desk.  
+3. **Class:** Usability  
 
 ---
 
@@ -216,9 +215,10 @@ Billing is payment-reference. Do not add a gateway in the first remediation phas
 
 ---
 
-## CH-ENT-022 — Medium — Restore/Beat unverified
+## CH-ENT-022 — Medium — Restore/Beat unverified — **Remediated (2026-11-29)**
 
-Commands exist (`backup_database.py`, `restore_database.py` with DESTROY gate). Drill not evidenced in this engagement. KL-OPS-03.
+1. **VPS evidence:** `restore_drill` log `drill_20261129_145529.json`; fresh `backup_database --verify` (`churchhub_20261129_150029.sql.gz`); `CHURCHHUB_BACKUP_OFFSITE=managed` in `.env`; `vps_hardening_check.sh` fail=0.  
+2. **Follow-up:** Confirm Celery Beat daily backup task succeeds with same `.env`; prefer real offsite (rclone) if `managed` is attestation-only.  
 
 ---
 

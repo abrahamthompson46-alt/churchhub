@@ -566,6 +566,14 @@ class BankReconciliation(models.Model):
         related_name="reconciliations_completed",
     )
     reconciled_at = models.DateTimeField(null=True, blank=True)
+    last_matched_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reconciliations_matched",
+    )
+    last_matched_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -349,10 +349,33 @@ class FinancialServicesTests(TestCase):
             user=self.pastor,
         )
         line_id = recon.items.first().transaction_line_id
-        update_reconciliation_matches(recon, [line_id], self.pastor)
+        update_reconciliation_matches(recon, [line_id], self.treasurer)
         finalize_bank_reconciliation(recon, self.pastor)
         recon.refresh_from_db()
         self.assertTrue(recon.is_reconciled)
+
+    def test_reconciliation_finalize_requires_different_officer_than_matcher(self):
+        txn = record_receipt(
+            church=self.church,
+            created_by=self.treasurer,
+            income_amount=Decimal("100.00"),
+            payment_account_type="BANK",
+        )
+        approve_transaction(txn, self.pastor)
+        bank = Account.objects.get(church=self.church, account_type="BANK")
+        today = timezone.now().date()
+        recon = create_bank_reconciliation(
+            church=self.church,
+            bank_account=bank,
+            statement_date=today,
+            statement_balance=Decimal("100.00"),
+            user=self.pastor,
+        )
+        line_id = recon.items.first().transaction_line_id
+        update_reconciliation_matches(recon, [line_id], self.pastor)
+        with self.assertRaises(ValueError) as exc:
+            finalize_bank_reconciliation(recon, self.pastor)
+        self.assertIn("different officer", str(exc.exception).lower())
 
 
 class FinancialWorkflowIntegrationTests(FinancialServicesTests):

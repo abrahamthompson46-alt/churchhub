@@ -16,13 +16,13 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 | ID | Sev | Confidence | Class | Title |
 |----|-----|------------|-------|-------|
 | CH-ENT-001 | High | Strongly Indicated | Ops / Security | Live media/TLS edge unverified; stale KL-OPS-01 can undo the Django media gate |
-| CH-ENT-002 | High | Confirmed | Accounting-control | Module journals skip HTTP ApprovalCase / actor_may_decide |
+| CH-ENT-002 | High | Accepted | Accounting-control | Module journals skip ApprovalCase by design; checker uses actor_may_decide |
 | CH-ENT-003 | Medium | Confirmed | Accounting-control | Enterprise audit dual-write is best-effort; hash chain is Python-only |
 | CH-ENT-004 | Medium | Confirmed | Workflow / Usability | Pending reject has no reason; bulk approve lacks preflight |
 | CH-ENT-005 | Medium | Confirmed | Documentation | SYSTEM_OVERVIEW / CURSOR_AUDIT still describe MFA stub and missing selectors |
-| CH-ENT-006 | Medium | Confirmed | Accounting-control | Settlement post does not require an open working day |
-| CH-ENT-007 | Medium | Confirmed | Accounting-control | Reconciliation match+finalize same actor; matches unaudited |
-| CH-ENT-008 | Medium | Confirmed | Workflow | Remittance desk GET vs nav mismatch on HEAD |
+| CH-ENT-006 | Medium | Remediated | Accounting-control | Settlement post requires open working day (2026-11-29) |
+| CH-ENT-007 | Medium | Remediated | Accounting-control | Recon match audit + distinct finalizer (2026-11-29) |
+| CH-ENT-008 | Medium | Remediated | Workflow | Remittance desk GET aligns with nav (view_dashboard_finance) |
 | CH-ENT-009 | Medium | Confirmed | Ops | CI/deploy gaps (branch filter, 50% coverage, non-blocking audit, placeholder deploy) |
 | CH-ENT-010 | Medium | Confirmed | Usability | Three remittance surfaces easy to confuse cash vs reclass |
 | CH-ENT-011 | Low | Strongly Indicated | Security (footgun) | Generic remittance `*_by_pk` selectors are unscoped |
@@ -54,17 +54,13 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-002 — High — Module journals bypass ApprovalCase
+## CH-ENT-002 — High — Module journals bypass ApprovalCase — **Accepted Current (2026-11-29)**
 
-1. **Module:** `transactions.services.approve_module_journal`, callers in `payroll/services.py`, `remittance/services.py`, assets depreciation.  
-2. **What exists:** HTTP pending queue uses `actor_may_decide` + `record_approval` (`approvals/services.py` 104–207; `transactions/views.py` 153–168). `approve_module_journal` ( `transactions/services.py` 949–960 ) picks the first checker ≠ maker and calls `approve_transaction` directly. Docs (`SYSTEM_OVERVIEW.md` approvals row) already state Phase-2 policy does not cover programmatic posters.  
-3. **What is wrong:** Multi-step policy, delegation amount limits, and ApprovalCase audit steps do not wrap payroll/settlement/asset journals. Maker-checker **identity** SoD still runs inside `approve_transaction` (`_assert_not_self_maker`). If `resolve_journal_checker` finds any other user object, RBAC/`actor_may_decide` is not re-applied inside the helper.  
-4. **Impact:** Programmatic path can approve with a checker who would fail the HTTP queue (wrong church, District Pastor, no `approve_transactions`, expired delegation) depending on how callers pass candidates. Accounting still balances and periods still lock.  
-5. **Confidence:** Confirmed for bypass of ApprovalCase; Strongly Indicated for weak-checker selection — inspect each caller’s candidate list before claiming an exploit.  
-6. **Verify:** Unit tests that pass a District Pastor or out-of-scope user as the only checker candidate to `approve_module_journal`; confirm Current vs intended policy.  
-7. **Remediation (Recommended):** Keep receipt auto-approve unchanged. Either (A) document and test the programmatic exception as accepted, or (B) route module journals through `actor_may_decide` + optional ApprovalCase. **Policy approval required** before (B).  
-8. **Tests:** New service tests per caller. No migration if (A); maybe none if (B) reuses cases.  
-9. **Class:** Accounting-control  
+1. **By design:** Programmatic posters (settlement, payroll, welfare, asset capitalization) do **not** open multi-step `ApprovalCase` rows; HTTP queue remains the path for manual journals.  
+2. **Current controls:** `approve_module_journal` → `resolve_authorized_journal_checker` → `actor_may_decide` (org scope, `approve_transactions`, delegation limits). Ineligible candidates (e.g. District Pastor) are skipped; fail closed → PENDING.  
+3. **Tests:** `transactions/tests_auto_approve.py`; `remittance.tests.RemittancePolicyTests.test_church_settlement_requires_distinct_authorized_checker`.  
+4. **Future (policy):** Route module journals through ApprovalCase only after product sign-off.  
+5. **Class:** Accounting-control  
 
 ---
 
@@ -97,30 +93,26 @@ No Critical exploit was **confirmed** from source inspection alone. Highest item
 
 ---
 
-## CH-ENT-006 — Medium — Settlement vs working day
+## CH-ENT-006 — Medium — Settlement vs working day — **Remediated (2026-11-29)**
 
-1. **Evidence:** Remittance settlement post: period assert without working-day assert (inspect `remittance/services.py` ~730 and ~817). Cash remittance requires open working day (`transactions` remittance record path; desk copy in `templates/dashboard/cutoff.html`).  
-2. **Impact:** Liability reclass can post on a closed business date while cash path is blocked — books vs treasurer mental model diverge.  
-3. **Remediation:** Product choice: apply `assert_working_day_allows_posting` to settlement, or document settlement as period-only.  
-4. **Class:** Accounting-control  
-
----
-
-## CH-ENT-007 — Medium — Reconciliation SoD
-
-1. **Evidence:** `finalize_reconciliation` implies `manage_reconciliation` (`permissions/registry.py` ~273–290). Match updates in `transactions/services.py` ~1208–1255 lack a dedicated audit action comparable to create/finalize.  
-2. **Impact:** Same user can build and lock a rec; match tampering has weaker trail.  
-3. **Remediation:** Policy: require distinct finalizer **or** accept implied permission. Add match audit events.  
-4. **Class:** Accounting-control  
+1. **Evidence (was):** Church and district hierarchy settlement posts did not call `assert_working_day_allows_posting`.  
+2. **Current:** `post_settlement_batch` (church) and `_post_hierarchy_settlement` (per child church) assert open working day on `batch.period_end`. Tests: `test_church_settlement_requires_open_working_day`.  
+3. **Class:** Accounting-control  
 
 ---
 
-## CH-ENT-008 — Medium — Remittance desk 403 vs nav
+## CH-ENT-007 — Medium — Reconciliation SoD — **Remediated (2026-11-29)**
 
-1. **HEAD Current:** Nav shows Remittance desk when `can_run_cutoff or can_view_dashboard_finance` (`church_system/navigation.py` ~261–264, ~869). View `cutoff` on committed `dashboard/views.py` at `f6c9721` required `can_manage_finances` (accounts.permissions). District Treasurer has `view_dashboard_finance` and not `manage_finances` (`permissions/tests.py` ~122–144).  
-2. **Working tree:** Uncommitted `dashboard/views.py` widens GET and keeps snapshot POST restricted. Not shipped.  
-3. **Remediation:** Ship the GET/nav alignment; do not grant posting. Tests already drafted in uncommitted `dashboard/tests.py`.  
-4. **Class:** Workflow  
+1. **Evidence (was):** Same principal could match and finalize; match had no FinancialAuditLog.  
+2. **Current:** `BankReconciliation.last_matched_by` / `last_matched_at`; `update_reconciliation_matches` audits `match_reconciliation`; `finalize_bank_reconciliation` rejects when finalizer equals last matcher. Migration `0025_bankreconciliation_match_sod`.  
+3. **Class:** Accounting-control  
+
+---
+
+## CH-ENT-008 — Medium — Remittance desk 403 vs nav — **Remediated (2026-11-29)**
+
+1. **Current:** `dashboard.views.cutoff` GET uses `_can_view_remittance_desk` (`manage_finances` | `run_cutoff` | `view_dashboard_finance`); POST snapshot stays `_can_save_cutoff_snapshot`. Tests: `dashboard.tests` cutoff readonly district pastor/secretary cases.  
+2. **Class:** Workflow  
 
 ---
 

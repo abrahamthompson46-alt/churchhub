@@ -394,7 +394,7 @@ Default role facts (must drive the design, not slogans):
 | Permission (intended) | `can_manage_reconciliation` |
 | Permission (actual) | same OR wrapper; **finalize** correctly checks `can_finalize_reconciliation` |
 | Object | `selectors.reconciliation_for_request` (church-scoped) |
-| Audit | **`update_reconciliation_matches` does not write FinancialAuditLog** |
+| Audit | **`update_reconciliation_matches` writes FinancialAuditLog** (`action`=`match_reconciliation`; 2026-11-29) |
 | State | Refuses if `is_reconciled` |
 
 This is the textbook “read view that accepts POST.” Split GET/POST permissions.

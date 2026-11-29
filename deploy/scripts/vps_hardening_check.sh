@@ -132,6 +132,21 @@ else
 fi
 
 echo
+echo "--- Backup restore drill (operator) ---"
+BACKUP_DIR="${CHURCHHUB_BACKUP_DIR:-$ROOT/backups}"
+DRILL_DIR="$BACKUP_DIR/restore_drills"
+if [[ -d "$DRILL_DIR" ]]; then
+  latest="$(find "$DRILL_DIR" -maxdepth 1 -name 'drill_*.json' -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+  if [[ -z "$latest" ]]; then
+    note_warn "No restore_drill JSON under $DRILL_DIR — run: manage.py restore_drill"
+  else
+    note_ok "Restore drill log present ($(basename "$latest"))"
+  fi
+else
+  note_warn "Restore drill dir missing ($DRILL_DIR) — quarterly restore_drill recommended"
+fi
+
+echo
 echo "--- Infra (optional) ---"
 if [[ -f "$ROOT/deploy/scripts/wave1_infra_verify.sh" ]]; then
   bash "$ROOT/deploy/scripts/wave1_infra_verify.sh" || note_warn "wave1_infra_verify reported issues"

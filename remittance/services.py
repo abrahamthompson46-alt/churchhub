@@ -720,6 +720,7 @@ def _post_hierarchy_settlement(batch, user):
         _log_audit,
         approve_module_journal,
         assert_period_open,
+        assert_working_day_allows_posting,
         validate_transaction_balance,
     )
 
@@ -756,6 +757,7 @@ def _post_hierarchy_settlement(batch, user):
         church = selectors.church_by_pk(child.from_unit_id)
         seed_ledger_accounts(church)
         assert_period_open(church, batch.period_end)
+        assert_working_day_allows_posting(church, batch.period_end)
         trx = txn_repo.create_transaction(
             transaction_type="TRANSFER",
             church=church,

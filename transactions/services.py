@@ -1507,7 +1507,21 @@ def update_reconciliation_matches(reconciliation, matched_line_ids, user):
     ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
 
     reconciliation.book_balance = matched_total
-    reconciliation.save(update_fields=["book_balance"])
+    reconciliation.last_matched_by = user
+    reconciliation.last_matched_at = timezone.now()
+    reconciliation.save(
+        update_fields=["book_balance", "last_matched_by", "last_matched_at"]
+    )
+    _log_audit(
+        reconciliation.church,
+        "UPDATE",
+        user,
+        details={
+            "action": "match_reconciliation",
+            "reconciliation_id": str(reconciliation.pk),
+            "matched_line_count": len(matched_line_ids or []),
+        },
+    )
     return reconciliation
 
 
@@ -1527,6 +1541,13 @@ def finalize_bank_reconciliation(reconciliation, user):
         raise ValueError(
             f"Matched ledger total (₵{matched_total}) does not equal "
             f"statement balance (₵{reconciliation.statement_balance}). Difference: ₵{diff}."
+        )
+
+    matcher_id = reconciliation.last_matched_by_id
+    if matcher_id and matcher_id == user.pk:
+        raise ValueError(
+            "A different officer must finalize after matching (separation of duties). "
+            "Ask another user with finalize reconciliation permission."
         )
 
     reconciliation.is_reconciled = True

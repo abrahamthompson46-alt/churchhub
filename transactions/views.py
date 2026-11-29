@@ -847,12 +847,17 @@ def reconciliation_detail(request, pk):
         item.transaction_line.amount for item in items if item.is_matched
     )
     difference = recon.statement_balance - matched_total
+    sod_blocks_finalize = bool(
+        recon.last_matched_by_id and recon.last_matched_by_id == request.user.pk
+    )
+    user_may_finalize = can_finalize_reconciliation(request.user) and not recon.is_reconciled
 
     return render(request, "transactions/reconciliation_detail.html", {
         "reconciliation": recon,
         "items": items,
         "matched_total": matched_total,
         "difference": difference,
-        "can_finalize": can_finalize_reconciliation(request.user) and not recon.is_reconciled,
+        "can_finalize": user_may_finalize and not sod_blocks_finalize,
+        "sod_finalize_hint": sod_blocks_finalize,
         "can_match": can_manage_reconciliation(request.user) and not recon.is_reconciled,
     })

@@ -3,7 +3,7 @@
 {% block title %}Approval delegations — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Controls" page_title="Approval delegations" page_description="Delegations cannot exceed the grantor’s approve permission, church scope, dates, or amount cap." %}
     <form method="post" action="{% url 'approvals:delegation_create' %}" class="data-card p-3 mb-3">
         {% csrf_token %}

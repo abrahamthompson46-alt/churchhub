@@ -53,7 +53,13 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` lo
 - **Record Receipt / Record Expense** → `page-shell` + compact form card body (category JS unchanged).
 - **Shared `form_actions`** on announcements, budgets, meetings, and asset register forms.
 
-**Next batches:** contributions/campaigns UI, intelligence/approvals lists, org `union_form` / `general_conference_form` alignment, remaining member forms on manual breadcrumb pattern.
+## Wave 4 roll-out (Current)
+
+- **`page-shell`** on contribution campaigns, approvals, intelligence alerts, and member giving statement/index.
+- **Campaign form** compact card; **org** union/GC/church transfer + **members** flows → shared `form_actions`.
+- **Spiritual gift** form → `form_open` / `form_close`.
+
+**Next batches:** reports runners, portal narrow auth pages, payroll compensation form, member edit multi-action bar.
 
 ## Administration & platform (v5 extension)
 

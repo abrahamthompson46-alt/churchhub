@@ -41,7 +41,9 @@ BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 
 **Wave 3 (templates):** `page-shell` on announcements, meetings, budgets, assets, ledger lists; compact ledger forms; record receipt/expense cards; `form_actions` on key create/edit flows. Smoke: Announcements list, Record Receipt, Ledger categories.
 
-**Next batches:** contributions/campaigns, approvals/intelligence lists, remaining org top-level forms.
+**Wave 4:** campaigns, approvals, intelligence, giving lists; member + org `form_actions`; campaign compact form. Smoke: Campaign list, Approvals inbox, Add Member.
+
+**Next batches:** reports runners, portal narrow pages, payroll compensation form.
 
 ## Security wave (ops — not code)
 

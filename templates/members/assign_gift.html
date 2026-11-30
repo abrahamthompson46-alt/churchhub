@@ -13,10 +13,8 @@
         </div>
         {% endfor %}
     </div>
-    <div class="d-flex gap-2 pt-3">
-        <button type="submit" class="btn btn-primary">Assign</button>
-        <a href="{% url 'members:detail' member.pk %}" class="btn btn-outline-secondary">Cancel</a>
-    </div>
+    {% url 'members:detail' member.pk as cancel_url %}
+    {% include "includes/form_actions.html" with submit_label="Assign" cancel_url=cancel_url %}
 </form>
 {% include "includes/form_close.html" %}
 {% endblock %}

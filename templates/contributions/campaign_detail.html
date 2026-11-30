@@ -4,7 +4,7 @@
 {% block title %}{{ campaign.name }} — Contribution Campaign{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title=campaign.name page_description=campaign.purpose|truncatewords:24 %}
 
     <div class="d-flex flex-wrap gap-2 mb-3">

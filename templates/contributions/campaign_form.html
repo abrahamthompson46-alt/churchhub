@@ -3,12 +3,12 @@
 {% block title %}{{ title }} — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container finance-entry-shell">
+<div class="page-container page-shell finance-entry-shell">
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title=title page_description="Gifts post to the selected offering category. Campaign codes are assigned automatically." %}
 
-    <div class="card shadow-sm form-card-inner">
-        <div class="card-body">
-            <form method="post" class="finance-entry-form">
+    <div class="form-card-inner card compact-form">
+        <div class="card-body card-body--compact">
+            <form method="post" class="finance-entry-form" novalidate>
                 {% csrf_token %}
                 {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
                 {% if campaign %}
@@ -24,10 +24,8 @@
                 {% include "includes/form_field.html" with field=form.portal_visible %}
                 {% include "includes/form_field.html" with field=form.show_church_progress %}
                 {% include "includes/form_field.html" with field=form.send_email_reminders %}
-                <div class="d-flex gap-2 mt-2">
-                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
-                    <a href="{% if campaign %}{% url 'contributions:campaign_detail' campaign.pk %}{% else %}{% url 'contributions:campaign_list' %}{% endif %}" class="btn btn-outline-secondary btn-sm">Cancel</a>
-                </div>
+                {% if campaign %}{% url 'contributions:campaign_detail' campaign.pk as cancel_url %}{% else %}{% url 'contributions:campaign_list' as cancel_url %}{% endif %}
+                {% include "includes/form_actions.html" with cancel_url=cancel_url %}
             </form>
         </div>
     </div>

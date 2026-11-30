@@ -9,10 +9,8 @@
     <div class="row g-3">
         <div class="col-auto">{% include "includes/form_field.html" with field=form.duplicate %}</div>
     </div>
-    <div class="d-flex gap-2 pt-3">
-        <button type="submit" class="btn btn-primary">Merge members</button>
-        <a href="{% url 'members:detail' member.id %}" class="btn btn-outline-secondary">Cancel</a>
-    </div>
+    {% url 'members:detail' member.id as cancel_url %}
+    {% include "includes/form_actions.html" with submit_label="Merge members" cancel_url=cancel_url %}
 </form>
 {% include "includes/form_close.html" %}
 {% endblock %}

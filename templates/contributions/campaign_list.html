@@ -4,7 +4,7 @@
 {% block title %}Contribution Campaigns — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage %}
     {% url 'contributions:campaign_create' as create_url %}
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Contribution Campaigns" page_description="Church drives and district funeral collections. Do not use Welfare for district funerals." action_url=create_url action_label="New Campaign" action_icon="bi-plus-lg" %}

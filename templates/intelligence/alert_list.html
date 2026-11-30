@@ -3,7 +3,7 @@
 {% block title %}Risk alerts — {{ institution_display_name|default:"ChurchHub" }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Controls" page_title="Risk alerts" page_description="Deterministic financial anomalies in churches you may manage. Alerts never approve or reject journals." %}
     <p class="mb-3">
         {% if can_manage_policy %}<a class="btn btn-sm btn-outline-primary" href="{% url 'intelligence:policy' %}">Risk policy</a>{% endif %}

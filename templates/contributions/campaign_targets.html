@@ -4,7 +4,7 @@
 {% block title %}Member targets — {{ campaign.name }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title=campaign.name page_description="Override the default member target for specific members. Leave blank to use the campaign default or no target." %}
 
     <p class="text-muted small">Campaign default target: {% if campaign.default_member_target %}{{ campaign.default_member_target|floatformat:2|intcomma }}{% else %}Not set{% endif %}</p>

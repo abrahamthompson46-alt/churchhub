@@ -7,10 +7,8 @@
 <form method="post" novalidate>
     {% csrf_token %}
     {% for field in form %}{% include "includes/form_field.html" with field=field %}{% endfor %}
-    <div class="d-flex gap-2 pt-3">
-        <button type="submit" class="btn btn-primary">Create Event</button>
-        <a href="{% url 'meetings:attendance_list' %}" class="btn btn-outline-secondary">Cancel</a>
-    </div>
+    {% url 'meetings:attendance_list' as cancel_url %}
+    {% include "includes/form_actions.html" with submit_label="Create Event" cancel_url=cancel_url %}
 </form>
 {% include "includes/form_close.html" %}
 {% endblock %}

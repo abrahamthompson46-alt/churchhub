@@ -3,7 +3,7 @@
 {% block title %}{{ case.transaction.reference }} — approvals{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Controls" page_title=case.transaction.reference page_description="Journal status is unchanged until the final approval step." %}
     <p><a href="{% url 'approvals:case_list' %}">← Cases</a> · <a href="{% url 'transactions:transaction_detail' case.transaction_id %}">Journal</a></p>
     <div class="data-card p-3 mb-3">

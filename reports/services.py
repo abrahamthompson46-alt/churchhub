@@ -128,7 +128,13 @@ def resolve_date_range(period, start_date=None, end_date=None):
         half = 1 if today.month <= 6 else 7
         return today.replace(month=half, day=1), today
     if period == "annual":
-        return today.replace(month=1, day=1), today
+        start = start_date if start_date else today.replace(month=1, day=1)
+        end = end_date if end_date else today
+        if start_date is None and end_date is not None:
+            start = end.replace(month=1, day=1)
+        return start, end
+    if period == "custom" and start_date and end_date:
+        return start_date, end_date
     if start_date and end_date:
         return start_date, end_date
     return today.replace(day=1), today

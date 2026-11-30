@@ -14,7 +14,7 @@
             </nav>
             {% include "includes/page_header.html" with page_subtitle="Finance" page_title=title page_description="Percentages must sum to 100. Church combined defaults to 50% retain on gross collection; higher levels use settlement from below." %}
             <div class="form-card-inner card">
-                <div class="card-body p-4 p-md-5">
+                <div class="card-body card-body--compact">
                     <form method="post" novalidate>
                         {% csrf_token %}
                         {% for field in form %}

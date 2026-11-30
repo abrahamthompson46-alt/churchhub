@@ -13,9 +13,9 @@
                 </ol>
             </nav>
             {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Start Bank Reconciliation" page_description="Enter your bank statement ending balance and date." %}
-            <div class="form-card-inner card">
-                <div class="card-body p-4 p-md-5">
-                    <form method="post" novalidate>
+            <div class="form-card-inner card compact-form">
+                <div class="card-body card-body--compact">
+                    <form method="post" novalidate class="compact-form">
                         {% csrf_token %}
                         {% for field in form %}{% include "includes/form_field.html" with field=field %}{% endfor %}
                         <div class="d-flex gap-2 pt-2">

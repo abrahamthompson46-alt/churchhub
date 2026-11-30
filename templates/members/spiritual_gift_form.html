@@ -8,7 +8,7 @@
         <div class="col-lg-8">
             {% include "includes/page_header.html" with page_subtitle="Members" page_title="Add Spiritual Gift" %}
             <div class="form-card-inner card">
-                <div class="card-body p-4 p-md-5">
+                <div class="card-body card-body--compact">
                     <form method="post">
                         {% csrf_token %}
                         {% for field in form %}{% include "includes/form_field.html" with field=field %}{% endfor %}

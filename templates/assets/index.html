@@ -5,45 +5,18 @@
 {% block content %}
 <div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Fixed Assets overview" page_description="Summary of the register. Open All Assets for the searchable list." %}
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Active Assets</div>
-                    <div class="fs-3 fw-semibold">{{ active_count }}</div>
-                </div>
-            </div>
+    <div class="metrics-row">
+        <div class="metric-card"><span class="metric-label">Active assets</span><span class="metric-value">{{ active_count }}</span></div>
+        <div class="metric-card metric-card--warning">
+            <span class="metric-label">Pending approval</span>
+            <span class="metric-value">
+                {% if pending_count %}
+                <a href="{% url 'assets:asset_list' %}?status=PENDING_APPROVAL" class="text-decoration-none">{{ pending_count }}</a>
+                {% else %}0{% endif %}
+            </span>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Pending Approval</div>
-                    <div class="fs-3 fw-semibold">
-                        {% if pending_count %}
-                        <a href="{% url 'assets:asset_list' %}?status=PENDING_APPROVAL" class="text-decoration-none">{{ pending_count }}</a>
-                        {% else %}
-                        0
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Total Cost (GHS)</div>
-                    <div class="fs-5 fw-semibold">{{ total_cost|floatformat:2 }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Net Book Value (GHS)</div>
-                    <div class="fs-5 fw-semibold">{{ total_nbv|floatformat:2 }}</div>
-                </div>
-            </div>
-        </div>
+        <div class="metric-card"><span class="metric-label">Total cost (GHS)</span><span class="metric-value text-currency">{{ total_cost|floatformat:2 }}</span></div>
+        <div class="metric-card metric-card--primary"><span class="metric-label">Net book value (GHS)</span><span class="metric-value text-currency">{{ total_nbv|floatformat:2 }}</span></div>
     </div>
 
     <div class="d-flex flex-wrap gap-2 mb-3">

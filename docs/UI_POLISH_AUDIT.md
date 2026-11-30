@@ -1,0 +1,41 @@
+# UI polish audit (Current)
+
+Submenu review across staff navigation (Finance, People, Communications, Administration, Reports, etc.) with **Design System v5** (`static/css/style.css`, cache `?v=20261130ui5`).
+
+## Issues found (before v5)
+
+| Area | Issue |
+|------|--------|
+| **Global** | Mixed page rhythm: many `page-container` pages without `page-shell` gap/layout. |
+| **Cards** | `p-4 p-md-5` and Bootstrap `fs-3` KPI tiles (e.g. Assets overview) felt oversized vs compact finance lists. |
+| **Forms** | Inconsistent wrappers: some forms without `compact-form` / `form-card-inner` grid. |
+| **Filters** | Heavy shadows and padding on `filter-bar` stacked with cards. |
+| **Typography** | Duplicate metric rules (1.5rem vs 1.2rem); UCC titles at 1.15rem with 0.9rem body copy. |
+| **Controls** | Occasional `form-control-lg` outside auth pages. |
+| **UCC / Admin** | Permission matrix and activity log missing `page-shell`. |
+
+## Fixes applied (Current)
+
+- **v5 CSS layer**: unified `main .page-container` gap, medium card padding, calmer filters, compact metrics, UCC type scale, quieter alerts/help text.
+- **Templates**: Assets overview → `metrics-row`; activity log, report center, permission matrix → `page-shell`; shared `form_card` / `form_shell` → `card-body--compact` + `compact-form`.
+- **Reconciliation form**: compact form card pattern.
+
+## Recommended (per screen, when touching templates)
+
+1. Prefer `{% include "includes/form_open.html" %}` … `form_close` for create/edit flows.
+2. Use `metrics-row` / `metric-card` instead of ad-hoc `row` + `fs-3` cards.
+3. Keep filters inside `filter_disclosure` on long lists.
+4. Avoid inline `style="max-width:…"` on fields — use `field-w-sm` / `field-w-md` or `form-group--short`.
+
+## Submenu coverage map (staff mega-menu)
+
+| Menu | Representative submenus | Template pattern |
+|------|-------------------------|------------------|
+| Home | Dashboard, inbox, cutoff | `dashboard/*`, `page-shell` on newer pages |
+| People | Members, visitors, transfers, meetings, departments | `members/*`, `meetings/*` — mostly `metrics-row` + filter disclosure |
+| Finance | Receipts, pending, ledger, budgets, remittance, payroll, assets | `transactions/*`, `ledger/*` — `page-shell` on lists; forms migrating to `compact-form` |
+| Communications | Announcements, calendar | `announcements/*` |
+| Reports | Report center, runners | `reports/*` |
+| Administration | Users, permissions, organization, audit | `accounts/*`, `permissions/*`, `organization/*` — UCC nav + tighter v5 type |
+
+Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` loads.

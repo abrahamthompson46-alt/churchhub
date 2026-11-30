@@ -14,7 +14,7 @@
             </nav>
             {% include "includes/page_header.html" with page_subtitle="Organization" page_title=title %}
             <div class="form-card-inner card">
-                <div class="card-body p-4 p-md-5">
+                <div class="card-body card-body--compact">
                     <form method="post" novalidate>
                         {% csrf_token %}
                         {% for field in form %}

@@ -7535,3 +7535,145 @@ nav.page-eyebrow .page-eyebrow__inner {
         transform: none;
     }
 }
+
+/* ============================================================
+   Design System v5 — global submenu polish (medium cards & forms)
+   ============================================================ */
+
+:root {
+    --ch-content-gap: 0.75rem;
+}
+
+/* Unify page rhythm for all module submenus (with or without page-shell) */
+main .page-container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ch-content-gap);
+}
+
+/* Medium card padding — replaces bulky p-4 / p-md-5 on staff pages */
+.main-content .card-body.card-body--compact,
+.main-content .card-body.p-4,
+.main-content .card-body.p-md-5,
+.main-content .panel-body.p-4,
+.main-content .panel-body.p-md-5 {
+    padding: 1rem 1.15rem !important;
+}
+
+.main-content .card-header {
+    padding: 0.65rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+/* KPI / summary tiles — calm, medium type */
+.main-content .metrics-row {
+    gap: 0.65rem;
+    margin-bottom: 0.35rem;
+}
+
+.main-content .metric-card {
+    padding: 0.7rem 0.9rem;
+}
+
+.main-content .metric-value,
+.main-content .card .fs-3 {
+    font-size: 1.15rem !important;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.main-content .card .fs-4,
+.main-content .card .fs-5 {
+    font-size: 1rem !important;
+    font-weight: 600;
+}
+
+.main-content .card.border-0.shadow-sm {
+    border: 1px solid var(--ch-border) !important;
+    box-shadow: var(--ch-shadow-sm) !important;
+    border-radius: var(--ch-radius-sm);
+}
+
+.main-content .card.border-0.shadow-sm .card-body {
+    padding: 0.75rem 1rem;
+}
+
+.main-content .card.border-0.shadow-sm .text-muted.small {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* No oversized fields outside auth */
+.main-content:not(.main-content--auth) .form-control-lg,
+.main-content:not(.main-content--auth) .form-select-lg {
+    font-size: 0.78rem;
+    padding: 0.26rem 0.52rem;
+    min-height: calc(1.35em + 0.52rem);
+    border-radius: 5px;
+}
+
+.main-content .filter-bar {
+    background: #fff;
+    border: 1px solid var(--ch-border);
+    border-radius: var(--ch-radius-sm);
+    box-shadow: none;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.35rem;
+}
+
+.main-content .filter-disclosure__summary {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ch-text-secondary);
+}
+
+.main-content .page-container .alert.mb-3 {
+    margin-bottom: 0.5rem !important;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+}
+
+/* User Control Center — match page header scale */
+.ucc-toolbar {
+    margin-bottom: 0.5rem;
+    gap: 0.65rem;
+}
+
+.ucc-section-title {
+    font-size: clamp(1.05rem, 2vw, 1.2rem);
+    font-weight: 700;
+}
+
+.ucc-section-desc {
+    font-size: 0.8125rem;
+    max-width: 42rem;
+    line-height: 1.45;
+}
+
+/* Quieter inline help — avoid shouty forms */
+.main-content .form-text,
+.main-content .helptext,
+.main-content .form-hint {
+    font-size: 0.68rem;
+    color: var(--ch-muted);
+    margin-top: 0.15rem;
+}
+
+.main-content .compact-form .card-body,
+.main-content .form-card-inner .card-body {
+    padding: 1rem 1.15rem;
+}
+
+.main-content .data-card + .data-card,
+.main-content .form-card-inner + .data-card {
+    margin-top: 0;
+}
+
+/* Dense tables on list submenus */
+.main-content .data-card > .table-responsive:first-child .table thead th:first-child,
+.main-content .data-card > .table:first-child thead th:first-child {
+    border-top-left-radius: 0;
+}

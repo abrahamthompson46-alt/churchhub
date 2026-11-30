@@ -771,10 +771,14 @@ def resolve_module_key(namespace, current_view=""):
         "permissions:index",
         "permissions:audit_log",
     ):
-        if current_view in ("dashboard:cutoff", "dashboard:work_inbox"):
+        if current_view in (
+            "dashboard:cutoff",
+            "dashboard:work_inbox",
+            "dashboard:notifications",
+        ):
             return "home"
         return "settings"
-    if current_view == "dashboard:home":
+    if current_view in ("dashboard:home", "dashboard:notifications"):
         return "home"
     ns_map = {
         "members": "people",
@@ -797,7 +801,12 @@ def resolve_module_key(namespace, current_view=""):
 
 
 MODULE_TABS = {
-    # Home dashboard links live in the main nav Home dropdown — no duplicate strip.
+    "home": [
+        _item("Overview", "dashboard:home", "bi-speedometer2"),
+        _item("Notifications", "dashboard:notifications", "bi-bell"),
+        _item("Work inbox", "dashboard:work_inbox", "bi-inbox"),
+        _item("Remittance desk", "dashboard:cutoff", "bi-calendar-check"),
+    ],
     "people": [
         _item("Directory", "members:list", "bi-list-ul"),
         _item("Visitors", "members:visitor_list", "bi-person-heart"),
@@ -980,6 +989,8 @@ def get_page_eyebrow(module_key, module_tabs, current_view="", report_key=""):
         return {"section": "Dashboard", "page": "Remittance desk"}
     if module_key == "home" and current_view == "dashboard:work_inbox":
         return {"section": "Dashboard", "page": "Work inbox"}
+    if module_key == "home" and current_view == "dashboard:notifications":
+        return {"section": "Dashboard", "page": "Notifications"}
     if module_key == "reports" and current_view == "reports:index":
         return {"section": section, "page": "Report Center"}
     page = None
@@ -1041,6 +1052,7 @@ def _tab_allowed(user, url_name, active_church=None, item=None):
         )
     checkers = {
         "dashboard:home": lambda: True,
+        "dashboard:notifications": lambda: True,
         "dashboard:work_inbox": lambda: _can_access_work_inbox(user),
         "dashboard:cutoff": lambda: _can_view_remittance_desk(user),
         "members:configuration": lambda: (

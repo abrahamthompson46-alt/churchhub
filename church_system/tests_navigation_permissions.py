@@ -77,6 +77,11 @@ class NavigationPermissionAlignmentTests(TestCase):
                 labels = [i["label"] for i in section.get("items") or []]
                 self.assertNotIn("Work inbox", labels)
 
+    def test_home_submenu_includes_notifications(self):
+        nav = get_main_navigation(self.treasurer, active_church=self.church)
+        labels = _home_labels(nav)
+        self.assertIn("Notifications", labels)
+
     def test_staff_home_includes_work_inbox_when_allowed(self):
         pastor = User.objects.create_user(
             username="nav_pastor",

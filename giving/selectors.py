@@ -90,16 +90,14 @@ def church_giving_leader_totals(church, *, year=None, limit=20):
     """
     Top member giving totals (tithe + combined) via ORM.
 
-    Uses Sum(Abs(amount)) to match historical Python abs(line.amount) behaviour.
+    Uses signed Sum(amount) per member; services map to credit-normal display.
     """
-    from django.db.models.functions import Abs
-
     return list(
         church_tithe_combined_lines_qs(church, year=year)
         .filter(transaction__member_id__isnull=False)
         .values("transaction__member_id")
-        .annotate(total=Sum(Abs("amount")))
-        .order_by("-total")[:limit]
+        .annotate(total=Sum("amount"))
+        .order_by("total")[:limit]
     )
 
 

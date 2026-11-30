@@ -128,7 +128,7 @@ Giving filters: `approval_status=APPROVED`, `is_voided=False`, member set, accou
 | `can_view_member_giving(user, member)` | Finance / view_giving / manage_members, or linked member + `view_own_giving` |
 | `member_giving_lines(member, year=None)` | Approved non-voided lines for giving account types (via selectors) |
 | `member_giving_summary(member, year=None)` | Abs totals by type + total; adds `welfare_contributed` / `welfare_received` |
-| `church_giving_leaders(church, year=None, limit=20)` | Top members by abs TITHE+COMBINED |
+| `church_giving_leaders(church, year=None, limit=20)` | Top members by net signed TITHE+COMBINED (credit-normal display) |
 | `export_giving_statement_table(lines)` | Headers/rows for CSV/Excel/PDF (abs amounts) |
 
 **Does not create, approve, or void transactions.**

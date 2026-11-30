@@ -11,6 +11,7 @@ from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 
 from dashboard import selectors
+from transactions.finance_display import period_activity_display
 
 
 def aggregate_giving_and_ie_mtd(finance_church_ids, month_start_date):
@@ -183,7 +184,8 @@ def income_expense_trend_chart(finance_church_ids, now=None, months=12):
         if label not in buckets:
             continue
         acc_type = row["account__account_type"]
-        amount = float(abs(row["total"] or 0))
+        display_type = "INCOME" if acc_type == "COMBINED_RETENTION" else acc_type
+        amount = float(period_activity_display(display_type, row["total"] or 0))
         if acc_type == "EXPENSE":
             buckets[label]["EXPENSE"] += amount
         if acc_type in selectors.OPERATING_INCOME_TYPES:

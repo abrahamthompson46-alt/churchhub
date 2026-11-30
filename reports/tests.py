@@ -103,6 +103,17 @@ class ReportsTests(TestCase):
         self.assertEqual(start, date(2026, 1, 1))
         self.assertEqual(end, date(2026, 12, 31))
 
+    def test_resolve_monthly_honors_explicit_end_date(self):
+        from datetime import date
+
+        start, end = resolve_date_range(
+            "monthly",
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+        )
+        self.assertEqual(start, date(2026, 1, 1))
+        self.assertEqual(end, date(2026, 12, 31))
+
     def test_financial_summary_report(self):
         data = build_report("financial_summary", self._request(), period="monthly")
         self.assertEqual(data["title"], "Financial Summary")

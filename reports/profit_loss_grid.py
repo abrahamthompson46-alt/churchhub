@@ -9,15 +9,15 @@ from decimal import Decimal
 from django.db.models import Sum
 from django.db.models.functions import ExtractMonth, ExtractYear
 
+from transactions.finance_display import (
+    EXPENSE_TYPES,
+    FUND_RECEIPT_TYPES,
+    OPERATING_RECEIPT_TYPES,
+    period_activity_display,
+)
 from transactions.models import TransactionLine
 
-# Operating receipts: retain + income per remittance policy (not remit payables).
-OPERATING_RECEIPT_TYPES = {"TITHE", "COMBINED", "INCOME", "COMBINED_RETENTION"}
-# Fund contributions (equity/funds); shown for information, excluded from net.
-FUND_RECEIPT_TYPES = {"WELFARE_FUND"}
-EXPENSE_TYPES = {"EXPENSE", "SALARY_EXPENSE", "EMPLOYER_SSNIT_EXPENSE", "DEPRECIATION_EXPENSE"}
-
-GRID_INCLUDED_TYPES = OPERATING_RECEIPT_TYPES | FUND_RECEIPT_TYPES | EXPENSE_TYPES
+GRID_INCLUDED_TYPES = set(OPERATING_RECEIPT_TYPES) | set(FUND_RECEIPT_TYPES) | set(EXPENSE_TYPES)
 
 GRID_TITLE = "Monthly receipts and expense (posted books)"
 GRID_SUBTITLE = (
@@ -64,23 +64,6 @@ def _month_columns(start: date, end: date) -> list[dict]:
         else:
             cursor = date(cursor.year, cursor.month + 1, 1)
     return columns
-
-
-def _display_amount(account_type: str, signed_total: Decimal) -> Decimal:
-    """
-    Map posted line sums to P&L grid amounts.
-
-    Line amounts are debit-positive. Credit-normal receipts use negated net so
-    credits increase income and debits (e.g. adjustments) reduce it.
-    """
-    if signed_total is None:
-        return Decimal("0")
-    signed_total = Decimal(str(signed_total))
-    if account_type in OPERATING_RECEIPT_TYPES | FUND_RECEIPT_TYPES:
-        return -signed_total
-    if account_type in EXPENSE_TYPES:
-        return signed_total
-    return abs(signed_total)
 
 
 def _empty_grid() -> dict:
@@ -152,7 +135,7 @@ def build_profit_loss_grid(churches, start: date, end: date) -> dict:
         )
         col_key = f"{row['year']}-{row['month']:02d}"
         if col_key in entry["cells"]:
-            display = _display_amount(acc_type, row["total"])
+            display = period_activity_display(acc_type, row["total"])
             entry["cells"][col_key] = display
             entry["total"] += display
 

@@ -37,7 +37,7 @@ Phase 4 focused on **query reduction**, **missing indexes**, and **targeted Redi
 
 ### 1. Database / ORM
 
-- **Giving:** `church_giving_leader_totals` — `values(member).annotate(Sum(Abs(amount)))`
+- **Giving:** `church_giving_leader_totals` — `values(member).annotate(Sum(amount))` with credit-normal display in services
 - **Giving summary:** one grouped `line_totals_by_account_type` instead of per-type loops
 - **Dashboard:** `sum_line_amounts_by_types` for MTD and all-time KPI blocks
 - **Dashboard:** batch `open_working_day_church_ids`

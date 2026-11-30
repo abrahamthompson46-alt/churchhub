@@ -5,6 +5,7 @@ from decimal import Decimal
 from permissions.checks import can_manage_finances, can_manage_members, can_view_giving, can_view_own_giving
 
 from giving import selectors
+from transactions.finance_display import credit_normal_net_display
 
 GIVING_ACCOUNT_TYPES = selectors.GIVING_LINE_ACCOUNT_TYPES
 
@@ -31,14 +32,14 @@ def member_giving_summary(member, year=None):
     def _rollup(types):
         total = Decimal("0")
         for acc_type in types:
-            total += abs(raw.get(acc_type) or Decimal("0"))
+            total += credit_normal_net_display(raw.get(acc_type) or Decimal("0"))
         return total
 
     by_type = {
         "TITHE": _rollup(selectors.TITHE_ROLLUP_ACCOUNT_TYPES),
         "COMBINED": _rollup(selectors.COMBINED_ROLLUP_ACCOUNT_TYPES),
-        "INCOME": abs(raw.get("INCOME") or Decimal("0")),
-        "WELFARE_FUND": abs(raw.get("WELFARE_FUND") or Decimal("0")),
+        "INCOME": credit_normal_net_display(raw.get("INCOME") or Decimal("0")),
+        "WELFARE_FUND": credit_normal_net_display(raw.get("WELFARE_FUND") or Decimal("0")),
     }
     by_type["total"] = sum(by_type.values())
 
@@ -71,7 +72,7 @@ def church_giving_leaders(church, year=None, limit=20):
     result = [
         {
             "member": members[row["transaction__member_id"]],
-            "total": row["total"] or Decimal("0"),
+            "total": credit_normal_net_display(row["total"]),
         }
         for row in ranked
         if row["transaction__member_id"] in members

@@ -154,6 +154,31 @@ class GivingLayerTests(TestCase):
         self.assertEqual(summary["COMBINED"], Decimal("100.00"))
         self.assertEqual(summary["total"], Decimal("300.00"))
 
+    def test_leaderboard_nets_tithe_adjustment(self):
+        self._post_approved_tithe(
+            church=self.church_a,
+            member=self.member_a,
+            tithe_acct=self.tithe_a,
+            cash_acct=self.cash_a,
+            amount=Decimal("100.00"),
+        )
+        adj = Transaction.objects.create(
+            transaction_type="ADJUSTMENT",
+            church=self.church_a,
+            member=self.member_a,
+            date=date(self.year, 10, 1),
+            description="Correct tithe",
+            approval_status="APPROVED",
+            created_by=self.treasury_a,
+        )
+        TransactionLine.objects.create(transaction=adj, account=self.tithe_a, amount=Decimal("10.00"))
+        TransactionLine.objects.create(
+            transaction=adj, account=self.cash_a, amount=Decimal("-10.00")
+        )
+        leaders = church_giving_leaders(self.church_a, year=self.year)
+        self.assertEqual(len(leaders), 1)
+        self.assertEqual(leaders[0]["total"], Decimal("90.00"))
+
     def test_church_isolation_leaders_and_lines(self):
         self._post_approved_tithe(
             church=self.church_a,

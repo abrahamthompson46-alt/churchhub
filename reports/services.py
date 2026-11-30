@@ -112,29 +112,47 @@ def parse_report_date(value):
     raise ValueError(f"Invalid date value: {value!r}")
 
 
+def _resolve_preset_range(period, today, start_date, end_date):
+    """Apply preset period defaults; honor explicit start/end when provided."""
+    if period == "weekly":
+        default_start = today - timedelta(days=today.weekday())
+        default_end = today
+    elif period == "monthly":
+        default_start = today.replace(day=1)
+        default_end = today
+    elif period == "quarterly":
+        quarter_start_month = ((today.month - 1) // 3) * 3 + 1
+        default_start = today.replace(month=quarter_start_month, day=1)
+        default_end = today
+    elif period == "semi_annual":
+        half = 1 if today.month <= 6 else 7
+        default_start = today.replace(month=half, day=1)
+        default_end = today
+    elif period == "annual":
+        default_start = today.replace(month=1, day=1)
+        default_end = today
+        start = start_date if start_date is not None else default_start
+        end = end_date if end_date is not None else default_end
+        if start_date is None and end_date is not None:
+            start = end.replace(month=1, day=1)
+        return start, end
+    else:
+        return None
+
+    start = start_date if start_date is not None else default_start
+    end = end_date if end_date is not None else default_end
+    return start, end
+
+
 def resolve_date_range(period, start_date=None, end_date=None):
     today = timezone.now().date()
     start_date = parse_report_date(start_date) if start_date else None
     end_date = parse_report_date(end_date) if end_date else None
-    if period == "weekly":
-        start = today - timedelta(days=today.weekday())
-        return start, today
-    if period == "monthly":
-        return today.replace(day=1), today
-    if period == "quarterly":
-        quarter_start_month = ((today.month - 1) // 3) * 3 + 1
-        return today.replace(month=quarter_start_month, day=1), today
-    if period == "semi_annual":
-        half = 1 if today.month <= 6 else 7
-        return today.replace(month=half, day=1), today
-    if period == "annual":
-        start = start_date if start_date else today.replace(month=1, day=1)
-        end = end_date if end_date else today
-        if start_date is None and end_date is not None:
-            start = end.replace(month=1, day=1)
-        return start, end
     if period == "custom" and start_date and end_date:
         return start_date, end_date
+    preset = _resolve_preset_range(period, today, start_date, end_date)
+    if preset is not None:
+        return preset
     if start_date and end_date:
         return start_date, end_date
     return today.replace(day=1), today

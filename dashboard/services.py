@@ -13,6 +13,7 @@ from announcements.services import visible_announcements
 from church_system.church_scope import get_active_church
 from dashboard import repositories as repo
 from dashboard import selectors
+from transactions.finance_display import period_activity_display
 from permissions.checks import (
     can_approve_announcements,
     can_approve_minutes,
@@ -355,10 +356,11 @@ def get_financial_summary(request):
             continue
         label = month_val.strftime("%b %Y")
         acc_type = row["account__account_type"]
-        if acc_type == "COMBINED_RETENTION":
-            acc_type = "INCOME"
+        display_type = "INCOME" if acc_type == "COMBINED_RETENTION" else acc_type
         if label in trend_dict and acc_type in trend_dict[label]:
-            trend_dict[label][acc_type] += float(abs(row["total"] or 0))
+            trend_dict[label][acc_type] += float(
+                period_activity_display(display_type, row["total"] or 0)
+            )
 
     trend_labels = list(reversed(list(trend_dict.keys())))
     income_data = [trend_dict[m]["INCOME"] for m in trend_labels]

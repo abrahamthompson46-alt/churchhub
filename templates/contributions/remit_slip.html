@@ -3,19 +3,9 @@
 
 {% block title %}Remit slip — {{ campaign.name }}{% endblock %}
 
-{% block extra_css %}
-<style>
-@media print {
-    .no-print, .app-breadcrumb, .page-header, .module-tabs, .navbar, .flash-messages { display: none !important; }
-}
-.remit-slip dt { font-weight: 600; }
-.remit-slip dd { margin-bottom: 0.5rem; }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="page-container remit-slip">
-    <div class="d-flex gap-2 mb-3 no-print">
+<div class="page-container page-shell print-document remit-slip">
+    <div class="print-document__toolbar no-print">
         <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print</button>
         <a href="{% url 'contributions:campaign_detail' campaign.pk %}" class="btn btn-outline-secondary btn-sm">Back to campaign</a>
         <a href="{% url 'contributions:campaign_pack' campaign.pk %}" class="btn btn-outline-secondary btn-sm">Collection pack</a>

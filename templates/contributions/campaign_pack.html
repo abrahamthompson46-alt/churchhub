@@ -3,19 +3,9 @@
 
 {% block title %}Collection pack — {{ campaign.name }}{% endblock %}
 
-{% block extra_css %}
-<style>
-@media print {
-    .no-print, .app-breadcrumb, .page-header, .module-tabs, .navbar, .flash-messages { display: none !important; }
-}
-.collection-pack h2 { font-size: 1rem; margin-top: 1.25rem; }
-.collection-pack .meta p { margin-bottom: 0.25rem; }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="page-container collection-pack">
-    <div class="d-flex gap-2 mb-3 no-print">
+<div class="page-container page-shell print-document collection-pack">
+    <div class="print-document__toolbar no-print">
         <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print</button>
         <a href="{% url 'contributions:campaign_detail' campaign.pk %}" class="btn btn-outline-secondary btn-sm">Back to campaign</a>
     </div>

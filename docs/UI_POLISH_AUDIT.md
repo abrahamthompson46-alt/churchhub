@@ -38,7 +38,7 @@ Submenu review across staff navigation (Finance, People, Communications, Adminis
 | Reports | Report center, runners | `reports/*` |
 | Administration | Users, permissions, organization, audit | `accounts/*`, `permissions/*`, `organization/*` — UCC nav + tighter v5 type |
 
-Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` loads.
+Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui7` loads.
 
 ## Wave 2 roll-out (Current)
 
@@ -73,7 +73,13 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` lo
 - **`form_actions`** optional `secondary_url` (member edit → Timeline).
 - **Deploy:** `DEPLOYMENT_CHECKLIST.md` §C references `scripts/vps_smoke.sh`.
 
-**Next batches:** staff auth narrow pages, print slips, contributions pack views.
+## Wave 7 roll-out (Current)
+
+- **Print slips:** shared `print-document` / `print-document__toolbar` in `style.css?v=20261130ui7`; campaign remit + collection pack; settlement register print hides filters.
+- **Approvals** journal steps policy → compact form + `form_actions`.
+- **Staff password reset** (`registration/*`) → compact auth cards.
+
+**Next batches:** accounts branding form, intelligence policy form, receipt.html print parity.
 
 ## Administration & platform (v5 extension)
 

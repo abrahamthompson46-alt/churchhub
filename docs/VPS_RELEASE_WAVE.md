@@ -48,7 +48,9 @@ BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 
 **Wave 6:** portal narrow layout classes, member edit Timeline via `form_actions.secondary_url`, `style.css?v=20261130ui6`, checklist ↔ smoke cross-link.
 
-**Next batches:** staff password reset templates, print slips, institution branding form polish.
+**Wave 7:** print-document CSS, campaign slips/pack, settlement register print, approvals policy form, staff reset compact cards (`ui7`).
+
+**Next batches:** institution branding, transactions receipt print toolbar.
 
 ## Security wave (ops — not code)
 

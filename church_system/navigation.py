@@ -771,14 +771,10 @@ def resolve_module_key(namespace, current_view=""):
         "permissions:index",
         "permissions:audit_log",
     ):
-        if current_view in (
-            "dashboard:cutoff",
-            "dashboard:work_inbox",
-            "dashboard:notifications",
-        ):
+        if current_view in ("dashboard:cutoff", "dashboard:work_inbox"):
             return "home"
         return "settings"
-    if current_view in ("dashboard:home", "dashboard:notifications"):
+    if current_view == "dashboard:home":
         return "home"
     ns_map = {
         "members": "people",
@@ -801,12 +797,7 @@ def resolve_module_key(namespace, current_view=""):
 
 
 MODULE_TABS = {
-    "home": [
-        _item("Overview", "dashboard:home", "bi-speedometer2"),
-        _item("Notifications", "dashboard:notifications", "bi-bell"),
-        _item("Work inbox", "dashboard:work_inbox", "bi-inbox"),
-        _item("Remittance desk", "dashboard:cutoff", "bi-calendar-check"),
-    ],
+    # Home dashboard links live in the main nav Home dropdown — no duplicate strip.
     "people": [
         _item("Directory", "members:list", "bi-list-ul"),
         _item("Visitors", "members:visitor_list", "bi-person-heart"),
@@ -989,8 +980,6 @@ def get_page_eyebrow(module_key, module_tabs, current_view="", report_key=""):
         return {"section": "Dashboard", "page": "Remittance desk"}
     if module_key == "home" and current_view == "dashboard:work_inbox":
         return {"section": "Dashboard", "page": "Work inbox"}
-    if module_key == "home" and current_view == "dashboard:notifications":
-        return {"section": "Dashboard", "page": "Notifications"}
     if module_key == "reports" and current_view == "reports:index":
         return {"section": section, "page": "Report Center"}
     page = None

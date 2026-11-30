@@ -56,4 +56,4 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` lo
 | **Home → Notifications** | Main nav item under Home dropdown. |
 | **Home inbox widget** | `dashboard:notification_open` marks read then follows safe internal `action_url`. |
 | **Platform bell** | Same open URL; platform operators may open `/dashboard/notifications/` (middleware allow-list). |
-| **Nav badge** | Unread count on **Home** mega-menu when &gt; 0. |
+| **Nav badge** | Unread count on the **bell** (and account menu) only — not on the Home tab. |

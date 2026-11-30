@@ -3,7 +3,7 @@
 {% block title %}Asset Categories{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Fixed Assets" page_title="Asset Categories" %}
     <div class="mb-3">
         <a href="{% url 'assets:category_create' %}" class="btn btn-primary btn-sm">Custom Category</a>

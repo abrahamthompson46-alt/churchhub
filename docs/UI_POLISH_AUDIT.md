@@ -46,7 +46,14 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` lo
 - Shared `form_open.html` / `form_close.html` use `card-body--compact`.
 - Operator deploy: `docs/VPS_RELEASE_WAVE.md` and `scripts/vps_smoke.sh`.
 
-**Next batches:** announcements, assets, budgets, meetings, remaining transaction record screens → `form_open` + `form_actions`.
+## Wave 3 roll-out (Current)
+
+- **`page-shell`** on Communications (announcements), Meetings, Budgets list, Assets subpages, Ledger hub, and finance adjustment/receipt confirmation screens.
+- **Ledger** category/account create-edit → `compact-form` + `form_actions` (replaces `data-card p-4`).
+- **Record Receipt / Record Expense** → `page-shell` + compact form card body (category JS unchanged).
+- **Shared `form_actions`** on announcements, budgets, meetings, and asset register forms.
+
+**Next batches:** contributions/campaigns UI, intelligence/approvals lists, org `union_form` / `general_conference_form` alignment, remaining member forms on manual breadcrumb pattern.
 
 ## Administration & platform (v5 extension)
 

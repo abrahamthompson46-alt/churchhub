@@ -4,7 +4,7 @@
 {% block title %}Announcements — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_create_announcements %}
     {% url 'announcements:create_announcement' as create_url %}
     {% include "includes/page_header.html" with page_subtitle="Church Life" page_title="Announcements" action_url=create_url action_label="Create Announcement" %}

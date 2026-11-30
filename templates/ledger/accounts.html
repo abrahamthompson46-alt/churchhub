@@ -3,7 +3,7 @@
 {% block title %}Chart of Accounts — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "ledger/includes/breadcrumbs.html" with crumbs=breadcrumbs %}
     {% if can_manage_accounts %}
     {% url 'ledger:account_add' as account_add_url %}

@@ -4,7 +4,7 @@
 {% block title %}Ledger Entries — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% url 'ledger:entry' as new_entry_url %}
     {% include "ledger/includes/breadcrumbs.html" with crumbs=breadcrumbs %}
     {% if can_manage_ledger_entries %}

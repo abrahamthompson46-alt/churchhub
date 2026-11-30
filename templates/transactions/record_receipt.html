@@ -4,7 +4,7 @@
 {% block title %}Record Receipt — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container finance-entry-shell">
+<div class="page-container page-shell finance-entry-shell">
     <div class="row justify-content-center">
         <div class="col-12">
             <nav aria-label="breadcrumb" class="app-breadcrumb">
@@ -26,8 +26,8 @@
                 </details>
             </div>
 
-            <div class="form-card-inner card">
-                <div class="card-body">
+            <div class="form-card-inner card compact-form">
+                <div class="card-body card-body--compact">
                     <form method="post" id="record-receipt-form" class="finance-entry-form" data-category-payload-id="receipt-category-data" novalidate>
                         {% csrf_token %}
                         {% if classic %}<input type="hidden" name="classic" value="1">{% endif %}

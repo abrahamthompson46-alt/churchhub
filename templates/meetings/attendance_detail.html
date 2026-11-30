@@ -3,7 +3,7 @@
 {% block title %}{{ event.title }} — Attendance{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Attendance" page_title=event.title page_description=event.get_event_type_display %}
 
     <div class="metrics-row mb-4">

@@ -3,7 +3,7 @@
 {% block title %}Meetings — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_meetings %}
     {% url 'meetings:create' as schedule_url %}
     {% include "includes/page_header.html" with breadcrumbs=breadcrumbs page_subtitle="Members" page_title="Meetings" action_url=schedule_url action_label="Schedule" action_icon="bi-plus-lg" %}

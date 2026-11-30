@@ -4,7 +4,7 @@
 {% block title %}Record Expense — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container finance-entry-shell">
+<div class="page-container page-shell finance-entry-shell">
     <div class="row justify-content-center">
         <div class="col-12">
             <nav aria-label="breadcrumb" class="app-breadcrumb">
@@ -20,8 +20,8 @@
                     <p class="mb-0">Search a category to fill debit and credit accounts automatically. Expense stays pending until approved.</p>
                 </details>
             </div>
-            <div class="form-card-inner card">
-                <div class="card-body">
+            <div class="form-card-inner card compact-form">
+                <div class="card-body card-body--compact">
                     <form method="post" id="record-expense-form" class="finance-entry-form" data-category-payload-id="expense-category-data" novalidate>
                         {% csrf_token %}
                         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}

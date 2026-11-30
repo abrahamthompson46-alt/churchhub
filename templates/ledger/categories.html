@@ -3,7 +3,7 @@
 {% block title %}Posting Categories — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "ledger/includes/breadcrumbs.html" with crumbs=breadcrumbs %}
     {% if can_manage_categories %}
     {% url 'ledger:category_add' as category_add_url %}

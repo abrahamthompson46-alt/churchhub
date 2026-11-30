@@ -4,7 +4,7 @@
 {% block title %}Ledger — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_ledger_entries %}
     {% url 'ledger:entry' as new_entry_url %}
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="General Ledger" page_description="Posted journals for this church." action_url=new_entry_url action_label="Journal Entry" action_icon="bi-journal-plus" %}

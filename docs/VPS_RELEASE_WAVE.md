@@ -39,7 +39,9 @@ BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 
 **In progress (templates):** `page-shell` + `compact-form` on organization, payroll, remittance, and member form pages; prefer `{% include "includes/form_open.html" %}` … `form_close` for new forms.
 
-**Next batches:** `announcements/*_form`, `assets/*_form`, `budgets/form`, `meetings/form`, remaining `transactions/*` record screens.
+**Wave 3 (templates):** `page-shell` on announcements, meetings, budgets, assets, ledger lists; compact ledger forms; record receipt/expense cards; `form_actions` on key create/edit flows. Smoke: Announcements list, Record Receipt, Ledger categories.
+
+**Next batches:** contributions/campaigns, approvals/intelligence lists, remaining org top-level forms.
 
 ## Security wave (ops — not code)
 

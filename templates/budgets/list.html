@@ -4,7 +4,7 @@
 {% block title %}Budget Planning — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_budgets %}
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Annual Budget" page_description=scope_label action_url=create_url action_label="Add Line" action_icon="bi-plus-lg" %}
     {% else %}

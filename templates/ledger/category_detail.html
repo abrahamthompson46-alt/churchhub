@@ -4,7 +4,7 @@
 {% block title %}{{ category.name }} — Ledger{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% url 'ledger:index' as ledger_url %}
     {% url 'ledger:categories' as categories_url %}
     {% include "ledger/includes/breadcrumbs.html" with crumbs=breadcrumbs %}

@@ -59,7 +59,14 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` lo
 - **Campaign form** compact card; **org** union/GC/church transfer + **members** flows → shared `form_actions`.
 - **Spiritual gift** form → `form_open` / `form_close`.
 
-**Next batches:** reports runners, portal narrow auth pages, payroll compensation form, member edit multi-action bar.
+## Wave 5 roll-out (Current)
+
+- **Reports** welfare/export → `page-shell`; report runners keep `page-container--report-run` + shell.
+- **Payroll** compensation form → `card-body--compact`, `form-control-sm`, `form_actions`.
+- **Portal** profile + staff submissions → `page-shell`.
+- **Deploy:** `vps_smoke.sh` checks staff dashboard redirect; pass `HEALTH_TOKEN` when probes are token-gated.
+
+**Next batches:** portal auth narrow pages, member edit multi-action bar, print-only slips.
 
 ## Administration & platform (v5 extension)
 

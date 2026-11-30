@@ -6,33 +6,33 @@
 <div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Payroll" page_title="Set Compensation" page_description=employee.full_name %}
     <div class="form-card-inner card compact-form col-lg-8">
-        <div class="card-body p-4">
-            <form method="post">
+        <div class="card-body card-body--compact">
+            <form method="post" novalidate>
                 {% csrf_token %}
                 {% for field in comp_form %}
                     {% include "includes/form_field.html" with field=field %}
                 {% endfor %}
-                <hr>
+                <hr class="my-3">
                 <h3 class="h6 text-muted mb-3">Monthly Earnings</h3>
                 {% for component in components %}
                 <div class="mb-3">
                     <label class="form-label">{{ component.name }}</label>
-                    <input type="number" name="amount_{{ component.code }}" step="0.01" min="0" class="form-control" placeholder="0.00">
+                    <input type="number" name="amount_{{ component.code }}" step="0.01" min="0" class="form-control form-control-sm" placeholder="0.00">
                 </div>
                 {% endfor %}
                 {% if deductions %}
-                <hr>
+                <hr class="my-3">
                 <h3 class="h6 text-muted mb-3">Fixed Monthly Deductions</h3>
                 <p class="small text-muted">PAYE and SSNIT are computed automatically. Add Tier 3 pension, welfare levy, etc.</p>
                 {% for dtype in deductions %}
                 <div class="mb-3">
                     <label class="form-label">{{ dtype.name }}</label>
-                    <input type="number" name="deduction_{{ dtype.code }}" step="0.01" min="0" class="form-control" placeholder="0.00">
+                    <input type="number" name="deduction_{{ dtype.code }}" step="0.01" min="0" class="form-control form-control-sm" placeholder="0.00">
                 </div>
                 {% endfor %}
                 {% endif %}
-                <button type="submit" class="btn btn-primary">Save Profile</button>
-                <a href="{% url 'payroll:employee_detail' employee.pk %}" class="btn btn-link">Cancel</a>
+                {% url 'payroll:employee_detail' employee.pk as cancel_url %}
+                {% include "includes/form_actions.html" with submit_label="Save Profile" cancel_url=cancel_url %}
             </form>
         </div>
     </div>

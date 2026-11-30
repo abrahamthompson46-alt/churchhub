@@ -31,6 +31,7 @@ BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 | Home dropdown → Notifications | |
 | Platform `/platform/` (owner) | |
 | One finance list page (Transactions) | |
+| Campaign list or Report center | |
 | Django `/admin/` (break-glass only) | |
 
 ## UI roll-out wave 2 (engineering)
@@ -43,7 +44,9 @@ BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 
 **Wave 4:** campaigns, approvals, intelligence, giving lists; member + org `form_actions`; campaign compact form. Smoke: Campaign list, Approvals inbox, Add Member.
 
-**Next batches:** reports runners, portal narrow pages, payroll compensation form.
+**Wave 5:** reports welfare/export/run shells, payroll compensation compact form, portal profile/submissions `page-shell`; smoke script adds unauthenticated `/dashboard/` redirect check (`HEALTH_TOKEN` optional for token-gated probes).
+
+**Next batches:** portal password-reset narrow layout (`max-width` inline), contributions pack print views, member edit action bar.
 
 ## Security wave (ops — not code)
 

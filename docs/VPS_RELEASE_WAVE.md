@@ -21,6 +21,8 @@ Hard-refresh browsers after UI releases (`style.css`, `platform.css`, `app.js` q
 BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 ```
 
+When `CHURCHHUB_HEALTH_TOKEN` is set (production), the script reads it from `~/apps/churchhub/.env` automatically, or pass `HEALTH_TOKEN=...` explicitly. **`401` on `/health/*` without a token means probes are locked down — not a broken app** if login pages return 200.
+
 ## Manual smoke (5 min)
 
 | Check | Pass |

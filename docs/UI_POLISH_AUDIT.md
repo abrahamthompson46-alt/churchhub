@@ -39,3 +39,21 @@ Submenu review across staff navigation (Finance, People, Communications, Adminis
 | Administration | Users, permissions, organization, audit | `accounts/*`, `permissions/*`, `organization/*` — UCC nav + tighter v5 type |
 
 Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` loads.
+
+## Administration & platform (v5 extension)
+
+| Surface | Polish |
+|---------|--------|
+| **User Control Center** (`accounts/*`, `permissions/*`) | `page-shell` on list/form pages; inherits global v5 typography and filters. |
+| **Django `/admin/`** | `churchhub_admin.css?v=20261130ui5` — compact tables/fields, Plus Jakarta Sans. |
+| **Platform `/platform/`** | `platform.css?v=20261130ui5` — compact forms, stats, tables. |
+
+## Notifications (Current wiring)
+
+| Piece | Behaviour |
+|-------|-----------|
+| **Bell + account menu** | Server-rendered count via context processor; **live refresh** every 60s via `app.js` → `dashboard:notification_count`. |
+| **Home → Notifications** | Main nav item under Home dropdown. |
+| **Home inbox widget** | `dashboard:notification_open` marks read then follows safe internal `action_url`. |
+| **Platform bell** | Same open URL; platform operators may open `/dashboard/notifications/` (middleware allow-list). |
+| **Nav badge** | Unread count on **Home** mega-menu when &gt; 0. |

@@ -53,6 +53,51 @@
         });
     }
 
+    function initNotificationPolling() {
+        var bell = document.getElementById("ch-notify-bell");
+        if (!bell) return;
+        var countUrl = bell.getAttribute("data-notification-count-url");
+        if (!countUrl) return;
+        var badge = document.getElementById("ch-notify-badge");
+
+        function applyCount(count) {
+            if (!badge) return;
+            var n = parseInt(count, 10) || 0;
+            if (n > 0) {
+                badge.textContent = String(n);
+                badge.classList.remove("d-none");
+                bell.setAttribute(
+                    "aria-label",
+                    "Notifications, " + n + " unread"
+                );
+            } else {
+                badge.textContent = "";
+                badge.classList.add("d-none");
+                bell.setAttribute("aria-label", "Notifications");
+            }
+        }
+
+        function poll() {
+            fetch(countUrl, {
+                credentials: "same-origin",
+                headers: { Accept: "application/json" },
+            })
+                .then(function (res) {
+                    if (!res.ok) return null;
+                    return res.json();
+                })
+                .then(function (data) {
+                    if (data && typeof data.count !== "undefined") {
+                        applyCount(data.count);
+                    }
+                })
+                .catch(function () {});
+        }
+
+        poll();
+        window.setInterval(poll, 60000);
+    }
+
     function initPasswordToggles() {
         document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -78,6 +123,7 @@
         initTableRowFocus();
         initNavCollapseClose();
         initPasswordToggles();
+        initNotificationPolling();
         window.addEventListener("resize", function () {
             initStickyModuleTabs();
             initFilterBarSticky();

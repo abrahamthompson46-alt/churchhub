@@ -3,7 +3,7 @@
 {% block title %}Audit event — {{ institution_display_name|default:"ChurchHub" }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Controls" page_title=event.action page_description=event.object_label %}
 
     <p><a href="{% url 'audit:event_list' %}" class="dash-section__link">← All events</a></p>

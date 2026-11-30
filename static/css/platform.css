@@ -751,3 +751,78 @@ body.platform-body {
 .platform-preview-logo {
     max-height: 40px;
 }
+
+/* Platform UI v5 — align with institution compact forms/cards */
+.platform-content {
+    padding: 0.85rem 1.25rem 1.35rem;
+}
+
+.platform-topbar-title {
+    font-size: clamp(1.05rem, 2vw, 1.25rem);
+    font-weight: 700;
+    margin: 0;
+}
+
+.platform-topbar-actions .btn {
+    font-size: 0.75rem;
+    padding: 0.28rem 0.65rem;
+}
+
+.platform-card,
+.platform-panel,
+.platform-table-card {
+    border-radius: 10px;
+    border-color: var(--pf-border);
+    box-shadow: 0 1px 2px rgba(15, 41, 66, 0.04);
+}
+
+.platform-content .form-control,
+.platform-content .form-select {
+    font-size: 0.78rem;
+    padding: 0.26rem 0.52rem;
+    min-height: calc(1.35em + 0.52rem);
+    border-radius: 5px;
+    max-width: 22rem;
+}
+
+.platform-content textarea.form-control {
+    max-width: 32rem;
+    min-height: 4rem;
+}
+
+.platform-content label.form-label,
+.platform-content .form-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ch-muted, #64748b);
+}
+
+.platform-stat-card .value {
+    font-size: 1.15rem;
+}
+
+.platform-table {
+    font-size: 0.8125rem;
+}
+
+.platform-table thead th {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.45rem 0.65rem;
+}
+
+.platform-table tbody td {
+    padding: 0.42rem 0.65rem;
+    vertical-align: middle;
+}
+
+.platform-filter-bar {
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.65rem;
+    background: #fff;
+    border: 1px solid var(--pf-border);
+    border-radius: 8px;
+}

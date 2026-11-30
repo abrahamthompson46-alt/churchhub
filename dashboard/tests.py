@@ -988,6 +988,21 @@ class ViewTests(DashboardTestMixin, TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/dashboard/notifications/")
 
+    def test_notification_open_marks_read_and_redirects(self):
+        n = notify_user(
+            self.treasury,
+            "Open me",
+            "Body",
+            action_url="/dashboard/notifications/",
+        )
+        self.assertFalse(n.read)
+        self._login("treasury")
+        response = self.client.get(reverse("dashboard:notification_open", kwargs={"pk": n.pk}))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/dashboard/notifications/")
+        n.refresh_from_db()
+        self.assertTrue(n.read)
+
     def test_home_shows_hierarchy_rollup_for_overseer(self):
         overseer = User.objects.create_user(
             username="overseer",

@@ -40,11 +40,11 @@
                     </form>
                     {% endif %}
 
-                    <a href="{% url 'dashboard:notifications' %}" class="tool-btn" title="Notifications" aria-label="{% if unread_notification_count %}Notifications, {{ unread_notification_count }} unread{% else %}Notifications{% endif %}">
+                    <a href="{% url 'dashboard:notifications' %}" class="tool-btn ch-notify-bell" id="ch-notify-bell"
+                       data-notification-count-url="{% url 'dashboard:notification_count' %}"
+                       title="Notifications" aria-label="{% if unread_notification_count %}Notifications, {{ unread_notification_count }} unread{% else %}Notifications{% endif %}">
                         <i class="bi bi-bell" aria-hidden="true"></i>
-                        {% if unread_notification_count %}
-                        <span class="tool-badge" aria-hidden="true">{{ unread_notification_count }}</span>
-                        {% endif %}
+                        <span class="tool-badge{% if not unread_notification_count %} d-none{% endif %}" id="ch-notify-badge" aria-hidden="true">{% if unread_notification_count %}{{ unread_notification_count }}{% endif %}</span>
                     </a>
 
                     <div class="dropdown hover-dropdown">

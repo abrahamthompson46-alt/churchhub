@@ -547,6 +547,7 @@ def get_main_navigation(user, active_church=None):
 
     nav = []
     home_items = [_item("Overview", "dashboard:home", "bi-speedometer2")]
+    home_items.append(_item("Notifications", "dashboard:notifications", "bi-bell"))
     if _can_access_work_inbox(user):
         home_items.append(_item("Work inbox", "dashboard:work_inbox", "bi-inbox"))
     if _can_view_remittance_desk(user):

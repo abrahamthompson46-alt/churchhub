@@ -3,7 +3,7 @@
 {% block title %}Access Overview — User Control Center{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/user_control_center_nav.html" %}
     {% url 'permissions:matrix' as matrix_url %}
     {% url 'permissions:override_list' as overrides_url %}

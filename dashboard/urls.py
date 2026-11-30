@@ -9,6 +9,7 @@ urlpatterns = [
     path("inbox/", views.work_inbox, name="work_inbox"),
     path("switch-church/", views.switch_church, name="switch_church"),
     path("notifications/", views.notification_list, name="notifications"),
+    path("notifications/<int:pk>/open/", views.notification_open, name="notification_open"),
     path("notifications/<int:pk>/read/", views.notification_mark_read, name="notification_mark_read"),
     path("notifications/<int:pk>/delete/", views.notification_delete, name="notification_delete"),
     path("notifications/read-all/", views.notification_mark_all_read, name="notification_mark_all_read"),

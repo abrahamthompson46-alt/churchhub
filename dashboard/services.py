@@ -598,6 +598,9 @@ def get_nav_badges(request):
     if not user.is_authenticated or getattr(user, "is_platform_user", False):
         return {}
     badges = {}
+    unread_notes = selectors.unread_notification_count(user)
+    if unread_notes:
+        badges["home"] = unread_notes
     if can_approve_transactions(user):
         pending = selectors.pending_transactions_for_request_count(request)
         if pending:

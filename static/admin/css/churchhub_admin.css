@@ -5,22 +5,30 @@
     --ch-primary-dark: #152a45;
     --ch-accent: #2563eb;
     --ch-surface: #f8fafc;
+    --ch-border: #dde4ee;
+    --ch-text: #0f2942;
+    --ch-muted: #64748b;
+}
+
+body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-size: 0.875rem;
 }
 
 #header {
     background: linear-gradient(135deg, var(--ch-primary) 0%, var(--ch-primary-dark) 100%);
     color: #fff;
     border-bottom: none;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 #header a:link, #header a:visited { color: #fff; }
 
-#branding { padding: 12px 20px; }
+#branding { padding: 10px 18px; }
 
 #site-name {
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: 1.05rem;
     margin: 0;
 }
 
@@ -35,67 +43,120 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.15);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 800;
 }
 
 .brand-tagline {
-    margin: 2px 0 0 42px;
-    font-size: 0.75rem;
+    margin: 2px 0 0 40px;
+    font-size: 0.72rem;
     opacity: 0.85;
 }
 
 div.breadcrumbs {
     background: var(--ch-surface);
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--ch-border);
+    font-size: 0.8125rem;
+    padding: 0.5rem 1rem;
 }
 
-.module h2, .module caption, #content h1 {
+#content {
+    padding: 1rem 1.25rem 1.5rem;
+}
+
+#content h1 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+}
+
+.module h2, .module caption {
     background: var(--ch-primary);
-}
-
-.button, input[type=submit], input[type=button], .submit-row input, a.button {
-    background: var(--ch-accent) !important;
-    border-radius: 6px;
+    font-size: 0.78rem;
+    padding: 0.45rem 0.75rem;
 }
 
 #content-main .module {
     border-radius: 8px;
     overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--ch-border);
+    margin-bottom: 0.75rem;
+}
+
+#content-main table {
+    font-size: 0.8125rem;
+}
+
+#content-main input[type="text"],
+#content-main input[type="password"],
+#content-main input[type="email"],
+#content-main input[type="url"],
+#content-main input[type="number"],
+#content-main input[type="date"],
+#content-main select,
+#content-main textarea {
+    font-size: 0.8125rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 5px;
+    border-color: var(--ch-border);
+    max-width: 32rem;
+}
+
+#content-main textarea {
+    min-height: 4.5rem;
+}
+
+.aligned label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ch-muted);
+}
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+    background: var(--ch-accent) !important;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    padding: 0.35rem 0.85rem;
 }
 
 .admin-quick-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 20px;
-    padding: 16px;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 0.85rem 1rem;
     background: #fff;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--ch-border);
     border-radius: 8px;
 }
 
 .admin-quick-links .button {
-    padding: 8px 14px;
+    padding: 0.35rem 0.75rem;
 }
 
 #footer {
-    padding: 12px 20px;
+    padding: 0.65rem 1rem;
     text-align: center;
-    color: #64748b;
-    font-size: 0.85rem;
-    border-top: 1px solid #e2e8f0;
+    color: var(--ch-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--ch-border);
     background: var(--ch-surface);
 }
 
 #footer a { color: var(--ch-accent); }
 
 .login #header { background: var(--ch-primary); }
-.login #container { border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12); }
-
+.login #container {
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+.login #container input {
+    font-size: 0.8125rem;
+    padding: 0.35rem 0.65rem;
+}
 .login .submit-row { text-align: center; }

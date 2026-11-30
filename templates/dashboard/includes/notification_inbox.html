@@ -10,11 +10,7 @@
     <ul class="list-plain cc-inbox-list mb-0">
         {% for note in notification_inbox.items %}
         <li class="cc-inbox-item{% if not note.read %} cc-inbox-item--unread{% endif %}">
-            {% if note.action_url %}
-            <a href="{{ note.action_url }}" class="cc-inbox-item__link">
-            {% else %}
-            <a href="{% url 'dashboard:notifications' %}" class="cc-inbox-item__link">
-            {% endif %}
+            <a href="{% if note.action_url %}{% url 'dashboard:notification_open' note.pk %}{% else %}{% url 'dashboard:notifications' %}{% endif %}" class="cc-inbox-item__link">
                 <span class="fw-medium">{{ note.title }}</span>
                 <span class="text-muted small d-block">{{ note.message|truncatewords:18 }}</span>
                 <span class="text-muted small">{{ note.created_at|timesince }} ago</span>

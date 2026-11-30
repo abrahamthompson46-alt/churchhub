@@ -189,6 +189,17 @@ def notification_list(request):
 
 
 @login_required
+def notification_open(request, pk):
+    """Mark read and follow action URL (dashboard inbox / platform bell)."""
+    notification = selectors.notification_for_user(request.user, pk)
+    repo.mark_notification_read(notification)
+    target = safe_internal_redirect(notification.action_url, None)
+    if target:
+        return redirect(target)
+    return redirect("dashboard:notifications")
+
+
+@login_required
 @require_POST
 def notification_mark_read(request, pk):
     notification = selectors.notification_for_user(request.user, pk)

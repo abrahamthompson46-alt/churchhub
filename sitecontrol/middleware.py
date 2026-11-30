@@ -21,6 +21,10 @@ from sitecontrol.services import (
 
 logger = logging.getLogger("churchhub.auth")
 
+PLATFORM_NOTIFICATION_PATHS = (
+    "/dashboard/notifications",
+)
+
 SHARED_EXEMPT_PREFIXES = (
     "/accounts/login",
     "/accounts/logout",
@@ -108,6 +112,8 @@ class UserScopeMiddleware:
         if is_platform:
             # Platform operators may use profile (and invite-accept) under /accounts/.
             if any(path.startswith(p) for p in INSTITUTION_ACCOUNT_PATHS):
+                return self.get_response(request)
+            if any(path.startswith(p) for p in PLATFORM_NOTIFICATION_PATHS):
                 return self.get_response(request)
             if any(path.startswith(p) for p in INSTITUTION_PREFIXES) or path.startswith("/accounts/"):
                 return redirect("sitecontrol:dashboard")

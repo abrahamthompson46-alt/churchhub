@@ -139,3 +139,65 @@ class SessionLifecycleMiddleware:
             return redirect("login")
 
         return self.get_response(request)
+
+
+_ACTIVITY_SKIP_PREFIXES = (
+    "/static/",
+    "/media/",
+    "/health/",
+    "/metrics/",
+    "/accounts/login",
+    "/accounts/logout",
+    "/portal/login",
+    "/portal/logout",
+)
+
+_ACTIVITY_SKIP_NAMES = frozenset({
+    "login",
+    "logout",
+    "password_change",
+    "mfa_verify",
+    "mfa_enroll",
+})
+
+
+class UserActivityMiddleware:
+    """Log successful mutating staff requests for institution activity review."""
+
+    MUTATING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.method not in self.MUTATING or response.status_code >= 400:
+            return response
+        path = request.path
+        if any(path.startswith(prefix) for prefix in _ACTIVITY_SKIP_PREFIXES):
+            return response
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return response
+        if getattr(user, "is_platform_user", False):
+            return response
+
+        match = getattr(request, "resolver_match", None)
+        url_name = (match.url_name or "") if match else ""
+        if url_name in _ACTIVITY_SKIP_NAMES:
+            return response
+
+        view_name = (match.view_name or "") if match else ""
+        log_activity(
+            user,
+            "USER_ACTION",
+            ip_address=get_client_ip(request),
+            details={
+                "method": request.method,
+                "path": path[:256],
+                "url_name": url_name,
+                "view": view_name[:128],
+                "status": response.status_code,
+            },
+        )
+        return response

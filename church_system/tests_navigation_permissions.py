@@ -55,6 +55,16 @@ class NavigationPermissionAlignmentTests(TestCase):
         labels = _finance_labels(nav)
         self.assertNotIn("Remittance Payment", labels)
 
+    def test_secretary_does_not_see_record_receipt_or_expense(self):
+        from permissions.checks import can_manage_expenses, can_manage_receipts
+
+        self.assertFalse(can_manage_receipts(self.secretary))
+        self.assertFalse(can_manage_expenses(self.secretary))
+        nav = get_main_navigation(self.secretary, active_church=self.church)
+        labels = _finance_labels(nav)
+        self.assertNotIn("Record Receipt", labels)
+        self.assertNotIn("Record Expense", labels)
+
     def test_treasurer_sees_remittance_payment(self):
         nav = get_main_navigation(self.treasurer, active_church=self.church)
         labels = _finance_labels(nav)

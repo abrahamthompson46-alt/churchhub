@@ -1,6 +1,7 @@
 """Custom authentication views."""
 
 from django.contrib.auth import login
+from django.contrib.auth import get_user_model
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -85,6 +86,23 @@ class MfaAwareLoginMixin:
 
 class ChurchHubLoginView(MfaAwareLoginMixin, LoginView):
     template_name = "login.html"
+
+    def form_invalid(self, form):
+        identifier = (form.data.get("username") or form.data.get("email") or "").strip()
+        if identifier:
+            User = get_user_model()
+            user = (
+                User.objects.filter(username__iexact=identifier).first()
+                or User.objects.filter(email__iexact=identifier).first()
+            )
+            if user:
+                log_activity(
+                    user,
+                    "LOGIN_FAILED",
+                    ip_address=get_client_ip(self.request),
+                    details={"identifier": identifier[:150]},
+                )
+        return super().form_invalid(form)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

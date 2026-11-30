@@ -128,6 +128,18 @@ def _direct_matrix_grant(user, codename):
     return granted
 
 
+def _explicit_role_matrix_denial(user, codename):
+    """True when the role matrix has an explicit denied cell (blocks implied grants)."""
+    from permissions.models import RolePermission
+
+    if not _tables_ready():
+        return False
+    try:
+        return not selectors.role_permission_for(user.role, codename).granted
+    except RolePermission.DoesNotExist:
+        return False
+
+
 def _resolve_permission(user, codename, _stack=None):
     """Internal resolution without request cache."""
     if not user.is_authenticated:
@@ -146,6 +158,9 @@ def _resolve_permission(user, codename, _stack=None):
 
     if _direct_matrix_grant(user, codename):
         return True
+
+    if _explicit_role_matrix_denial(user, codename):
+        return False
 
     for other_codename, meta in PERMISSION_REGISTRY.items():
         implied = meta.get("implies", [])

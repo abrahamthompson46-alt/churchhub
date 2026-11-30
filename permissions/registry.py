@@ -212,7 +212,7 @@ PERMISSION_REGISTRY = {
         "category": "Finance",
         "description": (
             "Legacy finance ops gate (implies receipts, expenses, ledgers). "
-            "Not granted to SECRETARY by default; clerks keep manage_receipts / manage_expenses."
+            "Not granted to SECRETARY by default; treasury roles keep receipt/expense posting."
         ),
         "default_roles": _ROLE_TREASURY_OPS | {
             "UNION_ADMIN",
@@ -235,14 +235,14 @@ PERMISSION_REGISTRY = {
         "name": "Record Receipts",
         "category": "Finance",
         "description": "Record tithes, offerings, and other receipts.",
-        "default_roles": _ROLE_FINANCE_POST,
+        "default_roles": _ROLE_TREASURY_OPS | {"LOCAL_PASTOR"},
         "implies": ["view_transactions"],
     },
     "manage_expenses": {
         "name": "Record Expenses",
         "category": "Finance",
         "description": "Record church expenses.",
-        "default_roles": _ROLE_FINANCE_POST,
+        "default_roles": _ROLE_TREASURY_OPS | {"LOCAL_PASTOR"},
         "implies": ["view_transactions"],
     },
     "view_pending_approvals": {
@@ -634,7 +634,7 @@ PERMISSION_REGISTRY = {
         "category": "Giving",
         "description": "Record member gifts against open contribution campaigns.",
         "default_roles": _ROLE_TREASURY_OPS | {"SECRETARY"},
-        "implies": ["view_contribution_reports", "manage_receipts"],
+        "implies": ["view_contribution_reports"],
     },
     "view_own_contributions": {
         "name": "View Own Campaign Contributions",

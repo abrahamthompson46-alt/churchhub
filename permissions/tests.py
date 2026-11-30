@@ -80,7 +80,25 @@ class PermissionCheckTests(ChurchHubTestMixin, TestCase):
         )
         self.assertTrue(can_manage_members(user))
         self.assertFalse(can_manage_finances(user))
+        self.assertFalse(can_manage_receipts(user))
+        self.assertFalse(user_has_permission(user, "manage_expenses"))
+        self.assertTrue(user_has_permission(user, "record_contributions"))
         self.assertFalse(can_approve_transactions(user))
+
+    def test_explicit_matrix_denial_blocks_implied_grant(self):
+        treasurer = User.objects.create_user(
+            username="perm_treas_impl",
+            password="pass12345",
+            role=UserRole.TREASURY,
+            church=self.church,
+        )
+        self.assertTrue(can_manage_receipts(treasurer))
+        perm = Permission.objects.get(codename="manage_receipts")
+        update_matrix_cell(UserRole.TREASURY, perm.pk, False, updated_by=treasurer)
+        self.assertFalse(
+            can_manage_receipts(treasurer),
+            "Explicit matrix denial must block implied manage_receipts from manage_finances.",
+        )
 
     def test_member_is_restricted(self):
         user = User.objects.create_user(
@@ -150,10 +168,23 @@ class PermissionCheckTests(ChurchHubTestMixin, TestCase):
             role=UserRole.SECRETARY,
             church=self.church,
         )
+        self.assertTrue(can_manage_members(user))
+        self.assertTrue(can_view_members(user))
+
+    def test_explicit_view_members_denial_blocks_implied_grant(self):
+        user = User.objects.create_user(
+            username="implies_sec2",
+            password="pass12345",
+            role=UserRole.SECRETARY,
+            church=self.church,
+        )
         perm_view = Permission.objects.get(codename="view_members")
         RolePermission.objects.filter(role=user.role, permission=perm_view).update(granted=False)
         self.assertTrue(can_manage_members(user))
-        self.assertTrue(can_view_members(user))
+        self.assertFalse(
+            can_view_members(user),
+            "Explicit matrix denial must override implied grants.",
+        )
 
     def test_treasury_lacks_approve_transactions_by_default(self):
         user = User.objects.create_user(

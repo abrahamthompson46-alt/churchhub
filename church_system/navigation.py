@@ -871,6 +871,12 @@ FINANCE_TABS_LEADERSHIP = frozenset({
     "remittance:index",
     "budgets:list",
 })
+FINANCE_TABS_SECRETARY = frozenset({
+    "transactions:pending_approvals",
+    "transactions:transaction_list",
+    "budgets:list",
+    "ledger:index",
+})
 
 
 def _prune_finance_tabs(user, tabs):
@@ -921,6 +927,14 @@ def _prune_finance_tabs(user, tabs):
             "transactions:transaction_list",
             "remittance:index",
             "budgets:list",
+        ]
+    elif user.role == UserRole.SECRETARY:
+        allow = FINANCE_TABS_SECRETARY
+        priority = [
+            "transactions:pending_approvals",
+            "transactions:transaction_list",
+            "budgets:list",
+            "ledger:index",
         ]
     else:
         allow = FINANCE_TABS_TREASURY | {"payroll:index", "assets:index", "transactions:reconciliation_list"}

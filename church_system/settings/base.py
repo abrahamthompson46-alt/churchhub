@@ -172,6 +172,7 @@ MIDDLEWARE = [
     "permissions.middleware.RoleEnforcementMiddleware",
 
     "audit.middleware.AuditRequestMiddleware",
+    "accounts.middleware.UserActivityMiddleware",
 
     "sitecontrol.denomination_middleware.DenominationContextMiddleware",
     "sitecontrol.middleware.UserScopeMiddleware",

@@ -305,6 +305,9 @@ class UserActivityLog(models.Model):
         ("INSTITUTION_BRANDING_UPDATE", "Institution Branding Updated"),
         ("SYSTEM_SETTINGS_UPDATE", "System Settings Updated"),
         ("SESSION_REVOKE", "Other Sessions Revoked"),
+        ("LOGIN_FAILED", "Login Failed"),
+        ("PORTAL_LOGIN", "Portal Login"),
+        ("USER_ACTION", "User Action"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -157,6 +157,63 @@ class AccountingReportTests(TestCase):
         self.assertEqual(grid["grand_fund"], Decimal("40.00"))
         self.assertNotIn(welfare.name, [r["account_name"] for r in grid["operating_rows"]])
 
+    def test_profit_loss_grid_nets_income_adjustment_across_months(self):
+        from reports.profit_loss_grid import build_profit_loss_grid
+
+        wm, _ = Account.objects.get_or_create(
+            church=self.church,
+            name="WM Test Offering",
+            defaults={"account_type": "INCOME"},
+        )
+        cash = Account.objects.filter(church=self.church, account_type="CASH").first()
+        year = timezone.localdate().year
+        sep = date(year, 9, 15)
+        dec = date(year, 12, 10)
+        receipt = Transaction.objects.create(
+            transaction_type="RECEIPT",
+            church=self.church,
+            created_by=self.treasury,
+            description="WM offering",
+            date=sep,
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(
+            transaction=receipt, account=cash, amount=Decimal("20.00")
+        )
+        TransactionLine.objects.create(
+            transaction=receipt, account=wm, amount=Decimal("-20.00")
+        )
+        validate_transaction_balance(receipt)
+        adjustment = Transaction.objects.create(
+            transaction_type="ADJUSTMENT",
+            church=self.church,
+            created_by=self.treasury,
+            description="Correct WM offering",
+            date=dec,
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(
+            transaction=adjustment, account=wm, amount=Decimal("10.00")
+        )
+        TransactionLine.objects.create(
+            transaction=adjustment, account=cash, amount=Decimal("-10.00")
+        )
+        validate_transaction_balance(adjustment)
+
+        churches = Church.objects.filter(pk=self.church.pk)
+        start = date(year, 1, 1)
+        end = date(year, 12, 31)
+        grid = build_profit_loss_grid(churches, start, end)
+        wm_row = next(
+            r for r in grid["operating_rows"] if r["account_name"] == wm.name
+        )
+        col_keys = [c["key"] for c in grid["columns"]]
+        sep_idx = col_keys.index(f"{year}-09")
+        dec_idx = col_keys.index(f"{year}-12")
+        self.assertEqual(wm_row["cells"][sep_idx], Decimal("20.00"))
+        self.assertEqual(wm_row["cells"][dec_idx], Decimal("-10.00"))
+        self.assertEqual(wm_row["total"], Decimal("10.00"))
+
     def test_cash_position_builds(self):
         data = build_report("cash_position", self._request(), period="monthly")
         self.assertEqual(data["summary"]["total"], Decimal("100.00"))

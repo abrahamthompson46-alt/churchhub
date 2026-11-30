@@ -21,7 +21,8 @@ GRID_INCLUDED_TYPES = OPERATING_RECEIPT_TYPES | FUND_RECEIPT_TYPES | EXPENSE_TYP
 
 GRID_TITLE = "Monthly receipts and expense (posted books)"
 GRID_SUBTITLE = (
-    "Approved journals only. Net uses operating receipts minus expense. "
+    "Approved journals only. Monthly cells and row totals are signed net activity "
+    "(income reductions may show as negative in their month). "
     "Remittance payables are excluded. Fund contributions are informational."
 )
 GRID_LABELS = {
@@ -66,10 +67,20 @@ def _month_columns(start: date, end: date) -> list[dict]:
 
 
 def _display_amount(account_type: str, signed_total: Decimal) -> Decimal:
-    """Present activity as a positive magnitude (income statement convention)."""
+    """
+    Map posted line sums to P&L grid amounts.
+
+    Line amounts are debit-positive. Credit-normal receipts use negated net so
+    credits increase income and debits (e.g. adjustments) reduce it.
+    """
     if signed_total is None:
         return Decimal("0")
-    return abs(Decimal(str(signed_total)))
+    signed_total = Decimal(str(signed_total))
+    if account_type in OPERATING_RECEIPT_TYPES | FUND_RECEIPT_TYPES:
+        return -signed_total
+    if account_type in EXPENSE_TYPES:
+        return signed_total
+    return abs(signed_total)
 
 
 def _empty_grid() -> dict:

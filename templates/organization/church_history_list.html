@@ -3,7 +3,7 @@
 {% block title %}Church History — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_church_history %}
     {% url 'organization:church_history_create' as create_url %}
     {% include "includes/page_header.html" with page_subtitle="Church Life" page_title="Church History" action_url=create_url action_label="Add Entry" action_icon="bi-plus-lg" %}

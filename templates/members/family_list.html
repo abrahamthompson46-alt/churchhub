@@ -3,7 +3,7 @@
 {% block title %}Families — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_families %}
     {% url 'members:family_add' as family_url %}
     {% include "includes/page_header.html" with page_subtitle="Members" page_title="Families" action_url=family_url action_label="Add Family" %}

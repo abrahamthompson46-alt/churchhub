@@ -4,7 +4,7 @@
 {% block title %}{{ member.full_name }} — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% url 'members:edit' member.id as edit_url %}
     {% include "includes/page_header.html" with breadcrumbs=breadcrumbs page_subtitle="Members" page_title=member.full_name page_description=member.church.name %}
 

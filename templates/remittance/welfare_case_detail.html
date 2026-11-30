@@ -4,7 +4,7 @@
 {% block title %}{{ case.case_number }} — Welfare Case{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Welfare" page_title=case.case_number page_description=case.member.full_name %}
 
     <div class="row g-3 mb-4">

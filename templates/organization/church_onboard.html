@@ -3,7 +3,7 @@
 {% block title %}Church Onboarding — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <nav aria-label="breadcrumb" class="app-breadcrumb">
@@ -25,7 +25,7 @@
                 {% endif %}
             </ul>
 
-            <div class="form-card-inner card">
+            <div class="form-card-inner card compact-form">
                 <div class="card-body card-body--compact">
                     <form method="post" novalidate>
                         {% csrf_token %}

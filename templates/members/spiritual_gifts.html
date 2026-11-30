@@ -3,7 +3,7 @@
 {% block title %}Spiritual Gifts — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_spiritual_gifts %}
     {% url 'members:spiritual_gift_add' as gift_url %}
     {% include "includes/page_header.html" with page_subtitle="Members" page_title="Spiritual Gifts" action_url=gift_url action_label="Add Gift Type" %}

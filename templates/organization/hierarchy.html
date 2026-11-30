@@ -3,7 +3,7 @@
 {% block title %}Organization — {{ institution_display_name|default:"ChurchHub" }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_onboard_churches %}
     {% url 'organization:church_onboard' as onboard_url %}
     {% include "includes/page_header.html" with page_subtitle="System" page_title="Organization Hierarchy" page_description=hierarchy_chain|default:"Conference → Zone → District → Church" action_url=onboard_url action_label="Onboard Church" %}

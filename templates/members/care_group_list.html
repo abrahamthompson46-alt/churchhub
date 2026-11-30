@@ -3,7 +3,7 @@
 {% block title %}Care groups — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage %}
     {% url 'members:care_group_add' as add_url %}
     {% include "includes/page_header.html" with page_subtitle="Members" page_title="Care groups" action_url=add_url action_label="Add care group" %}

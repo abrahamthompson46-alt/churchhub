@@ -50,7 +50,7 @@
     <section class="dash-section welfare-entry-shell mb-4">
         {% if welfare_form == 'assist' %}
         <div class="dash-section__header"><h2 class="dash-section__title">Request Assistance</h2></div>
-        <div class="form-card-inner card">
+        <div class="form-card-inner card compact-form">
             <div class="card-body">
                 <form method="post" action="?year={{ year }}&form=assist" class="row g-2">
                     {% csrf_token %}
@@ -86,7 +86,7 @@
         </div>
         {% else %}
         <div class="dash-section__header"><h2 class="dash-section__title">Record Contribution</h2></div>
-        <div class="form-card-inner card">
+        <div class="form-card-inner card compact-form">
             <div class="card-body">
                 <form method="post" action="?year={{ year }}&form=contrib" class="row g-2">
                     {% csrf_token %}

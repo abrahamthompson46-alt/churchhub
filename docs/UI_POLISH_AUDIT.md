@@ -40,6 +40,14 @@ Submenu review across staff navigation (Finance, People, Communications, Adminis
 
 Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` loads.
 
+## Wave 2 roll-out (Current)
+
+- `page-shell` + `compact-form` on **Organization**, **Payroll**, **Remittance**, and selected **Members** form templates.
+- Shared `form_open.html` / `form_close.html` use `card-body--compact`.
+- Operator deploy: `docs/VPS_RELEASE_WAVE.md` and `scripts/vps_smoke.sh`.
+
+**Next batches:** announcements, assets, budgets, meetings, remaining transaction record screens → `form_open` + `form_actions`.
+
 ## Administration & platform (v5 extension)
 
 | Surface | Polish |

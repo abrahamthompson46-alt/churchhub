@@ -3,11 +3,11 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     <div class="row justify-content-center">
         <div class="col-lg-6">
             {% include "includes/page_header.html" with page_subtitle="Payroll" page_title=title %}
-            <div class="form-card-inner card">
+            <div class="form-card-inner card compact-form">
                 <div class="card-body p-4">
                     <form method="post">
                         {% csrf_token %}

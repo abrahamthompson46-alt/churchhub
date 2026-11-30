@@ -3,7 +3,7 @@
 {% block title %}Payroll Policies{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Payroll" page_title="Payroll Policies" page_description="PAYE bands and statutory contribution rules — never hardcoded in calculation logic." %}
     <div class="mb-3">
         {% if can_manage_payroll_policy %}

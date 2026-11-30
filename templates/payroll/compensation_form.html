@@ -3,9 +3,9 @@
 {% block title %}Compensation — {{ employee.full_name }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Payroll" page_title="Set Compensation" page_description=employee.full_name %}
-    <div class="form-card-inner card col-lg-8">
+    <div class="form-card-inner card compact-form col-lg-8">
         <div class="card-body p-4">
             <form method="post">
                 {% csrf_token %}

@@ -1,0 +1,53 @@
+# VPS release wave (Current)
+
+Short operator path for **`~/apps/churchhub`** systemd deploys, aligned with `docs/DEPLOYMENT_CHECKLIST.md` section C.
+
+## Deploy
+
+```bash
+cd ~/apps/churchhub
+git pull origin main
+source venv/bin/activate   # if used
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
+sudo systemctl restart churchhub
+```
+
+Hard-refresh browsers after UI releases (`style.css`, `platform.css`, `app.js` query strings change).
+
+## Automated smoke (optional)
+
+```bash
+BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
+```
+
+## Manual smoke (5 min)
+
+| Check | Pass |
+|-------|------|
+| Staff login `/accounts/login/` | |
+| Dashboard loads | |
+| Bell → Notifications inbox | |
+| Home dropdown → Notifications | |
+| Platform `/platform/` (owner) | |
+| One finance list page (Transactions) | |
+| Django `/admin/` (break-glass only) | |
+
+## UI roll-out wave 2 (engineering)
+
+**Done in repo:** Design System v5 (`style.css`), platform + Django admin CSS, UCC/permissions `page-shell`, notification wiring.
+
+**In progress (templates):** `page-shell` + `compact-form` on organization, payroll, remittance, and member form pages; prefer `{% include "includes/form_open.html" %}` … `form_close` for new forms.
+
+**Next batches:** `announcements/*_form`, `assets/*_form`, `budgets/form`, `meetings/form`, remaining `transactions/*` record screens.
+
+## Security wave (ops — not code)
+
+From `docs/DEPLOYMENT_CHECKLIST.md` post-bootstrap:
+
+- `DJANGO_DEBUG=False`, strong `SECRET_KEY`, `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS`
+- HTTPS at reverse proxy; `SECURE_SSL_REDIRECT` in production
+- Redis for cache/rate limits (multi-worker login lockout)
+- MFA for privileged roles; platform IP allowlist if required
+- Postgres backups + tested restore
+- Media: no open sensitive paths (see `DEVELOPMENT/DEPLOYMENT_NOTES.md`)

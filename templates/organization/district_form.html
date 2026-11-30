@@ -3,7 +3,7 @@
 {% block title %}{{ title }} — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <nav aria-label="breadcrumb" class="app-breadcrumb">
@@ -14,7 +14,7 @@
                 </ol>
             </nav>
             {% include "includes/page_header.html" with page_subtitle="Organization" page_title=title %}
-            <div class="form-card-inner card">
+            <div class="form-card-inner card compact-form">
                 <div class="card-body card-body--compact">
                     <form method="post" novalidate>
                         {% csrf_token %}

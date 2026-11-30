@@ -3,7 +3,7 @@
 {% block title %}{{ employee.full_name }} — Payroll{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Payroll" page_title=employee.full_name page_description=employee.job_title|default:employee.get_employment_type_display %}
 
     <div class="dash-inline-stats mb-4">

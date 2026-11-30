@@ -3,7 +3,7 @@
 {% block title %}Baptism Register — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_add_baptism %}
     {% include "includes/page_header.html" with page_subtitle="Members" page_title="Baptism Register" action_url=add_url action_label="Add baptism" action_icon="bi-plus-lg" %}
     {% else %}

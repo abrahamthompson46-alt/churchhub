@@ -3,7 +3,7 @@
 {% block title %}Member Records — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container">
+<div class="page-container page-shell">
     {% if can_manage_member_records %}
     {% url 'members:record_add' as record_url %}
     {% include "includes/page_header.html" with page_subtitle="Members" page_title="Member Records" action_url=record_url action_label="Add Record" %}

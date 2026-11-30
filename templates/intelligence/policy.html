@@ -5,10 +5,42 @@
 {% block content %}
 <div class="page-container page-shell">
     {% include "includes/page_header.html" with page_subtitle="Controls" page_title="Risk policy" page_description="Thresholds for deterministic detection. Receipt auto-approve is unchanged." %}
-    <form method="post" class="data-card p-3">{% csrf_token %}
-        {{ form.as_p }}
-        <button class="btn btn-primary" type="submit">Save</button>
-        <a class="btn btn-outline-secondary" href="{% url 'intelligence:alert_list' %}">Alerts</a>
-    </form>
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="form-card-inner card compact-form">
+                <div class="card-body card-body--compact">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+                        {% endif %}
+                        <h3 class="h6 text-muted text-uppercase mb-3">General</h3>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">{% include "includes/form_field.html" with field=form.is_active %}</div>
+                            <div class="col-md-6">{% include "includes/form_field.html" with field=form.block_auto_approve_on_high %}</div>
+                        </div>
+                        <h3 class="h6 text-muted text-uppercase mb-3">Amount thresholds</h3>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.large_absolute %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.large_multiplier %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.expense_absolute %}</div>
+                        </div>
+                        <h3 class="h6 text-muted text-uppercase mb-3">Patterns</h3>
+                        <div class="row g-3">
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.near_duplicate_minutes %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.near_duplicate_min_amount %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.repeat_count %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.velocity_count %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.step_change_ratio %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.bunching_share %}</div>
+                            <div class="col-md-4">{% include "includes/form_field.html" with field=form.baseline_z %}</div>
+                        </div>
+                        {% url 'intelligence:alert_list' as cancel_url %}
+                        {% include "includes/form_actions.html" with submit_label="Save policy" cancel_url=cancel_url cancel_label="Back to alerts" %}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}

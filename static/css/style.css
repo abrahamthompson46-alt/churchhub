@@ -2432,6 +2432,10 @@ body.app-body.auth-page {
 }
 
 .receipt-card { max-width: 640px; margin: 0 auto; }
+.institution-branding-logo-preview {
+    max-height: 64px;
+    width: auto;
+}
 
 /* ── Form shell ── */
 .form-shell { max-width: 56rem; margin: 0 auto; width: 100%; }
@@ -3947,6 +3951,11 @@ main .page-container,
     }
     .print-document {
         max-width: none;
+    }
+    .receipt-card.panel,
+    .receipt-card {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
     }
 }
 .remit-slip dt {

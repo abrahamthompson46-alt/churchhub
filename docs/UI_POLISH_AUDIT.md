@@ -38,7 +38,7 @@ Submenu review across staff navigation (Finance, People, Communications, Adminis
 | Reports | Report center, runners | `reports/*` |
 | Administration | Users, permissions, organization, audit | `accounts/*`, `permissions/*`, `organization/*` — UCC nav + tighter v5 type |
 
-Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui7` loads.
+Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui8` loads.
 
 ## Wave 2 roll-out (Current)
 
@@ -79,7 +79,14 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui7` lo
 - **Approvals** journal steps policy → compact form + `form_actions`.
 - **Staff password reset** (`registration/*`) → compact auth cards.
 
-**Next batches:** accounts branding form, intelligence policy form, receipt.html print parity.
+## Wave 8 roll-out (Current)
+
+- **Transaction confirmation** (`receipt.html`): `print-document` toolbar parity; print styles in global CSS.
+- **Institution branding** compact form + `form_field` / `form_actions`.
+- **Intelligence risk policy** compact grouped form (replaces `form.as_p`).
+- Cache: `style.css?v=20261130ui8`.
+
+**Next batches:** residual `data-card` forms, portal home rhythm, UI polish complete sign-off doc.
 
 ## Administration & platform (v5 extension)
 

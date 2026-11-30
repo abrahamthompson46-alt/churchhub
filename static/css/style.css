@@ -3907,6 +3907,24 @@ main .page-container,
     gap: var(--ch-content-gap);
 }
 
+/* Portal / auth single-column cards (replaces inline max-width) */
+.page-container.page-container--narrow {
+    max-width: 28rem;
+    margin-inline: auto;
+}
+.auth-page .page-container.page-container--narrow {
+    margin-top: 3rem;
+    margin-bottom: 2rem;
+}
+.page-container.page-container--narrow-md {
+    max-width: 32rem;
+    margin-inline: auto;
+}
+.auth-page .page-container.page-container--narrow-md {
+    margin-top: 3rem;
+    margin-bottom: 2rem;
+}
+
 .page-header-block {
     display: flex;
     flex-direction: column;

@@ -66,7 +66,14 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui5` lo
 - **Portal** profile + staff submissions → `page-shell`.
 - **Deploy:** `vps_smoke.sh` checks staff dashboard redirect; pass `HEALTH_TOKEN` when probes are token-gated.
 
-**Next batches:** portal auth narrow pages, member edit multi-action bar, print-only slips.
+## Wave 6 roll-out (Current)
+
+- **CSS** `page-container--narrow` / `--narrow-md` for portal password-reset and confirm flows (cache `style.css?v=20261130ui6`).
+- **Portal** compact cards on reset/confirm/change-password screens.
+- **`form_actions`** optional `secondary_url` (member edit → Timeline).
+- **Deploy:** `DEPLOYMENT_CHECKLIST.md` §C references `scripts/vps_smoke.sh`.
+
+**Next batches:** staff auth narrow pages, print slips, contributions pack views.
 
 ## Administration & platform (v5 extension)
 

@@ -12,11 +12,9 @@
 
     {% include "members/_member_form_fields.html" %}
 
-    <div class="form-actions pt-3 d-flex gap-2 flex-wrap">
-        <button type="submit" class="btn btn-primary">Update Member</button>
-        <a href="{% url 'members:timeline' member.id %}" class="btn btn-outline-secondary">Timeline</a>
-        <a href="{% url 'members:list' %}" class="btn btn-outline-secondary">Cancel</a>
-    </div>
+    {% url 'members:timeline' member.id as secondary_url %}
+    {% url 'members:list' as cancel_url %}
+    {% include "includes/form_actions.html" with submit_label="Update Member" secondary_url=secondary_url secondary_label="Timeline" cancel_url=cancel_url %}
 </form>
 {% include "includes/form_close.html" %}
 {% endblock %}

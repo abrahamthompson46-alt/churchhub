@@ -46,7 +46,9 @@ BASE_URL=https://your-production-host ./scripts/vps_smoke.sh
 
 **Wave 5:** reports welfare/export/run shells, payroll compensation compact form, portal profile/submissions `page-shell`; smoke script adds unauthenticated `/dashboard/` redirect check (`HEALTH_TOKEN` optional for token-gated probes).
 
-**Next batches:** portal password-reset narrow layout (`max-width` inline), contributions pack print views, member edit action bar.
+**Wave 6:** portal narrow layout classes, member edit Timeline via `form_actions.secondary_url`, `style.css?v=20261130ui6`, checklist ↔ smoke cross-link.
+
+**Next batches:** staff password reset templates, print slips, institution branding form polish.
 
 ## Security wave (ops — not code)
 

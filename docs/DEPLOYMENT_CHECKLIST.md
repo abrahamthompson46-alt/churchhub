@@ -62,6 +62,8 @@ Use this checklist for every production (or production-like) release. Check boxe
 
 ## C. Smoke tests (immediately after deploy)
 
+**Automated subset:** from the app root, `BASE_URL=https://<host> ./scripts/vps_smoke.sh` (optional `HEALTH_TOKEN` when `CHURCHHUB_HEALTH_TOKEN` is set). Covers live/ready, staff and portal login pages, and unauthenticated `/dashboard/` redirect. Remaining rows below are manual or staging-only.
+
 - [ ] `GET /health/live/` → HTTP 200
 - [ ] `GET /health/ready/` → HTTP 200 (DB, migrations, cache/redis, debug-safe)
 - [ ] `GET /health/` → HTTP 200; checks include `database`, `cache`, `migrations`, `debug`

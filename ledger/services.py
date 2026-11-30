@@ -92,6 +92,25 @@ CATEGORY_TEMPLATES = [
     ("EXP_MAINT_BANK", "Maintenance (Bank)", "EXPENSE", "Maintenance & Repairs", "Main Bank", "Maintenance — bank", False, False, 140),
     ("EXP_BANK_CHARGES", "Bank Charges", "EXPENSE", "Bank Charges", "Main Bank", "Bank service charges", False, False, 150),
     ("EXP_GENERAL_BANK", "General Expense (Bank)", "EXPENSE", "General Expense", "Main Bank", "General expense — bank", False, False, 160),
+    # Ministry / designated offering spend (debit the same income or fund account)
+    ("EXP_THANKS_CASH", "Thanksgiving Offering Expense (Cash)", "EXPENSE", "Thanksgiving Offering", "Cash", "Thanksgiving offering spend — cash", False, False, 170),
+    ("EXP_BUILDING_CASH", "Building Fund Expense (Cash)", "EXPENSE", "Building Fund", "Cash", "Building fund spend — cash", False, False, 171),
+    ("EXP_MISSION_OFF_CASH", "Mission Offering Expense (Cash)", "EXPENSE", "Mission Offering", "Cash", "Mission offering spend — cash", False, False, 172),
+    ("EXP_SPECIAL_CASH", "Special Project Expense (Cash)", "EXPENSE", "Special Project Income", "Cash", "Special project spend — cash", False, False, 173),
+    ("EXP_YOUTH_CASH", "Youth Offering Expense (Cash)", "EXPENSE", "Youth Offering", "Cash", "Youth offering spend — cash", False, False, 174),
+    ("EXP_SS_CASH", "Sabbath School Offering Expense (Cash)", "EXPENSE", "Sabbath School Offering", "Cash", "Sabbath School offering spend — cash", False, False, 175),
+    ("EXP_WM_CASH", "Women's Ministries Offering Expense (Cash)", "EXPENSE", "Women's Ministries Offering", "Cash", "Women's ministries offering spend — cash", False, False, 176),
+    ("EXP_PLEDGE_CASH", "Pledge Income Expense (Cash)", "EXPENSE", "Pledge Income", "Cash", "Pledge disbursement — cash", False, False, 177),
+    ("EXP_WELFARE_FUND_CASH", "Welfare Fund Disbursement (Cash)", "EXPENSE", "Welfare Fund", "Cash", "Welfare fund disbursement — cash", False, False, 178),
+    ("EXP_THANKS_BANK", "Thanksgiving Offering Expense (Bank)", "EXPENSE", "Thanksgiving Offering", "Main Bank", "Thanksgiving offering spend — bank", False, False, 270),
+    ("EXP_BUILDING_BANK", "Building Fund Expense (Bank)", "EXPENSE", "Building Fund", "Main Bank", "Building fund spend — bank", False, False, 271),
+    ("EXP_MISSION_OFF_BANK", "Mission Offering Expense (Bank)", "EXPENSE", "Mission Offering", "Main Bank", "Mission offering spend — bank", False, False, 272),
+    ("EXP_SPECIAL_BANK", "Special Project Expense (Bank)", "EXPENSE", "Special Project Income", "Main Bank", "Special project spend — bank", False, False, 273),
+    ("EXP_YOUTH_BANK", "Youth Offering Expense (Bank)", "EXPENSE", "Youth Offering", "Main Bank", "Youth offering spend — bank", False, False, 274),
+    ("EXP_SS_BANK", "Sabbath School Offering Expense (Bank)", "EXPENSE", "Sabbath School Offering", "Main Bank", "Sabbath School offering spend — bank", False, False, 275),
+    ("EXP_WM_BANK", "Women's Ministries Offering Expense (Bank)", "EXPENSE", "Women's Ministries Offering", "Main Bank", "Women's ministries offering spend — bank", False, False, 276),
+    ("EXP_PLEDGE_BANK", "Pledge Income Expense (Bank)", "EXPENSE", "Pledge Income", "Main Bank", "Pledge disbursement — bank", False, False, 277),
+    ("EXP_WELFARE_FUND_BANK", "Welfare Fund Disbursement (Bank)", "EXPENSE", "Welfare Fund", "Main Bank", "Welfare fund disbursement — bank", False, False, 278),
     # Transfers — remittance clears remit payables (not Tithe/Combined income accounts)
     ("TRF_CASH_TO_BANK", "Transfer Cash → Bank", "TRANSFER", "Main Bank", "Cash", "Cash deposited to bank", False, False, 10),
     ("TRF_BANK_TO_CASH", "Transfer Bank → Cash", "TRANSFER", "Cash", "Main Bank", "Cash withdrawn from bank", False, False, 20),
@@ -256,8 +275,10 @@ def seed_ledger_accounts(church):
 def seed_ledger_categories(church, reset=False):
     """Seed posting categories with default debit/credit accounts."""
     seed_ledger_accounts(church)
+    from transactions.services import create_default_offering_categories
     from remittance.services import ensure_default_policies_for_church
 
+    create_default_offering_categories(church)
     ensure_default_policies_for_church(church)
     accounts = _account_map(church)
 

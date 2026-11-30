@@ -158,6 +158,9 @@ Key functions in `ledger/services.py`:
 - Receipt auto-approve when under treasury limit  
 
 **Treasury Record Receipt (Current):** uses RECEIPT `LedgerCategory` rows via `transactions.record_receipt_by_category` → `post_ledger_entry` (same account/remittance rules; description field retained on the form).
+
+**Ministry / designated offering spend (Current):** For each extended offering account (e.g. Sabbath School Offering, Youth Offering), seeded `EXPENSE` categories debit the **same** income or welfare fund account and credit Cash or Main Bank (`EXP_SS_CASH`, `EXP_YOUTH_BANK`, etc.). Use these on **Record expense** so receipts minus ministry spend nets on one GL account. Church operating costs stay on standard expense accounts (Utilities, General Expense, …).
+
 ---
 
 ## 9. Forms (Current)

@@ -354,6 +354,11 @@ def create_default_offering_categories(church):
         ("BUILDING", "Building Fund", "Building Fund", "INCOME", False),
         ("MISSION", "Mission Offering", "Mission Offering", "INCOME", False),
         ("WELFARE", "Welfare Fund", "Welfare Fund", "WELFARE_FUND", False),
+        ("SPECIAL_PROJECT", "Special Project", "Special Project Income", "INCOME", False),
+        ("YOUTH", "Youth Offering", "Youth Offering", "INCOME", False),
+        ("SABBATH_SCHOOL", "Sabbath School", "Sabbath School Offering", "INCOME", False),
+        ("WOMENS_MINISTRIES", "Women's Ministries", "Women's Ministries Offering", "INCOME", False),
+        ("PLEDGE", "Pledge", "Pledge Income", "INCOME", False),
         (
             "DISTRICT_FUNERAL",
             "District Funeral",

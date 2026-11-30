@@ -4,6 +4,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.db.models import Sum
 from django.test import Client, TestCase
 from django.test.client import ContextList
 from django.urls import reverse
@@ -22,7 +23,7 @@ from members.models import Member
 from organization.models import Church, Conference, District, Zone
 from remittance.services import ensure_default_policies_for_church
 from transactions.models import Account, Transaction, TransactionLine
-from transactions.services import WorkingDayClosedError, open_working_day
+from transactions.services import WorkingDayClosedError, approve_transaction, open_working_day
 
 User = get_user_model()
 
@@ -108,6 +109,12 @@ class SeedTests(LedgerTestMixin, TestCase):
         self.assertIsNotNone(cat)
         self.assertNotEqual(cat.default_debit_account_id, cat.default_credit_account_id)
 
+    def test_ministry_offering_expense_categories_seeded(self):
+        ss = LedgerCategory.objects.get(church=self.church, code="EXP_SS_CASH")
+        offering = Account.objects.get(church=self.church, name="Sabbath School Offering")
+        self.assertEqual(ss.default_debit_account_id, offering.pk)
+        self.assertEqual(ss.default_credit_account.name, "Cash")
+
     def test_remittance_transfer_templates_clear_payables(self):
         tithe = LedgerCategory.objects.get(church=self.church, code="TRF_TITHE_REMIT")
         combined = LedgerCategory.objects.get(church=self.church, code="TRF_COMBINED_REMIT")
@@ -176,6 +183,29 @@ class PostingTests(LedgerTestMixin, TestCase):
         self.assertEqual(txn.transaction_type, "EXPENSE")
         funds = list(txn.lines.values_list("fund", flat=True))
         self.assertTrue(all(f == "" or f for f in funds))
+
+    def test_ministry_offering_expense_nets_on_income_account(self):
+        rec = LedgerCategory.objects.get(church=self.church, code="REC_SS_CASH")
+        exp = LedgerCategory.objects.get(church=self.church, code="EXP_SS_CASH")
+        ss = Account.objects.get(church=self.church, name="Sabbath School Offering")
+        post_ledger_entry(
+            self.church,
+            self.treasury,
+            build_entry_draft(rec, Decimal("200.00"), "SS collection", None),
+        )
+        exp_txn = post_ledger_entry(
+            self.church,
+            self.treasury,
+            build_entry_draft(exp, Decimal("150.00"), "SS supplies", None),
+        )
+        if exp_txn.approval_status == "PENDING":
+            approve_transaction(exp_txn, self.pastor)
+        net = TransactionLine.objects.filter(
+            account=ss,
+            transaction__approval_status="APPROVED",
+            transaction__is_voided=False,
+        ).aggregate(t=Sum("amount"))["t"]
+        self.assertEqual(net, Decimal("-50.00"))
 
     def test_draft_requires_working_day(self):
         from transactions.models import WorkingDay

@@ -399,17 +399,134 @@ class OfferingCategory(models.Model):
 
 
 # ============================
+# BUDGET PLAN (adoption workflow)
+# ============================
+BUDGET_LEVELS = [
+    ("CHURCH", "Church"),
+    ("DEPARTMENT", "Department"),
+    ("DISTRICT", "District"),
+    ("CONFERENCE", "Conference"),
+]
+
+
+class BudgetPlan(models.Model):
+    """Annual budget envelope for a scope — draft → submit → approve → lock."""
+
+    STATUS_DRAFT = "DRAFT"
+    STATUS_SUBMITTED = "SUBMITTED"
+    STATUS_APPROVED = "APPROVED"
+    STATUS_LOCKED = "LOCKED"
+    STATUS_SUPERSEDED = "SUPERSEDED"
+    STATUS_CHOICES = [
+        (STATUS_DRAFT, "Draft"),
+        (STATUS_SUBMITTED, "Submitted"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_LOCKED, "Locked"),
+        (STATUS_SUPERSEDED, "Superseded"),
+    ]
+    CONTROL_STATUSES = frozenset({STATUS_APPROVED, STATUS_LOCKED})
+    OPEN_EDIT_STATUSES = frozenset({STATUS_DRAFT})
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    level = models.CharField(max_length=20, choices=BUDGET_LEVELS, default="CHURCH")
+    year = models.PositiveIntegerField()
+    revision = models.PositiveIntegerField(default=1)
+    church = models.ForeignKey(
+        "organization.Church",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="budget_plans",
+    )
+    district = models.ForeignKey(
+        "organization.District",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="budget_plans",
+    )
+    conference = models.ForeignKey(
+        "organization.Conference",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="budget_plans",
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_DRAFT)
+    notes = models.TextField(blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="budget_plans_submitted",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="budget_plans_approved",
+    )
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="budget_plans_rejected",
+    )
+    rejection_reason = models.CharField(max_length=500, blank=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    locked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="budget_plans_locked",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-year", "-revision"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["church", "year", "level", "revision"],
+                condition=models.Q(level__in=["CHURCH", "DEPARTMENT"], church__isnull=False),
+                name="uniq_budget_plan_church_year_rev",
+            ),
+            models.UniqueConstraint(
+                fields=["district", "year", "level", "revision"],
+                condition=models.Q(level="DISTRICT"),
+                name="uniq_budget_plan_district_year_rev",
+            ),
+            models.UniqueConstraint(
+                fields=["conference", "year", "level", "revision"],
+                condition=models.Q(level="CONFERENCE"),
+                name="uniq_budget_plan_conference_year_rev",
+            ),
+        ]
+
+    def __str__(self):
+        scope = self.church or self.district or self.conference
+        return f"{self.year} rev{self.revision} ({self.status}) — {scope}"
+
+
+# ============================
 # BUDGET
 # ============================
 class Budget(models.Model):
-    BUDGET_LEVELS = [
-        ("CHURCH", "Church"),
-        ("DEPARTMENT", "Department"),
-        ("DISTRICT", "District"),
-        ("CONFERENCE", "Conference"),
-    ]
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plan = models.ForeignKey(
+        BudgetPlan,
+        on_delete=models.CASCADE,
+        related_name="lines",
+        null=True,
+        blank=True,
+    )
     level = models.CharField(max_length=20, choices=BUDGET_LEVELS, default="CHURCH")
     year = models.PositiveIntegerField()
     church = models.ForeignKey(
@@ -454,24 +571,24 @@ class Budget(models.Model):
         ordering = ["-year", "account__name"]
         constraints = [
             models.UniqueConstraint(
-                fields=["church", "year", "account"],
+                fields=["plan", "account"],
                 condition=models.Q(level="CHURCH", department__isnull=True),
-                name="uniq_budget_church_account_year",
+                name="uniq_budget_plan_church_account",
             ),
             models.UniqueConstraint(
-                fields=["church", "year", "account", "department"],
+                fields=["plan", "account", "department"],
                 condition=models.Q(level="DEPARTMENT"),
-                name="uniq_budget_department_account_year",
+                name="uniq_budget_plan_department_account",
             ),
             models.UniqueConstraint(
-                fields=["district", "year", "account"],
+                fields=["plan", "account"],
                 condition=models.Q(level="DISTRICT"),
-                name="uniq_budget_district_account_year",
+                name="uniq_budget_plan_district_account",
             ),
             models.UniqueConstraint(
-                fields=["conference", "year", "account"],
+                fields=["plan", "account"],
                 condition=models.Q(level="CONFERENCE"),
-                name="uniq_budget_conference_account_year",
+                name="uniq_budget_plan_conference_account",
             ),
         ]
 
@@ -493,6 +610,12 @@ class FinancialAuditLog(models.Model):
         ("BUDGET_CREATE", "Budget Create"),
         ("BUDGET_UPDATE", "Budget Update"),
         ("BUDGET_DELETE", "Budget Delete"),
+        ("BUDGET_SUBMIT", "Budget Submit"),
+        ("BUDGET_APPROVE", "Budget Approve"),
+        ("BUDGET_REJECT", "Budget Reject"),
+        ("BUDGET_LOCK", "Budget Lock"),
+        ("BUDGET_UNLOCK", "Budget Unlock"),
+        ("BUDGET_AMEND", "Budget Amendment Open"),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

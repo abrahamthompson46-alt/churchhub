@@ -128,7 +128,9 @@ class BudgetDeleteGuardTests(TestCase):
         if not self.income:
             self.skipTest("General Income account not seeded")
 
-        budget = Budget.objects.create(
+        from budgets.test_helpers import create_budget_line
+
+        budget = create_budget_line(
             church=self.church,
             level="CHURCH",
             year=timezone.now().year,

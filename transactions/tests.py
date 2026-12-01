@@ -405,7 +405,9 @@ class FinancialWorkflowIntegrationTests(FinancialServicesTests):
         self.assertGreater(cutoff.total_payable, Decimal("0"))
 
         tithe_account = Account.objects.get(church=self.church, account_type="TITHE_REMIT_PAYABLE")
-        Budget.objects.create(
+        from budgets.test_helpers import create_budget_line
+
+        create_budget_line(
             church=self.church,
             level="CHURCH",
             year=month.year,

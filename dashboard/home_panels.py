@@ -145,6 +145,24 @@ def settlement_alerts_from_strip(strip):
     return items
 
 
+def get_ministry_fund_panel(request):
+    """Designated offering / ministry pot balances (church scope)."""
+    user = request.user
+    church = get_active_church(request)
+    if not church or not can_view_dashboard_finance(user):
+        return None
+    from transactions.ministry_funds import ministry_fund_balances
+
+    rows = ministry_fund_balances(church)
+    if not rows:
+        return None
+    return {
+        "church_name": church.name,
+        "as_of": timezone.localdate(),
+        "rows": rows,
+    }
+
+
 def get_budget_glance(request):
     from budgets.services import budget_kpis, budget_summary
 

@@ -14,6 +14,7 @@ from organization.models import Church, Conference, District, Zone
 from permissions.roles import UserRole
 from permissions.services import ensure_permission_matrix
 from sitecontrol.models import SiteSettings
+from budgets.test_helpers import create_budget_line
 from transactions.models import Account, Budget, FinancialAuditLog
 
 User = get_user_model()
@@ -112,12 +113,15 @@ class BudgetViewTests(BudgetsTestMixin, TestCase):
         )
 
     def test_duplicate_budget_rejected(self):
-        Budget.objects.create(
+        from transactions.models import BudgetPlan
+
+        create_budget_line(
             church=self.church,
             level="CHURCH",
             year=2026,
             account=self.income_account,
             amount=Decimal("1000.00"),
+            plan_status=BudgetPlan.STATUS_DRAFT,
         )
         self.client.login(username="budget_treasury", password="pass12345")
         response = self.client.post(reverse("budgets:create"), {
@@ -131,12 +135,15 @@ class BudgetViewTests(BudgetsTestMixin, TestCase):
         self.assertEqual(Budget.objects.filter(account=self.income_account, year=2026).count(), 1)
 
     def test_edit_and_delete_budget(self):
-        budget = Budget.objects.create(
+        from transactions.models import BudgetPlan
+
+        budget = create_budget_line(
             church=self.church,
             level="CHURCH",
             year=2026,
             account=self.expense_account,
             amount=Decimal("5000.00"),
+            plan_status=BudgetPlan.STATUS_DRAFT,
         )
         self.client.login(username="budget_treasury", password="pass12345")
         response = self.client.post(reverse("budgets:edit", args=[budget.pk]), {
@@ -183,7 +190,7 @@ class BudgetViewTests(BudgetsTestMixin, TestCase):
         open_working_day(self.church, timezone.localdate(), self.pastor)
         expense_account = self.expense_account
         year = timezone.now().year
-        Budget.objects.create(
+        create_budget_line(
             church=self.church,
             level="CHURCH",
             year=year,
@@ -262,7 +269,7 @@ class BudgetServiceTests(BudgetsTestMixin, TestCase):
             role=UserRole.TREASURY,
             church=self.church,
         )
-        Budget.objects.create(
+        create_budget_line(
             church=self.church,
             level="CHURCH",
             year=2026,

@@ -10,6 +10,8 @@ git pull origin main
 source venv/bin/activate   # if used
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput
+# After ledger/ministry category releases (per church that uses teller categories):
+python manage.py seed_ledger --church CHURCH_CODE
 sudo systemctl restart churchhub
 ```
 

@@ -36,6 +36,12 @@ _FINANCE_ACTION_MAP = {
     "BUDGET_CREATE": "budget.create",
     "BUDGET_UPDATE": "budget.update",
     "BUDGET_DELETE": "budget.delete",
+    "BUDGET_SUBMIT": "budget.submit",
+    "BUDGET_APPROVE": "budget.approve",
+    "BUDGET_REJECT": "budget.reject",
+    "BUDGET_LOCK": "budget.lock",
+    "BUDGET_UNLOCK": "budget.unlock",
+    "BUDGET_AMEND": "budget.amend",
 }
 
 

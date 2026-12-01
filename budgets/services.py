@@ -51,15 +51,13 @@ def _variance_meta(account_type, budgeted, actual):
 
 def log_budget_audit(church, action, user, budget, details=None):
     """Write budget change to the financial audit log."""
-    payload = {
-        "budget_id": str(budget.pk),
-        "level": budget.level,
-        "year": budget.year,
-        "account": budget.account.name,
-        "amount": str(budget.amount),
-    }
-    if details:
-        payload.update(details)
+    payload = dict(details or {})
+    if budget is not None:
+        payload.setdefault("budget_id", str(budget.pk))
+        payload.setdefault("level", budget.level)
+        payload.setdefault("year", budget.year)
+        payload.setdefault("account", budget.account.name)
+        payload.setdefault("amount", str(budget.amount))
     repo.create_budget_audit(
         church=church,
         action=action,
@@ -68,13 +66,23 @@ def log_budget_audit(church, action, user, budget, details=None):
     )
 
 
-def budgets_for_scope(church=None, year=None, level="CHURCH", district=None, conference=None):
+def budgets_for_scope(
+    church=None,
+    year=None,
+    level="CHURCH",
+    district=None,
+    conference=None,
+    plan=None,
+    adopted_only=False,
+):
     return selectors.budgets_for_scope_qs(
         church=church,
         year=year,
         level=level,
         district=district,
         conference=conference,
+        plan=plan,
+        adopted_only=adopted_only,
     )
 
 
@@ -122,7 +130,16 @@ def budget_line_variance(budget, *, actual_override=None):
     }
 
 
-def budget_summary(church, year, level="CHURCH", district=None, conference=None):
+def budget_summary(
+    church,
+    year,
+    level="CHURCH",
+    district=None,
+    conference=None,
+    *,
+    plan=None,
+    adopted_only=False,
+):
     """Budget vs actual rows for a scope."""
     budgets = list(
         budgets_for_scope(
@@ -131,6 +148,8 @@ def budget_summary(church, year, level="CHURCH", district=None, conference=None)
             level=level,
             district=district,
             conference=conference,
+            plan=plan,
+            adopted_only=adopted_only,
         )
     )
     if not budgets:
@@ -238,10 +257,23 @@ def clone_budgets(
     if int(target_year) < 2020 or int(target_year) > 2099:
         raise BudgetServiceError("Target year is out of range.")
 
-    source = budgets_for_scope(
+    from budgets.workflow import ensure_draft_plan
+
+    source_plan = selectors.control_plan_for_scope_qs(
         church=church,
         year=int(source_year),
         level=level,
+        district=district,
+        conference=conference,
+    ).first()
+    if not source_plan:
+        raise BudgetServiceError("No adopted budget found for the source year.")
+    source = list(source_plan.lines.all())
+    target_plan = ensure_draft_plan(
+        level=level,
+        year=int(target_year),
+        church=church,
+        user=user,
         district=district,
         conference=conference,
     )
@@ -249,6 +281,7 @@ def clone_budgets(
     skipped = 0
     for line in source:
         clone = Budget(
+            plan=target_plan,
             level=line.level,
             year=int(target_year),
             church=line.church,
@@ -393,9 +426,13 @@ def apply_budget_scope(budget, church=None, district=None, conference=None):
 
 def save_budget(budget, user, church, is_new=False, old_amount=None):
     """Persist budget and audit."""
+    from budgets.workflow import assert_plan_editable
+
     audit_church = church or budget.church
     if not audit_church:
         raise BudgetServiceError("Church context is required to save a budget.")
+    if budget.plan_id:
+        assert_plan_editable(budget.plan)
     repo.save_budget(budget)
     if is_new:
         log_budget_audit(audit_church, "BUDGET_CREATE", user, budget)
@@ -422,6 +459,10 @@ def budget_has_approved_actuals(budget) -> bool:
 
 
 def delete_budget(budget, user, church):
+    from budgets.workflow import assert_plan_editable
+
+    if budget.plan_id:
+        assert_plan_editable(budget.plan)
     if budget_has_approved_actuals(budget):
         raise BudgetServiceError(
             "Cannot delete a budget line with approved transactions in this year."
@@ -473,4 +514,9 @@ def get_editable_budget(request, pk):
             raise PermissionDenied("Conference budgets require hierarchy access.")
         if budget.conference_id != church.district.zone.conference_id:
             raise Http404
+
+    from budgets.workflow import assert_plan_editable
+
+    if budget.plan_id:
+        assert_plan_editable(budget.plan)
     return budget, church

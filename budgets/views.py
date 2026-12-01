@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 
 from church_system.church_scope import require_church
 from church_system.flash import flash_exception, flash_success
-from permissions.checks import any_permission_required
+from permissions.checks import any_permission_required, can_approve_budgets, can_lock_budgets
 from reports.exporters import export_table_csv, export_table_excel, export_table_pdf
 from sitecontrol.checks import require_feature
 
@@ -28,6 +28,19 @@ from .services import (
     get_editable_budget,
     resolve_budget_scope,
     save_budget,
+)
+from .workflow import (
+    BudgetWorkflowError,
+    approve_plan,
+    control_plan_for_scope,
+    ensure_draft_plan,
+    get_plan_for_user,
+    lock_plan,
+    open_amendment,
+    reject_plan,
+    submit_plan,
+    unlock_plan,
+    working_plan_for_scope,
 )
 
 
@@ -73,21 +86,52 @@ def budget_list(request):
     year = int(request.GET.get("year", timezone.now().year))
     form = BudgetFilterForm(request.GET or {"year": year, "level": level})
 
+    control_plan = control_plan_for_scope(
+        level=level,
+        year=year,
+        church=scope["church"],
+        district=scope["district"],
+        conference=scope["conference"],
+    )
+    working_plan = working_plan_for_scope(
+        level=level,
+        year=year,
+        church=scope["church"],
+        district=scope["district"],
+        conference=scope["conference"],
+    )
+    view_mode = (request.GET.get("view") or "working").lower()
+    if view_mode == "adopted" and control_plan:
+        display_plan = control_plan
+    else:
+        display_plan = working_plan
+
+    kpi_plan = control_plan or display_plan
     rows = budget_summary(
         church=scope["church"],
         year=year,
         level=level,
         district=scope["district"],
         conference=scope["conference"],
+        plan=display_plan,
     )
     rows = attach_forecast(rows, year)
-    kpis = budget_kpis(rows)
+    kpi_rows = budget_summary(
+        church=scope["church"],
+        year=year,
+        level=level,
+        district=scope["district"],
+        conference=scope["conference"],
+        plan=kpi_plan,
+    )
+    kpis = budget_kpis(kpi_rows)
     budgets = budgets_for_scope(
         church=scope["church"],
         year=year,
         level=level,
         district=scope["district"],
         conference=scope["conference"],
+        plan=display_plan,
     )
 
     export_fmt = request.GET.get("export", "")
@@ -134,6 +178,10 @@ def budget_list(request):
         "scope_label": scope["scope_label"],
         "create_url": f"{reverse('budgets:create')}?level={level}",
         "level_tabs": available_budget_levels(request.user, church) if church else [("CHURCH", "Church")],
+        "budget_plan": display_plan,
+        "control_plan": control_plan,
+        "plan_controls_adopted": bool(control_plan),
+        "view_mode": view_mode,
     })
 
 
@@ -146,6 +194,18 @@ def budget_create(request):
         raise PermissionDenied(str(exc)) from exc
 
     church = require_church(request)
+    try:
+        draft_plan = ensure_draft_plan(
+            level=level,
+            year=int(request.POST.get("year") or request.GET.get("year") or timezone.now().year),
+            church=church,
+            user=request.user,
+            district=scope["district"],
+            conference=scope["conference"],
+        )
+    except BudgetWorkflowError as exc:
+        raise PermissionDenied(str(exc)) from exc
+
     if request.method == "POST":
         form = BudgetForm(
             request.POST,
@@ -153,9 +213,11 @@ def budget_create(request):
             district=scope["district"],
             conference=scope["conference"],
             user=request.user,
+            plan=draft_plan,
         )
         if form.is_valid():
             budget = form.save(commit=False)
+            budget.plan = draft_plan
             apply_budget_scope(
                 budget,
                 church=church,
@@ -198,6 +260,7 @@ def budget_edit(request, pk):
             district=scope["district"],
             conference=scope["conference"],
             user=request.user,
+            plan=budget.plan,
         )
         if form.is_valid():
             budget = form.save(commit=False)
@@ -217,6 +280,7 @@ def budget_edit(request, pk):
             district=scope["district"],
             conference=scope["conference"],
             user=request.user,
+            plan=budget.plan,
         )
     return render(request, "budgets/form.html", {
         "form": form,
@@ -274,3 +338,115 @@ def budget_clone(request):
         f" ({result['skipped']} skipped as duplicates).",
     )
     return redirect(_list_redirect(form.cleaned_data["target_year"], level))
+
+
+def _redirect_plan_list(plan):
+    level = plan.level
+    year = plan.year
+    return redirect(_list_redirect(year, level))
+
+
+@budget_manage_required
+@require_POST
+def budget_plan_submit(request, pk):
+    church = require_church(request)
+    try:
+        plan = get_plan_for_user(pk, request.user, church)
+        submit_plan(plan, request.user)
+    except (BudgetWorkflowError, BudgetServiceError) as exc:
+        flash_exception(request, exc)
+        return redirect(reverse("budgets:list"))
+    flash_success(request, "Budget submitted for approval.")
+    return _redirect_plan_list(plan)
+
+
+@budget_view_required
+@require_POST
+def budget_plan_approve(request, pk):
+    if not can_approve_budgets(request.user):
+        raise PermissionDenied
+    church = require_church(request)
+    try:
+        plan = get_plan_for_user(pk, request.user, church)
+        approve_plan(plan, request.user)
+    except (BudgetWorkflowError, BudgetServiceError) as exc:
+        flash_exception(request, exc)
+        return redirect(reverse("budgets:list"))
+    flash_success(request, "Budget approved and is now in force.")
+    return _redirect_plan_list(plan)
+
+
+@budget_view_required
+@require_POST
+def budget_plan_reject(request, pk):
+    if not can_approve_budgets(request.user):
+        raise PermissionDenied
+    church = require_church(request)
+    reason = (request.POST.get("reason") or "").strip()
+    try:
+        plan = get_plan_for_user(pk, request.user, church)
+        reject_plan(plan, request.user, reason)
+    except (BudgetWorkflowError, BudgetServiceError) as exc:
+        flash_exception(request, exc)
+        return redirect(reverse("budgets:list"))
+    flash_success(request, "Budget returned to draft.")
+    return _redirect_plan_list(plan)
+
+
+@budget_view_required
+@require_POST
+def budget_plan_lock(request, pk):
+    if not can_lock_budgets(request.user):
+        raise PermissionDenied
+    church = require_church(request)
+    try:
+        plan = get_plan_for_user(pk, request.user, church)
+        lock_plan(plan, request.user)
+    except (BudgetWorkflowError, BudgetServiceError) as exc:
+        flash_exception(request, exc)
+        return redirect(reverse("budgets:list"))
+    flash_success(request, "Budget year locked.")
+    return _redirect_plan_list(plan)
+
+
+@budget_view_required
+@require_POST
+def budget_plan_unlock(request, pk):
+    if not can_lock_budgets(request.user):
+        raise PermissionDenied
+    church = require_church(request)
+    reason = (request.POST.get("reason") or "").strip()
+    try:
+        plan = get_plan_for_user(pk, request.user, church)
+        unlock_plan(plan, request.user, reason=reason)
+    except (BudgetWorkflowError, BudgetServiceError) as exc:
+        flash_exception(request, exc)
+        return redirect(reverse("budgets:list"))
+    flash_success(request, "Budget unlocked for changes via amendment.")
+    return _redirect_plan_list(plan)
+
+
+@budget_manage_required
+@require_POST
+def budget_plan_amend(request):
+    level = request.POST.get("level", "CHURCH").upper()
+    year = int(request.POST.get("year", timezone.now().year))
+    try:
+        scope = resolve_budget_scope(request, level=level)
+    except BudgetServiceError as exc:
+        raise PermissionDenied(str(exc)) from exc
+    church = require_church(request)
+    try:
+        plan = open_amendment(
+            level=level,
+            year=year,
+            church=church,
+            user=request.user,
+            district=scope["district"],
+            conference=scope["conference"],
+        )
+    except (BudgetWorkflowError, BudgetServiceError) as exc:
+        flash_exception(request, exc)
+        return redirect(_list_redirect(year, level))
+    flash_success(request, f"Amendment draft (revision {plan.revision}) opened.")
+    return _redirect_plan_list(plan)

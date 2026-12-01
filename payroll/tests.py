@@ -208,7 +208,9 @@ class PayrollTests(TestCase):
 
     def test_budget_check(self):
         account = Account.objects.get(church=self.church, account_type="SALARY_EXPENSE")
-        Budget.objects.create(church=self.church, year=2026, account=account, amount=Decimal("1000.00"))
+        from budgets.test_helpers import create_budget_line
+
+        create_budget_line(church=self.church, year=2026, account=account, amount=Decimal("1000.00"))
         warning = check_payroll_budget(self.church, 2026, Decimal("3000.00"))
         self.assertTrue(warning["over_budget"])
 

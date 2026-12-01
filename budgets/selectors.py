@@ -14,13 +14,77 @@ from django.db.models import Sum
 
 from members.models import Department
 from organization.models import Church
-from transactions.models import Account, Budget, TransactionLine
+from transactions.models import Account, Budget, BudgetPlan, TransactionLine
 
 
 def budgets_base_qs():
     return Budget.objects.select_related(
-        "account", "church", "district", "conference", "department"
+        "account", "church", "district", "conference", "department", "plan"
     )
+
+
+def plans_for_scope_qs(
+    *,
+    church=None,
+    year=None,
+    level="CHURCH",
+    district=None,
+    conference=None,
+):
+    qs = BudgetPlan.objects.all()
+    if year:
+        qs = qs.filter(year=year)
+    if level:
+        qs = qs.filter(level=level)
+    if level in {"CHURCH", "DEPARTMENT"} and church:
+        qs = qs.filter(church=church)
+    elif level == "DISTRICT" and district:
+        qs = qs.filter(district=district)
+    elif level == "CONFERENCE" and conference:
+        qs = qs.filter(conference=conference)
+    return qs.order_by("-revision")
+
+
+def plan_by_pk(pk):
+    return BudgetPlan.objects.filter(pk=pk).first()
+
+
+def church_for_plan_audit(plan):
+    if plan.church_id:
+        return plan.church
+    if plan.district_id:
+        church = Church.objects.filter(district_id=plan.district_id).order_by("name").first()
+        return church
+    if plan.conference_id:
+        return Church.objects.filter(district__zone__conference_id=plan.conference_id).order_by("name").first()
+    return None
+
+
+def control_plan_for_scope_qs(
+    *,
+    church=None,
+    year=None,
+    level="CHURCH",
+    district=None,
+    conference=None,
+):
+    return (
+        plans_for_scope_qs(
+            church=church,
+            year=year,
+            level=level,
+            district=district,
+            conference=conference,
+        )
+        .filter(status__in=BudgetPlan.CONTROL_STATUSES)
+        .order_by("-revision")
+    )
+
+
+def budgets_for_plan_qs(plan):
+    if not plan:
+        return Budget.objects.none()
+    return budgets_base_qs().filter(plan=plan).order_by("account__name", "department__name")
 
 
 def budgets_for_scope_qs(
@@ -30,7 +94,11 @@ def budgets_for_scope_qs(
     level="CHURCH",
     district=None,
     conference=None,
+    plan=None,
+    adopted_only=False,
 ):
+    if plan is not None:
+        return budgets_for_plan_qs(plan)
     qs = budgets_base_qs()
     if year:
         qs = qs.filter(year=year)
@@ -42,7 +110,30 @@ def budgets_for_scope_qs(
         qs = qs.filter(district=district)
     elif level == "CONFERENCE" and conference:
         qs = qs.filter(conference=conference)
+    if adopted_only:
+        control = control_plan_for_scope_qs(
+            church=church,
+            year=year,
+            level=level,
+            district=district,
+            conference=conference,
+        ).first()
+        if not control:
+            return Budget.objects.none()
+        qs = qs.filter(plan=control)
     return qs.order_by("account__name", "department__name")
+
+
+def church_budget_line_for_account_year(church, account, year, *, level="CHURCH"):
+    plan = (
+        plans_for_scope_qs(church=church, year=year, level=level)
+        .filter(status__in=BudgetPlan.CONTROL_STATUSES)
+        .order_by("-revision")
+        .first()
+    )
+    if not plan:
+        return None
+    return Budget.objects.filter(plan=plan, account=account).first()
 
 
 def budget_by_pk(pk):
@@ -96,20 +187,16 @@ def account_actuals_for_year(churches_qs, account_ids, year):
 
 
 def duplicate_budget_qs(budget):
-    qs = Budget.objects.filter(
-        year=budget.year, account=budget.account, level=budget.level
-    )
+    if not budget.plan_id:
+        return Budget.objects.none()
+    qs = Budget.objects.filter(plan_id=budget.plan_id, account=budget.account)
     if budget.pk:
         qs = qs.exclude(pk=budget.pk)
     if budget.level == "CHURCH":
-        return qs.filter(church=budget.church, department__isnull=True)
+        return qs.filter(department__isnull=True)
     if budget.level == "DEPARTMENT":
-        return qs.filter(church=budget.church, department=budget.department)
-    if budget.level == "DISTRICT":
-        return qs.filter(district=budget.district)
-    if budget.level == "CONFERENCE":
-        return qs.filter(conference=budget.conference)
-    return Budget.objects.none()
+        return qs.filter(department=budget.department)
+    return qs
 
 
 def duplicate_budget_exists(budget):

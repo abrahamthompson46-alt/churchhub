@@ -494,22 +494,34 @@ def _budget_warning_for_expense(church, category, amount, entry_date):
     """Return a soft warning string if expense would exceed church budget for the debit account."""
     if category.transaction_type != "EXPENSE":
         return ""
+    amount = Decimal(str(amount))
+    debit = category.default_debit_account
+
+    if debit.account_type in ("INCOME", "WELFARE_FUND"):
+        from transactions.ministry_funds import account_net_activity
+
+        available = account_net_activity(church, debit, end_date=entry_date)
+        if amount > available:
+            return (
+                f"This expense exceeds available {debit.name} balance "
+                f"(available ₵ {available}, expense ₵ {amount}). "
+                "Use an offering expense category for ministry spend, not General Expense."
+            )
+
     try:
         from budgets.services import budget_line_variance
     except Exception:
         return ""
 
     year = entry_date.year
-    budget = selectors.church_budget_for_account_year(
-        church, category.default_debit_account, year
-    )
+    budget = selectors.church_budget_for_account_year(church, debit, year)
     if not budget:
         return ""
     meta = budget_line_variance(budget)
-    projected = (meta.get("actual") or Decimal("0.00")) + Decimal(str(amount))
+    projected = (meta.get("actual") or Decimal("0.00")) + amount
     if projected > budget.amount:
         return (
-            f"This expense would put {category.default_debit_account.name} over budget "
+            f"This expense would put {debit.name} over budget "
             f"(budget ₵ {budget.amount}, projected ₵ {projected})."
         )
     return ""

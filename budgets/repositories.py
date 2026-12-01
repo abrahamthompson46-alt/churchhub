@@ -8,6 +8,7 @@ Services own validation, variance, and delete guards; this module writes only.
 from __future__ import annotations
 
 from transactions import repositories as txn_repo
+from transactions.models import BudgetPlan
 
 
 def save_budget(budget, *, update_fields=None):
@@ -29,3 +30,15 @@ def create_budget_audit(*, church, action, user, details=None):
         user=user,
         details=details or {},
     )
+
+
+def save_plan(plan, *, update_fields=None):
+    if update_fields is not None:
+        plan.save(update_fields=update_fields)
+    else:
+        plan.save()
+    return plan
+
+
+def delete_plan(plan):
+    plan.delete()

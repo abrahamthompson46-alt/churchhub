@@ -475,7 +475,7 @@ class NavigationDensityTests(DashboardTestMixin, TestCase):
         nav = get_main_navigation(admin, active_church=self.church)
         home = next(item for item in nav if item.get("id") == "home")
         labels = [i["label"] for i in home["sections"][0]["items"]]
-        self.assertEqual(labels, ["Overview", "Work inbox", "Remittance desk"])
+        self.assertEqual(labels, ["Overview", "Notifications", "Work inbox", "Remittance desk"])
         settings = next(item for item in nav if item.get("id") == "settings")
         control_titles = [s["title"] for s in settings["sections"]]
         self.assertIn("Controls", control_titles)
@@ -1004,6 +1004,9 @@ class ViewTests(DashboardTestMixin, TestCase):
         self.assertTrue(n.read)
 
     def test_home_shows_hierarchy_rollup_for_overseer(self):
+        zone2 = Zone.objects.create(conference=self.conference, code="Z2", name="Rollup Zone 2")
+        district2 = District.objects.create(zone=zone2, code="D2", name="Rollup District 2")
+        Church.objects.create(district=district2, code="C2", name="Rollup Church 2")
         overseer = User.objects.create_user(
             username="overseer",
             password="pass12345",

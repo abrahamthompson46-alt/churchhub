@@ -184,6 +184,19 @@ class PostingTests(LedgerTestMixin, TestCase):
         funds = list(txn.lines.values_list("fund", flat=True))
         self.assertTrue(all(f == "" or f for f in funds))
 
+    def test_ministry_expense_draft_warns_when_over_pot_balance(self):
+        rec = LedgerCategory.objects.get(church=self.church, code="REC_SS_CASH")
+        exp = LedgerCategory.objects.get(church=self.church, code="EXP_SS_CASH")
+        txn = post_ledger_entry(
+            self.church,
+            self.treasury,
+            build_entry_draft(rec, Decimal("100.00"), "SS collection", None),
+        )
+        if txn.approval_status == "PENDING":
+            approve_transaction(txn, self.pastor)
+        draft = build_entry_draft(exp, Decimal("150.00"), "SS supplies", None)
+        self.assertIn("exceeds available", draft["budget_warning"])
+
     def test_ministry_offering_expense_nets_on_income_account(self):
         rec = LedgerCategory.objects.get(church=self.church, code="REC_SS_CASH")
         exp = LedgerCategory.objects.get(church=self.church, code="EXP_SS_CASH")

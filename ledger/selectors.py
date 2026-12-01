@@ -224,9 +224,6 @@ def member_for_church(church, pk):
 
 
 def church_budget_for_account_year(church, account, year):
-    return Budget.objects.filter(
-        church=church,
-        year=year,
-        account=account,
-        level="CHURCH",
-    ).first()
+    from budgets.selectors import church_budget_line_for_account_year
+
+    return church_budget_line_for_account_year(church, account, year, level="CHURCH")

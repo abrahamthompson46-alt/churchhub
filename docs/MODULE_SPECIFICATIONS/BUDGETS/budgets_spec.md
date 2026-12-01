@@ -84,10 +84,11 @@ Legacy `transactions:budget_report` redirects here.
 
 | Topic | Current | Planned (AGENTS) |
 |-------|---------|------------------|
-| Approval | No Draft/Approved status on Budget; changes audited (`BUDGET_CREATE` / `UPDATE` / `DELETE`) | Maker-checker / approve_budgets |
-| Lock | Soft integrity: cannot delete a non-department line once approved actuals exist for that year/account scope | Explicit Locked status / `lock_budgets` |
+| Approval | **`transactions.BudgetPlan`** per scope/year/revision: DRAFT → SUBMITTED → APPROVED; submit/approve/reject via `/budgets/` UI; maker–checker (approver ≠ submitter); audit `BUDGET_SUBMIT` / `APPROVE` / `REJECT` | Amendment revisions, work-inbox item |
+| Lock | APPROVED → LOCKED via `lock_budgets`; unlock audited | — |
+| Controls | Only **APPROVED** or **LOCKED** plans drive variance, forecast KPIs, ledger/payroll budget warnings (`church_budget_line_for_account_year`) | — |
 
-Permissions `approve_budgets` / `lock_budgets` may exist in the matrix but are **not** wired into this app’s workflow today.
+Line edits allowed only on **DRAFT** plans. Existing lines migrated to status **APPROVED** (migration `0026_budget_plan_workflow`).
 
 ---
 

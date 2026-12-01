@@ -1733,10 +1733,16 @@ def build_home_context(request):
         context["attendance_panel"] = home_panels.get_attendance_panel(request)
         context["visitor_funnel"] = home_panels.get_visitor_funnel_panel(request)
         context["budget_glance"] = home_panels.get_budget_glance(request)
+        context["ministry_fund_panel"] = (
+            home_panels.get_ministry_fund_panel(request)
+            if show_money_kpis and scope.primary_church
+            else None
+        )
     else:
         context["attendance_panel"] = None
         context["visitor_funnel"] = None
         context["budget_glance"] = None
+        context["ministry_fund_panel"] = None
     context["settlement_strip"] = None
     if show_money_kpis:
         strip = home_panels.get_settlement_strip(request, list(scope.church_ids))

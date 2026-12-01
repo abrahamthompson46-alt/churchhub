@@ -1,0 +1,30 @@
+{% load churchhub_tags %}
+{% if ministry_fund_panel %}
+<section class="cc-panel mb-4 cc-panel--compact" aria-label="Ministry fund balances">
+    <div class="cc-panel__header">
+        <h2 class="cc-panel__title"><i class="bi bi-piggy-bank"></i> Ministry funds</h2>
+        <span class="text-muted small">Through {{ ministry_fund_panel.as_of|date:"j M Y" }}</span>
+    </div>
+    <p class="text-muted small px-3 mb-2 mb-md-1">
+        Net on each designated offering account (receipts minus ministry spend posted there). General Expense does not reduce these pots.
+    </p>
+    <div class="table-responsive table-in-card">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Fund</th>
+                    <th class="text-end">Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in ministry_fund_panel.rows %}
+                <tr>
+                    <td class="fw-medium">{{ row.name }}</td>
+                    <td class="text-end text-currency">{% money row.balance 2 %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}

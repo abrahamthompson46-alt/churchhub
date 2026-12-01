@@ -257,9 +257,9 @@ def salary_expense_account(church):
 
 
 def salary_budget(church, year, account):
-    from transactions.models import Budget
+    from budgets.selectors import church_budget_line_for_account_year
 
-    return Budget.objects.filter(church=church, year=year, account=account).first()
+    return church_budget_line_for_account_year(church, account, year, level="CHURCH")
 
 
 def salary_expense_line_for_transaction(transaction):

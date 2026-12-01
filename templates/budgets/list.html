@@ -11,6 +11,56 @@
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Annual Budget" page_description=scope_label %}
     {% endif %}
 
+    {% if budget_plan %}
+    <div class="alert {% if budget_plan.status == 'APPROVED' %}alert-success{% elif budget_plan.status == 'LOCKED' %}alert-secondary{% elif budget_plan.status == 'SUBMITTED' %}alert-warning{% else %}alert-info{% endif %} d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
+        <div class="flex-grow-1">
+            <strong>Plan status:</strong> {{ budget_plan.get_status_display }} · Revision {{ budget_plan.revision }}
+            {% if plan_controls_adopted and budget_plan.status == 'DRAFT' or plan_controls_adopted and budget_plan.status == 'SUBMITTED' %}<span class="text-muted">(not yet controlling spend)</span>{% endif %}
+            {% if budget_plan.status == 'SUBMITTED' and budget_plan.submitted_by %}
+            <span class="text-muted small d-block">Submitted by {{ budget_plan.submitted_by.get_full_name|default:budget_plan.submitted_by.username }}</span>
+            {% endif %}
+            {% if budget_plan.rejection_reason and budget_plan.status == 'DRAFT' %}
+            <span class="text-danger small d-block">Last rejection: {{ budget_plan.rejection_reason }}</span>
+            {% endif %}
+        </div>
+        {% if control_plan and can_manage_budgets %}
+        <a class="btn btn-sm btn-outline-secondary" href="?year={{ year }}&level={{ level }}&view=adopted">View adopted</a>
+        {% endif %}
+        {% if can_manage_budgets and budget_plan.status == 'DRAFT' %}
+        <form method="post" action="{% url 'budgets:plan_submit' budget_plan.pk %}" class="d-inline">{% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-primary">Submit for approval</button>
+        </form>
+        {% endif %}
+        {% if can_approve_budgets and budget_plan.status == 'SUBMITTED' %}
+        <form method="post" action="{% url 'budgets:plan_approve' budget_plan.pk %}" class="d-inline">{% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+        </form>
+        <form method="post" action="{% url 'budgets:plan_reject' budget_plan.pk %}" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
+            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" required maxlength="500" style="min-width:12rem">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+        </form>
+        {% endif %}
+        {% if can_lock_budgets and budget_plan.status == 'APPROVED' %}
+        <form method="post" action="{% url 'budgets:plan_lock' budget_plan.pk %}" class="d-inline">{% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Lock year</button>
+        </form>
+        {% endif %}
+        {% if can_lock_budgets and budget_plan.status == 'LOCKED' %}
+        <form method="post" action="{% url 'budgets:plan_unlock' budget_plan.pk %}" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
+            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Unlock note (optional)" maxlength="500" style="min-width:12rem">
+            <button type="submit" class="btn btn-sm btn-outline-warning">Unlock</button>
+        </form>
+        {% endif %}
+        {% if can_manage_budgets and control_plan and control_plan.status == 'APPROVED' %}
+        <form method="post" action="{% url 'budgets:plan_amend' %}" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="level" value="{{ level }}">
+            <input type="hidden" name="year" value="{{ year }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">Open amendment</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
     <ul class="nav nav-pills nav-fill gap-2 mb-3 flex-wrap">
         {% for tab_level, tab_label in level_tabs %}
         <li class="nav-item">
@@ -170,7 +220,7 @@
                         <td class="text-end">{{ b.amount|floatformat:2|intcomma }}</td>
                         <td>{{ b.notes|default:"—" }}</td>
                         <td class="text-end text-nowrap">
-                            {% if can_manage_budgets %}
+                            {% if can_manage_budgets and budget_plan.status == 'DRAFT' %}
                             <a href="{% url 'budgets:edit' b.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
                             <form method="post" action="{% url 'budgets:delete' b.pk %}" class="d-inline">{% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this budget line?')">Delete</button>

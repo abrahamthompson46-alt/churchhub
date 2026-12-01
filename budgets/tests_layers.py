@@ -24,6 +24,7 @@ from organization.models import Church, Conference, District, Zone
 from permissions.roles import UserRole
 from permissions.services import ensure_permission_matrix
 from sitecontrol.models import Denomination
+from budgets.test_helpers import create_budget_line
 from transactions.models import Account, Budget, FinancialAuditLog, Transaction, TransactionLine
 from transactions.services import create_default_accounts
 
@@ -76,14 +77,14 @@ class BudgetsLayerTests(TestCase):
         )
 
     def test_selector_reads_scoped_lists(self):
-        Budget.objects.create(
+        create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
             account=self.income_a,
             amount=Decimal("1000.00"),
         )
-        Budget.objects.create(
+        create_budget_line(
             church=self.church_b,
             level="CHURCH",
             year=self.year,
@@ -102,7 +103,7 @@ class BudgetsLayerTests(TestCase):
         )
 
     def test_church_isolation_editable_budget(self):
-        budget_b = Budget.objects.create(
+        budget_b = create_budget_line(
             church=self.church_b,
             level="CHURCH",
             year=self.year,
@@ -116,19 +117,26 @@ class BudgetsLayerTests(TestCase):
         with self.assertRaises(Http404):
             get_editable_budget(request, budget_b.pk)
 
-        budget_a = Budget.objects.create(
+        from transactions.models import BudgetPlan
+
+        budget_a = create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
             account=self.income_a,
             amount=Decimal("750.00"),
+            plan_status=BudgetPlan.STATUS_DRAFT,
         )
         found, church = get_editable_budget(request, budget_a.pk)
         self.assertEqual(found.pk, budget_a.pk)
         self.assertEqual(church.pk, self.church_a.pk)
 
     def test_repository_writes_and_audit(self):
+        from budgets.test_helpers import draft_plan_for_scope
+
+        plan = draft_plan_for_scope(church=self.church_a, year=self.year, level="CHURCH")
         budget = Budget(
+            plan=plan,
             church=self.church_a,
             level="CHURCH",
             year=self.year,
@@ -155,7 +163,7 @@ class BudgetsLayerTests(TestCase):
     def test_delete_blocked_when_approved_actuals(self):
         """Integrity lock: cannot delete church lines once approved actuals exist."""
         cash = Account.objects.get(church=self.church_a, name="Cash")
-        budget = Budget.objects.create(
+        budget = create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
@@ -182,21 +190,21 @@ class BudgetsLayerTests(TestCase):
         self.assertTrue(Budget.objects.filter(pk=budget.pk).exists())
 
     def test_budget_summary_uses_bulk_actuals(self):
-        Budget.objects.create(
+        create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
             account=self.income_a,
             amount=Decimal("1000.00"),
         )
-        Budget.objects.create(
+        create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
             account=self.expense_a,
             amount=Decimal("800.00"),
         )
-        Budget.objects.create(
+        create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
@@ -209,7 +217,7 @@ class BudgetsLayerTests(TestCase):
         self.assertTrue(all(r["tracks_actual"] for r in rows))
 
     def test_variance_calculations(self):
-        budget = Budget.objects.create(
+        budget = create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
@@ -221,7 +229,7 @@ class BudgetsLayerTests(TestCase):
         self.assertEqual(row["actual"], Decimal("0.00"))
         self.assertTrue(row["tracks_actual"])
 
-        dept_budget = Budget.objects.create(
+        dept_budget = create_budget_line(
             church=self.church_a,
             level="DEPARTMENT",
             year=self.year,
@@ -234,14 +242,18 @@ class BudgetsLayerTests(TestCase):
         self.assertIsNone(dept_row["actual"])
 
     def test_duplicate_selector_and_repo_delete(self):
-        budget = Budget.objects.create(
+        from transactions.models import BudgetPlan
+
+        budget = create_budget_line(
             church=self.church_a,
             level="CHURCH",
             year=self.year,
             account=self.income_a,
             amount=Decimal("100.00"),
+            plan_status=BudgetPlan.STATUS_DRAFT,
         )
         twin = Budget(
+            plan=budget.plan,
             church=self.church_a,
             level="CHURCH",
             year=self.year,

@@ -21,12 +21,13 @@ class BudgetForm(forms.ModelForm):
             "notes": forms.TextInput(attrs=input_attrs()),
         }
 
-    def __init__(self, *args, church=None, district=None, conference=None, user=None, **kwargs):
+    def __init__(self, *args, church=None, district=None, conference=None, user=None, plan=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.church = church
         self.district = district
         self.conference = conference
         self.user = user
+        self.plan = plan
 
         if user and church:
             level_choices = available_budget_levels(user, church)
@@ -65,6 +66,8 @@ class BudgetForm(forms.ModelForm):
         for field, value in cleaned.items():
             setattr(budget, field, value)
         apply_budget_scope(budget, church=self.church, district=self.district, conference=self.conference)
+        if self.plan is not None:
+            budget.plan = self.plan
 
         try:
             validate_budget_instance(budget)

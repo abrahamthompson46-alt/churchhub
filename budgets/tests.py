@@ -266,6 +266,27 @@ class BudgetServiceTests(BudgetsTestMixin, TestCase):
         self.assertEqual(enriched[0]["forecast"], expected)
         self.assertTrue(enriched[0]["projected_favorable"])
 
+    def test_income_forecast_annualizes_13_weeks(self):
+        from budgets.services import attach_forecast
+
+        account_id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        rows = [
+            {
+                "account_id": account_id,
+                "account": "Tithes",
+                "account_type": "TITHE",
+                "budgeted": Decimal("5200.00"),
+                "actual": Decimal("400.00"),
+                "tracks_actual": True,
+                "variance": Decimal("-4800.00"),
+                "favorable": False,
+            }
+        ]
+        rolling = {account_id: Decimal("100.00")}
+        enriched = attach_forecast(rows, 2026, income_rolling_map=rolling)
+        self.assertEqual(enriched[0]["forecast_method"], "13w")
+        self.assertEqual(enriched[0]["forecast"], Decimal("400.00"))
+
     def test_clone_budgets_copies_lines(self):
         from budgets.services import clone_budgets
 

@@ -121,6 +121,7 @@ def budget_line_variance(budget, *, actual_override=None):
     meta = _variance_meta(account.account_type, budget.amount, actual)
     return {
         "budget_id": budget.pk,
+        "account_id": account.pk,
         "account": account.name,
         "account_type": account.account_type,
         "department": budget.department.name if budget.department_id else "",
@@ -226,12 +227,14 @@ def year_progress_percent(year, *, as_of=None):
     return int((frac * Decimal("100")).quantize(Decimal("1")))
 
 
-def attach_forecast(rows, year):
+def attach_forecast(rows, year, *, income_rolling_map=None):
     """
-    Add projected full-year actuals (linear extrapolation from YTD).
+    Add projected full-year actuals.
 
-    forecast = actual / progress when progress > 0; otherwise budgeted.
+    Income: annualize last 13 weeks when rolling data exists, else linear YTD.
+    Expense: linear YTD extrapolation by day-of-year.
     """
+    income_rolling_map = income_rolling_map or {}
     progress = _year_progress_factor(year)
     enriched = []
     for row in rows:
@@ -240,12 +243,23 @@ def attach_forecast(rows, year):
             item["forecast"] = None
             item["forecast_variance"] = None
             item["projected_favorable"] = None
+            item["forecast_method"] = ""
         elif progress <= 0:
             item["forecast"] = row["budgeted"]
             item["forecast_variance"] = Decimal("0.00")
             item["projected_favorable"] = True
+            item["forecast_method"] = "budget"
         else:
-            forecast = _quantize(Decimal(str(row["actual"])) / progress)
+            account_id = row.get("account_id")
+            rolling = None
+            if row.get("account_type") in INCOME_ACCOUNT_TYPES and account_id:
+                rolling = income_rolling_map.get(account_id)
+            if rolling and rolling > 0:
+                forecast = _quantize(rolling * Decimal("52") / Decimal("13"))
+                item["forecast_method"] = "13w"
+            else:
+                forecast = _quantize(Decimal(str(row["actual"])) / progress)
+                item["forecast_method"] = "ytd"
             item["forecast"] = forecast
             if row.get("account_type") in INCOME_ACCOUNT_TYPES:
                 item["forecast_variance"] = _quantize(forecast - row["budgeted"])
@@ -254,6 +268,31 @@ def attach_forecast(rows, year):
             item["projected_favorable"] = item["forecast_variance"] >= 0
         enriched.append(item)
     return enriched
+
+
+def income_rolling_map_for_rows(rows, year, level, church=None, district=None, conference=None):
+    """Build 13-week actual map for income budget lines in scope."""
+    income_ids = [
+        r["account_id"]
+        for r in rows
+        if r.get("tracks_actual", True)
+        and r.get("account_id")
+        and r.get("account_type") in INCOME_ACCOUNT_TYPES
+    ]
+    if not income_ids:
+        return {}
+    budgets = budgets_for_scope(
+        church=church,
+        year=year,
+        level=level,
+        district=district,
+        conference=conference,
+    )
+    first = budgets.first()
+    if not first:
+        return {}
+    churches = selectors.churches_for_budget_qs(first)
+    return selectors.account_actuals_rolling_weeks(churches, income_ids, weeks=13)
 
 
 def clone_budgets(

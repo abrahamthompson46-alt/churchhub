@@ -18,6 +18,7 @@ from .services import (
     BudgetServiceError,
     apply_budget_scope,
     attach_forecast,
+    income_rolling_map_for_rows,
     year_progress_percent,
     available_budget_levels,
     budget_kpis,
@@ -116,7 +117,15 @@ def budget_list(request):
         conference=scope["conference"],
         plan=display_plan,
     )
-    rows = attach_forecast(rows, year)
+    rolling = income_rolling_map_for_rows(
+        rows,
+        year,
+        level,
+        church=scope["church"],
+        district=scope["district"],
+        conference=scope["conference"],
+    )
+    rows = attach_forecast(rows, year, income_rolling_map=rolling)
     kpi_rows = budget_summary(
         church=scope["church"],
         year=year,

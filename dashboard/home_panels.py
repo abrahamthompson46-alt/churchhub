@@ -164,7 +164,12 @@ def get_ministry_fund_panel(request):
 
 
 def get_budget_glance(request):
-    from budgets.services import attach_forecast, budget_kpis, budget_summary
+    from budgets.services import (
+        attach_forecast,
+        budget_kpis,
+        budget_summary,
+        income_rolling_map_for_rows,
+    )
     from budgets.workflow import control_plan_for_scope
 
     user = request.user
@@ -187,7 +192,8 @@ def get_budget_glance(request):
         return None
     if not rows:
         return None
-    rows = attach_forecast(rows, year)
+    rolling = income_rolling_map_for_rows(rows, year, "CHURCH", church=church)
+    rows = attach_forecast(rows, year, income_rolling_map=rolling)
     kpis = budget_kpis(rows)
     at_risk = sum(
         1

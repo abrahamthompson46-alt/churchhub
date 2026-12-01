@@ -8,9 +8,11 @@ Business rules stay in services; persistence in repositories.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import Sum
+from django.utils import timezone
 
 from django.db.models import Q
 
@@ -166,6 +168,31 @@ def account_actual_for_year(churches_qs, account, year):
         transaction__date__year=year,
     ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     return abs(actual)
+
+
+def account_actuals_rolling_weeks(churches_qs, account_ids, *, weeks=13, as_of=None):
+    """Approved line totals per account over the last N weeks (abs amounts)."""
+    if not account_ids:
+        return {}
+    as_of = as_of or timezone.localdate()
+    start = as_of - timedelta(weeks=weeks)
+    unique_ids = list({a for a in account_ids})
+    totals = (
+        TransactionLine.objects.filter(
+            account_id__in=unique_ids,
+            transaction__church__in=churches_qs,
+            transaction__approval_status="APPROVED",
+            transaction__is_voided=False,
+            transaction__date__gte=start,
+            transaction__date__lte=as_of,
+        )
+        .values("account_id")
+        .annotate(total=Sum("amount"))
+    )
+    out = {aid: Decimal("0.00") for aid in unique_ids}
+    for row in totals:
+        out[row["account_id"]] = abs(row["total"] or Decimal("0.00"))
+    return out
 
 
 def account_actuals_for_year(churches_qs, account_ids, year):

@@ -5,15 +5,10 @@
 
 {% block content %}
 <div class="page-container page-shell">
-    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Pending Approvals" page_description="Review maker entries before they post. Rejections require a reason." %}
+    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Pending approvals" page_description="Review before posting. Rejections need a short reason." %}
 
     {% if page_obj.paginator.count %}
-    <div class="finance-queue-summary d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
-        <span class="finance-queue-summary__badge badge rounded-pill text-bg-warning border border-warning-subtle">
-            {{ page_obj.paginator.count }} awaiting approval
-        </span>
-        <span class="small text-muted">Approve individually or select rows for bulk approve.</span>
-    </div>
+    <p class="small text-muted mb-2">{{ page_obj.paginator.count }} waiting · select rows for bulk approve</p>
     {% endif %}
 
     <form method="post" action="{% url 'transactions:bulk_approve' %}" id="bulk-form"
@@ -21,16 +16,15 @@
         {% csrf_token %}
         <div class="data-card finance-queue-card">
             <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
-                            {% if can_approve_transactions or can_decide_approvals %}<th style="width:40px"><input type="checkbox" id="select-all" class="form-check-input" aria-label="Select all on this page"></th>{% endif %}
-                            <th>Reference</th>
+                            {% if can_approve_transactions or can_decide_approvals %}<th style="width:32px"><input type="checkbox" id="select-all" class="form-check-input" aria-label="Select all on this page"></th>{% endif %}
+                            <th>Ref</th>
                             <th>Date</th>
                             <th>Church</th>
                             <th>Type</th>
                             <th>Description</th>
-                            <th>Entered by</th>
                             <th class="text-end">Amount</th>
                             <th class="text-end">Actions</th>
                         </tr>
@@ -39,32 +33,31 @@
                         {% for t in transactions %}
                         <tr>
                             {% if can_approve_transactions or can_decide_approvals %}<td><input type="checkbox" name="transaction_ids" value="{{ t.id }}" class="form-check-input txn-select" form="bulk-form" aria-label="Select {{ t.reference }}"></td>{% endif %}
-                            <td><a href="{% url 'transactions:transaction_detail' t.id %}" class="table-link"><code class="small">{{ t.reference }}</code></a></td>
-                            <td>{{ t.date }}</td>
-                            <td class="small text-muted">{% if t.church %}{{ t.church.name }}{% else %}—{% endif %}</td>
-                            <td><span class="chip chip-sm">{{ t.transaction_type }}</span></td>
-                            <td class="text-muted small">{{ t.description|default:"—"|truncatechars:60 }}</td>
-                            <td class="small text-muted">{% if t.created_by %}{{ t.created_by.get_full_name|default:t.created_by.username }}{% else %}—{% endif %}</td>
-                            <td class="text-end text-currency">{{ t.receipt_total|floatformat:2|intcomma }}</td>
+                            <td class="small"><a href="{% url 'transactions:transaction_detail' t.id %}" class="table-link"><code>{{ t.reference }}</code></a></td>
+                            <td class="small text-muted">{{ t.date }}</td>
+                            <td class="small text-muted">{% if t.church %}{{ t.church.name|truncatechars:20 }}{% else %}—{% endif %}</td>
+                            <td class="small text-muted">{{ t.transaction_type }}</td>
+                            <td class="small text-muted">{{ t.description|default:"—"|truncatechars:48 }}{% if t.created_by %} <span class="text-muted">· {{ t.created_by.get_full_name|default:t.created_by.username|truncatechars:14 }}</span>{% endif %}</td>
+                            <td class="text-end text-currency small">{{ t.receipt_total|floatformat:2|intcomma }}</td>
                             <td class="text-end text-nowrap">
                                 {% if can_approve_transactions or can_decide_approvals %}
-                                <form method="post" action="{% url 'transactions:approve_transaction' t.id %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-success">Approve</button></form>
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#reject-{{ t.id }}" aria-expanded="false">Reject…</button>
-                                <div class="collapse text-start mt-2" id="reject-{{ t.id }}">
-                                    <form method="post" action="{% url 'transactions:reject_transaction' t.id %}" class="border rounded p-2 bg-light">
+                                <form method="post" action="{% url 'transactions:approve_transaction' t.id %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm py-0 px-2">Approve</button></form>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-bs-toggle="collapse" data-bs-target="#reject-{{ t.id }}" aria-expanded="false">Reject</button>
+                                <div class="collapse text-start mt-1" id="reject-{{ t.id }}">
+                                    <form method="post" action="{% url 'transactions:reject_transaction' t.id %}" class="border rounded p-2 small bg-body-tertiary">
                                         {% csrf_token %}
-                                        <label class="form-label small mb-1" for="reason-{{ t.id }}">Reason (required)</label>
-                                        <textarea class="form-control form-control-sm mb-2" id="reason-{{ t.id }}" name="reason" rows="2" required maxlength="500" placeholder="e.g. missing receipt or wrong fund"></textarea>
-                                        <button type="submit" class="btn btn-sm btn-danger">Confirm reject</button>
+                                        <label class="form-label mb-1" for="reason-{{ t.id }}">Reason</label>
+                                        <textarea class="form-control form-control-sm mb-1" id="reason-{{ t.id }}" name="reason" rows="2" required maxlength="500" placeholder="Missing receipt, wrong fund, …"></textarea>
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Confirm</button>
                                     </form>
                                 </div>
                                 {% endif %}
-                                <a href="{% url 'transactions:transaction_detail' t.id %}" class="btn btn-sm btn-outline-secondary">View</a>
+                                <a href="{% url 'transactions:transaction_detail' t.id %}" class="btn btn-outline-secondary btn-sm py-0 px-2">View</a>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="9">{% include "includes/empty_state.html" with icon="bi-check-circle" message="All caught up — no pending transactions." %}</td>
+                            <td colspan="8">{% include "includes/empty_state.html" with icon="bi-check-circle" message="All caught up — no pending transactions." compact=True %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -72,15 +65,15 @@
             </div>
         </div>
         {% if transactions and can_approve_transactions or transactions and can_decide_approvals %}
-        <button type="submit" class="btn btn-primary mt-3" id="bulk-approve-btn">Bulk Approve Selected</button>
+        <button type="submit" class="btn btn-primary btn-sm mt-2 py-0 px-2" id="bulk-approve-btn">Bulk approve selected</button>
         {% endif %}
     </form>
     {% if page_obj.has_other_pages %}
-    <div class="d-flex justify-content-between align-items-center mt-3">
+    <div class="d-flex justify-content-between align-items-center mt-2">
         <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
         <ul class="pagination pagination-sm mb-0">
             {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Prev</a></li>
             {% endif %}
             {% if page_obj.has_next %}
             <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>

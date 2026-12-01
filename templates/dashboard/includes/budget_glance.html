@@ -11,8 +11,11 @@
         {% else %}
         <p class="mb-1">Expense YTD <strong class="text-currency">{% money budget_glance.expense_actual 0 %}</strong> / {% money budget_glance.expense_budgeted 0 %} budget</p>
         <p class="text-muted mb-0">
-            {% if budget_glance.over_budget_count %}{{ budget_glance.over_budget_count }} over (YTD){% else %}YTD on track{% endif %}
-            {% if budget_glance.at_risk_count %} · {{ budget_glance.at_risk_count }} at risk (forecast){% endif %}
+            {% if budget_glance.income_below_count %}{{ budget_glance.income_below_count }} income below target{% endif %}
+            {% if budget_glance.income_below_count and budget_glance.expense_over_count %} · {% endif %}
+            {% if budget_glance.expense_over_count %}{{ budget_glance.expense_over_count }} expense over budget{% endif %}
+            {% if not budget_glance.income_below_count and not budget_glance.expense_over_count %}YTD on plan{% endif %}
+            {% if budget_glance.at_risk_count %} · {{ budget_glance.at_risk_count }} year-end at risk{% endif %}
         </p>
         {% endif %}
     </div>

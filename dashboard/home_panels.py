@@ -206,6 +206,8 @@ def get_budget_glance(request):
         "expense_budgeted": kpis["expense_budgeted"],
         "expense_actual": kpis["expense_actual"],
         "over_budget_count": kpis["over_budget_count"],
+        "income_below_count": kpis.get("income_below_count", 0),
+        "expense_over_count": kpis.get("expense_over_count", 0),
         "at_risk_count": at_risk,
         "url_name": "budgets:list",
     }

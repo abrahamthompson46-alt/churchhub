@@ -26,6 +26,31 @@ def _account_actual(churches_qs, account, year):
     return selectors.account_actual_for_year(churches_qs, account, year)
 
 
+def _is_income_type(account_type: str) -> bool:
+    return account_type in INCOME_ACCOUNT_TYPES
+
+
+def status_label_ytd(row) -> str:
+    """Plain-language YTD status (income vs expense wording)."""
+    if not row.get("tracks_actual", True):
+        return "Planned"
+    income = _is_income_type(row.get("account_type") or "")
+    if row.get("favorable"):
+        return "On target" if income else "On track"
+    return "Below target" if income else "Over budget"
+
+
+def status_label_year_end(row) -> str:
+    """Plain-language projected year-end status."""
+    projected = row.get("projected_favorable")
+    if projected is None:
+        return ""
+    income = _is_income_type(row.get("account_type") or "")
+    if projected:
+        return "Year-end ok"
+    return "Below target (forecast)" if income else "Over budget (forecast)"
+
+
 def _variance_meta(account_type, budgeted, actual):
     """Return variance and whether the line is favorable for the account type."""
     budgeted = _quantize(budgeted)
@@ -197,6 +222,8 @@ def budget_kpis(rows):
         "income_actual": _quantize(income_actual),
         "expense_budgeted": _quantize(expense_budgeted),
         "expense_actual": _quantize(expense_actual),
+        "income_below_count": sum(1 for r in income_rows if r.get("over_budget")),
+        "expense_over_count": sum(1 for r in expense_rows if r.get("over_budget")),
     }
 
 
@@ -266,6 +293,8 @@ def attach_forecast(rows, year, *, income_rolling_map=None):
             else:
                 item["forecast_variance"] = _quantize(row["budgeted"] - forecast)
             item["projected_favorable"] = item["forecast_variance"] >= 0
+        item["status_ytd"] = status_label_ytd(item)
+        item["status_year_end"] = status_label_year_end(item)
         enriched.append(item)
     return enriched
 
@@ -388,7 +417,9 @@ def export_budget_table(rows, year, scope_label):
     table_rows = []
     for row in rows:
         if row.get("tracks_actual", True) and row.get("actual") is not None:
-            status = "On track" if row.get("favorable") else "Over budget"
+            status = row.get("status_ytd") or status_label_ytd(row)
+            if row.get("status_year_end"):
+                status = f"{status}; {row['status_year_end']}"
             actual_display = row["actual"]
             variance_display = row["variance"]
             forecast_display = row.get("forecast") if row.get("forecast") is not None else "—"

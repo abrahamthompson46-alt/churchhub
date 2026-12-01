@@ -239,6 +239,26 @@ class BudgetServiceTests(BudgetsTestMixin, TestCase):
         self.assertTrue(meta["favorable"])
         self.assertEqual(meta["variance"], Decimal("200.00"))
 
+    def test_status_labels_income_vs_expense(self):
+        from budgets.services import status_label_ytd
+
+        self.assertEqual(
+            status_label_ytd({"tracks_actual": True, "account_type": "INCOME", "favorable": False}),
+            "Below target",
+        )
+        self.assertEqual(
+            status_label_ytd({"tracks_actual": True, "account_type": "INCOME", "favorable": True}),
+            "On target",
+        )
+        self.assertEqual(
+            status_label_ytd({"tracks_actual": True, "account_type": "EXPENSE", "favorable": False}),
+            "Over budget",
+        )
+        self.assertEqual(
+            status_label_ytd({"tracks_actual": True, "account_type": "EXPENSE", "favorable": True}),
+            "On track",
+        )
+
     def test_attach_forecast_extrapolates_ytd(self):
         from budgets.services import attach_forecast
         from unittest.mock import patch

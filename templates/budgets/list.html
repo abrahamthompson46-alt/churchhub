@@ -72,8 +72,12 @@
                href="{% url 'budgets:list' %}?year={{ year }}&level={{ tab_level }}">{{ tab_label }}</a>
             {% endfor %}
         </div>
-        {% if kpis.over_budget_count %}
-        <span class="small text-muted">{{ kpis.over_budget_count }} line(s) over budget (YTD)</span>
+        {% if kpis.income_below_count or kpis.expense_over_count %}
+        <span class="small text-muted">
+            {% if kpis.income_below_count %}{{ kpis.income_below_count }} below target (income){% endif %}
+            {% if kpis.income_below_count and kpis.expense_over_count %} · {% endif %}
+            {% if kpis.expense_over_count %}{{ kpis.expense_over_count }} over budget (expense){% endif %}
+        </span>
         {% endif %}
     </div>
 
@@ -171,13 +175,13 @@
                         <td class="text-end {% if row.favorable %}text-success{% else %}text-danger{% endif %}">
                             {% if row.tracks_actual %}{{ row.variance|floatformat:2|intcomma }}{% else %}—{% endif %}
                         </td>
-                        <td class="small">
+                        <td class="small {% if not row.favorable and row.tracks_actual %}text-danger{% endif %}">
                             {% if not row.tracks_actual %}
                             <span class="text-muted">Planned</span>
                             {% else %}
-                            <span>{% if row.favorable %}YTD ok{% else %}YTD over{% endif %}</span>
-                            {% if row.projected_favorable != None %}
-                            <span class="text-muted"> · {% if row.projected_favorable %}Year-end ok{% else %}At risk{% endif %}</span>
+                            <span>{{ row.status_ytd }}</span>
+                            {% if row.status_year_end %}
+                            <span class="text-muted"> · {{ row.status_year_end }}</span>
                             {% endif %}
                             {% endif %}
                         </td>

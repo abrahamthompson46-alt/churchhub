@@ -572,6 +572,22 @@ class ViewTests(MembersTestMixin, TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(Family.objects.filter(name="Doe Family").exists())
 
+    def test_member_form_normalizes_phone_on_save(self):
+        self.client.login(username="secretary", password="pass12345")
+        response = self.client.post(
+            reverse("members:add"),
+            {
+                "first_name": "Format",
+                "last_name": "Test",
+                "gender": Gender.MALE,
+                "membership_status": MembershipStatus.ACTIVE,
+                "phone": "(053) 790/1885",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        created = Member.objects.get(first_name="Format", last_name="Test")
+        self.assertEqual(created.phone, "0537901885")
+
     def test_duplicate_phone_rejected_on_add(self):
         self.client.login(username="secretary", password="pass12345")
         response = self.client.post(

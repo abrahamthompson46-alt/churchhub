@@ -106,7 +106,9 @@ def find_duplicate_members(church, first_name, last_name, date_of_birth=None, ph
     matches = []
     if date_of_birth:
         matches.extend(list(qs.filter(date_of_birth=date_of_birth)[:5]))
-    phone = (phone or "").strip()
+    from church_system.phone import normalize_phone_storage
+
+    phone = normalize_phone_storage(phone)
     if phone:
         phone_matches = selectors.members_with_phone(
             church, phone, exclude_pk=exclude_pk
@@ -217,10 +219,22 @@ def merge_members(keeper, duplicate, *, performed_by):
     return keeper
 
 
+def _normalize_member_phone_fields(fields):
+    from church_system.phone import normalize_phone_storage
+
+    if "phone" in fields and fields["phone"] is not None:
+        fields["phone"] = normalize_phone_storage(fields["phone"])
+    if "emergency_contact_phone" in fields and fields["emergency_contact_phone"] is not None:
+        fields["emergency_contact_phone"] = normalize_phone_storage(
+            fields["emergency_contact_phone"]
+        )
+
+
 @transaction.atomic
 def create_member(church, performed_by=None, **fields):
     """Create a member with validation, duplicate checks, and audit."""
-    phone = (fields.get("phone") or "").strip()
+    _normalize_member_phone_fields(fields)
+    phone = fields.get("phone") or ""
     membership_number = (fields.get("membership_number") or "").strip()
     if phone and selectors.members_with_phone(church, phone).exists():
         raise ValidationError({"phone": "A member with this phone number already exists in this church."})
@@ -244,8 +258,8 @@ def create_member(church, performed_by=None, **fields):
 
 @transaction.atomic
 def update_member(member, performed_by=None, **fields):
+    _normalize_member_phone_fields(fields)
     phone = (fields.get("phone") if "phone" in fields else member.phone) or ""
-    phone = phone.strip()
     membership_number = (
         fields.get("membership_number") if "membership_number" in fields else member.membership_number
     ) or ""

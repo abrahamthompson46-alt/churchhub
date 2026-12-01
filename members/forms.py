@@ -22,6 +22,7 @@ from .models import (
 from . import selectors
 from .services import find_duplicate_members
 
+from church_system.phone import normalize_phone_storage
 from church_system.widgets import input_attrs, search_attrs, select_attrs
 
 
@@ -127,7 +128,7 @@ class MemberForm(forms.ModelForm):
         return picture
 
     def clean_phone(self):
-        phone = (self.cleaned_data.get("phone") or "").strip()
+        phone = normalize_phone_storage(self.cleaned_data.get("phone"))
         if not phone or not self.church:
             return phone
         qs = Member.objects.filter(church=self.church, phone=phone)
@@ -138,6 +139,9 @@ class MemberForm(forms.ModelForm):
                 "A member with this phone number already exists in this church."
             )
         return phone
+
+    def clean_emergency_contact_phone(self):
+        return normalize_phone_storage(self.cleaned_data.get("emergency_contact_phone"))
 
     def clean_email(self):
         email = (self.cleaned_data.get("email") or "").strip().lower()
@@ -227,6 +231,12 @@ class FamilyForm(forms.ModelForm):
                 "last_name", "first_name"
             )
         self.fields["head"].required = False
+
+    def clean_phone(self):
+        return normalize_phone_storage(self.cleaned_data.get("phone"))
+
+    def clean_phone(self):
+        return normalize_phone_storage(self.cleaned_data.get("phone"))
 
     def clean_head(self):
         head = self.cleaned_data.get("head")
@@ -707,6 +717,9 @@ class VisitorForm(forms.ModelForm):
         self.fields["assigned_elder"].queryset = members
         self.fields["invited_by"].required = False
         self.fields["assigned_elder"].required = False
+
+    def clean_phone(self):
+        return normalize_phone_storage(self.cleaned_data.get("phone"))
 
     def clean_invited_by(self):
         member = self.cleaned_data.get("invited_by")

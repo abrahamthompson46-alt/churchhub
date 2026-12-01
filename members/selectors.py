@@ -126,13 +126,19 @@ def member_directory_qs(
 ):
     qs = members_directory_base_qs(request)
     if q:
-        qs = qs.filter(
+        from church_system.phone import normalize_phone_storage
+
+        phone_q = normalize_phone_storage(q)
+        name_filters = (
             Q(first_name__icontains=q)
             | Q(last_name__icontains=q)
-            | Q(phone__icontains=q)
             | Q(membership_number__icontains=q)
             | Q(occupation__name__icontains=q)
         )
+        if phone_q and len(phone_q) >= 3:
+            qs = qs.filter(name_filters | Q(phone__icontains=phone_q))
+        else:
+            qs = qs.filter(name_filters | Q(phone__icontains=q))
     if status:
         qs = qs.filter(membership_status=status)
     if department:
@@ -243,6 +249,9 @@ def member_attendance_present_count(member):
 
 
 def members_with_phone(church, phone, *, exclude_pk=None):
+    from church_system.phone import normalize_phone_storage
+
+    phone = normalize_phone_storage(phone)
     qs = Member.objects.filter(church=church, phone=phone)
     if exclude_pk:
         qs = qs.exclude(pk=exclude_pk)

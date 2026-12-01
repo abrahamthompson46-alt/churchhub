@@ -853,6 +853,9 @@ MODULE_TABS = {
     ],
 }
 
+# Finance sticky tabs: single row in the UI (max five).
+FINANCE_MODULE_TABS_MAX = 5
+
 # Role-pruned finance tabs (url_name allow-lists). Admins / overseers keep full set.
 FINANCE_TABS_TREASURY = frozenset({
     "transactions:record_receipt",
@@ -889,23 +892,22 @@ def _prune_finance_tabs(user, tabs):
         UserRole.GENERAL_OVERSEER,
         UserRole.DISTRICT_PASTOR,
     ):
-        # Cap dense mega-modules at six daily tabs for everyone.
         priority = [
             "transactions:record_receipt",
             "transactions:record_expense",
             "transactions:pending_approvals",
             "transactions:transaction_list",
-            "ledger:entry",
-            "transactions:adjustment_create",
-            "remittance:index",
             "ledger:index",
+            "ledger:entry",
             "budgets:list",
+            "remittance:index",
+            "transactions:adjustment_create",
+            "transactions:reconciliation_list",
             "payroll:index",
             "assets:index",
-            "transactions:reconciliation_list",
         ]
         by_name = {t.get("url_name"): t for t in tabs}
-        return [by_name[name] for name in priority if name in by_name][:6]
+        return [by_name[name] for name in priority if name in by_name][:FINANCE_MODULE_TABS_MAX]
 
     if user.role == UserRole.TREASURY:
         allow = FINANCE_TABS_TREASURY
@@ -915,10 +917,10 @@ def _prune_finance_tabs(user, tabs):
             "transactions:pending_approvals",
             "transactions:transaction_list",
             "ledger:entry",
-            "transactions:adjustment_create",
             "ledger:index",
             "budgets:list",
             "remittance:index",
+            "transactions:adjustment_create",
         ]
     elif user.role == UserRole.LOCAL_PASTOR:
         allow = FINANCE_TABS_LEADERSHIP
@@ -955,7 +957,7 @@ def _prune_finance_tabs(user, tabs):
         ]
 
     by_name = {t.get("url_name"): t for t in tabs if t.get("url_name") in allow}
-    return [by_name[name] for name in priority if name in by_name][:6]
+    return [by_name[name] for name in priority if name in by_name][:FINANCE_MODULE_TABS_MAX]
 
 
 MODULE_LABELS = {

@@ -523,13 +523,19 @@ body.app-body.auth-page {
 }
 
 @media (min-width: 992px) {
-    .nav-mega-grid--finance {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.65rem 1rem;
+    .nav-mega-grid--finance-row {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 0.5rem 0.85rem;
+        overflow-x: auto;
+        padding-bottom: 0.15rem;
+        scrollbar-width: thin;
     }
 
-    .nav-mega-grid--finance-ops {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .nav-mega-grid--finance-row .nav-mega-col {
+        flex: 0 0 calc(20% - 0.5rem);
+        min-width: 9.25rem;
+        max-width: calc(20% - 0.5rem);
     }
 
     .nav-mega-grid--reports {
@@ -6083,6 +6089,44 @@ a.alert-banner:hover {
 
 .module-tabs--section .module-tab i {
     font-size: 0.78rem;
+}
+
+/* Finance module strip — one row, five equal columns (no wrapping). */
+.module-tabs--finance .module-tabs-scroll {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+}
+
+.module-tabs--finance .module-tab {
+    justify-content: center;
+    text-align: center;
+    min-width: 0;
+    padding: 0.32rem 0.4rem;
+}
+
+.module-tabs--finance .module-tab span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 991.98px) {
+    .module-tabs--finance .module-tabs-scroll {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        grid-template-columns: unset;
+    }
+
+    .module-tabs--finance .module-tab {
+        flex: 0 0 calc(20% - 0.3rem);
+        min-width: 4.75rem;
+        scroll-snap-align: start;
+    }
+
 }
 
 .workspace-status-bar {

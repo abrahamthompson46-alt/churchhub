@@ -1,5 +1,5 @@
 {% if module_tabs %}
-<nav class="module-tabs module-tabs--section" aria-label="Section navigation">
+<nav class="module-tabs module-tabs--section{% if module_key == 'finance' %} module-tabs--finance{% endif %}" aria-label="Section navigation">
     <div class="page-container">
         <div class="module-tabs-scroll">
             {% for tab in module_tabs %}

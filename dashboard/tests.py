@@ -383,7 +383,7 @@ class NavigationDensityTests(DashboardTestMixin, TestCase):
         self.assertIn("transactions:record_expense", names)
         self.assertNotIn("ledger:accounts", names)
         self.assertNotIn("ledger:categories", names)
-        self.assertLessEqual(len(tabs), 6)
+        self.assertLessEqual(len(tabs), 5)
 
     def test_finance_menu_has_landing_and_operation_zones(self):
         from church_system.navigation import get_main_navigation

@@ -487,7 +487,14 @@ def get_platform_operator_or_404(pk):
 
 
 def get_institution_user_or_404(pk):
-    return get_object_or_404(User, pk=pk, is_platform_user=False, is_active=True)
+    return get_object_or_404(
+        User.objects.select_related(
+            "church__district__zone__conference__denomination"
+        ),
+        pk=pk,
+        is_platform_user=False,
+        is_active=True,
+    )
 
 
 def get_pending_application_or_404(pk):

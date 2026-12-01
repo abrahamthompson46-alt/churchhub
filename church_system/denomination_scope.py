@@ -8,7 +8,10 @@ from organization.models import Church, Conference
 def get_church_denomination(church):
     if not church:
         return None
-    conference = church.conference
+    try:
+        conference = church.conference
+    except Exception:
+        return None
     if not conference:
         return None
     return conference.denomination

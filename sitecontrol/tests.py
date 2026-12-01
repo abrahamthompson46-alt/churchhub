@@ -8,7 +8,7 @@ from django.urls import reverse
 from accounts.models import User
 from organization.models import Church, Conference, District, Zone
 from permissions.roles import UserRole
-from sitecontrol.models import SiteSettings
+from sitecontrol.models import Denomination, SiteSettings
 from sitecontrol.services import ensure_default_plans
 from sitecontrol.test_support import SiteControlClientHarness
 
@@ -17,7 +17,12 @@ class PlatformAccessTests(SiteControlClientHarness, TestCase):
     def setUp(self):
         self.disable_privileged_mfa()
         ensure_default_plans()
-        conf = Conference.objects.create(name="C", code="C1")
+        self.denomination = Denomination.objects.create(
+            code="plat-t1", name="Platform Test Denom", is_active=True
+        )
+        conf = Conference.objects.create(
+            name="C", code="C1", denomination=self.denomination
+        )
         zone = Zone.objects.create(name="Z", code="Z1", conference=conf)
         district = District.objects.create(name="D", code="D1", zone=zone)
         self.church = Church.objects.create(name="Ch", code="CH1", district=district)
@@ -81,6 +86,23 @@ class PlatformAccessTests(SiteControlClientHarness, TestCase):
         response = self.client.get(reverse("sitecontrol:dashboard"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Control Room")
+
+    def test_impersonate_reaches_dashboard_home(self):
+        self.client.login(username="platform", password="pass12345")
+        response = self.client.post(
+            reverse("sitecontrol:impersonate_start", args=[self.institution_user.pk]),
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.wsgi_request.user.pk, self.institution_user.pk)
+        self.assertEqual(
+            response.wsgi_request.session.get("platform_impersonator_id"),
+            str(self.platform_user.pk),
+        )
+        home = self.client.get(reverse("dashboard:home"))
+        self.assertEqual(home.status_code, 200)
+        end = self.client.post(reverse("sitecontrol:impersonate_end"), follow=True)
+        self.assertEqual(end.wsgi_request.user.pk, self.platform_user.pk)
 
     def test_site_settings_singleton(self):
         settings_obj = SiteSettings.load()

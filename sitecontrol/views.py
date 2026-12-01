@@ -92,9 +92,9 @@ def _breadcrumbs(*crumbs):
 
 
 def _require_tenant_access(request, church):
-    church_denom = None
-    if church.district_id:
-        church_denom = church.district.zone.conference.denomination
+    from church_system.denomination_scope import get_church_denomination
+
+    church_denom = get_church_denomination(church)
     if church_denom and not operator_can_access_denomination(request.user, church_denom):
         raise PermissionDenied("You do not have access to this tenant.")
 
@@ -1178,14 +1178,26 @@ def impersonate_start(request, user_id):
             )
             return redirect("accounts:mfa_verify")
 
+    from accounts.session_security import stamp_session
+    from church_system.denomination_scope import get_church_denomination
+
     target = selectors.get_institution_user_or_404(user_id)
-    if not target.church_id:
+    church = target.church
+    if not church:
         messages.error(request, "Target user has no church assignment.")
         return redirect("sitecontrol:tenant_list")
-    _require_tenant_access(request, target.church)
+    _require_tenant_access(request, church)
     if request.session.get(IMPERSONATE_SESSION_KEY):
         messages.error(request, "End the current impersonation session first.")
-        return redirect("sitecontrol:tenant_detail", pk=target.church_id)
+        return redirect("sitecontrol:tenant_detail", pk=church.pk)
+
+    if not get_church_denomination(church):
+        messages.error(
+            request,
+            "This church is missing zone/conference/denomination links. "
+            "Fix organization hierarchy before impersonating users here.",
+        )
+        return redirect("sitecontrol:tenant_detail", pk=church.pk)
 
     operator_pk = str(request.user.pk)
     log_platform_action(
@@ -1194,13 +1206,15 @@ def impersonate_start(request, user_id):
         f"Impersonation started for '{target.username}'",
         target_model="User",
         target_id=target.pk,
-        details={"church_id": str(target.church_id)},
-        denomination=getattr(target.church, "denomination", None),
+        details={"church_id": str(church.pk)},
+        denomination=get_church_denomination(church),
     )
     # login() flushes the session — restore the operator id AFTER switching users.
     login(request, target, backend="django.contrib.auth.backends.ModelBackend")
     request.session[IMPERSONATE_SESSION_KEY] = operator_pk
     request.session["impersonation_active"] = True
+    request.session["current_church_id"] = str(church.pk)
+    stamp_session(request, target)
     messages.warning(
         request,
         f"You are impersonating {target.username}. All actions are audited. Use End Impersonation when finished.",
@@ -1228,6 +1242,8 @@ def impersonate_end(request):
             return redirect("sitecontrol:dashboard")
         return redirect("dashboard:home")
 
+    from accounts.session_security import stamp_session
+
     operator = selectors.active_platform_operator_by_pk(operator_id)
     if not operator:
         messages.error(request, "Original platform operator could not be restored.")
@@ -1235,6 +1251,7 @@ def impersonate_end(request):
 
     target_username = request.user.username
     login(request, operator, backend="django.contrib.auth.backends.ModelBackend")
+    stamp_session(request, operator)
     log_platform_action(
         request,
         "IMPERSONATE_END",

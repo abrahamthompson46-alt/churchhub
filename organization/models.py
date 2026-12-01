@@ -182,11 +182,17 @@ class Church(models.Model):
 
     @property
     def zone(self):
-        return self.district.zone
+        district = getattr(self, "district", None)
+        if not district or not district.zone_id:
+            return None
+        return district.zone
 
     @property
     def conference(self):
-        return self.district.zone.conference
+        zone = self.zone
+        if not zone or not zone.conference_id:
+            return None
+        return zone.conference
 
     @property
     def union(self):

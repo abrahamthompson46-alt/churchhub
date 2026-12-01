@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block title %}Enterprise controls — {{ institution_display_name|default:"ChurchHub" }}{% endblock %}
 
@@ -18,26 +19,100 @@
     </section>
 
     {% if can_detail %}
-    <p class="mb-3">
+    <p class="mb-3 d-flex flex-wrap gap-2 align-items-center">
         <a href="{% url 'audit:event_list' %}" class="btn btn-primary btn-sm">Open audit events</a>
         {% if can_risk %}<a href="{% url 'intelligence:alert_list' %}" class="btn btn-outline-primary btn-sm">Risk alerts</a>{% endif %}
+        {% if can_export and summary.total %}
+        <a href="{% url 'audit:event_list' %}?export=csv" class="btn btn-outline-secondary btn-sm">Export CSV</a>
+        {% endif %}
     </p>
     {% else %}
     <p class="text-muted">Your role can see these counts only. Detailed audit events and financial-risk drill-down are limited to District Treasurer and other deep-finance read roles.</p>
     {% endif %}
 
+    {% if can_detail %}
+    <div class="data-card member-directory-card mb-3">
+        <div class="data-card__header member-directory-card__header px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="member-directory-card__title">Recent activity</span>
+            <span class="text-muted small">Last {{ recent_events|length }} event{{ recent_events|length|pluralize }} ({{ summary.days }} days)</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table--member-directory mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col" class="d-none d-md-table-cell">Church</th>
+                        <th scope="col" class="d-none d-lg-table-cell">Object</th>
+                        <th scope="col" class="text-end">Detail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in recent_events %}
+                    <tr>
+                        <td class="text-muted small text-nowrap">
+                            <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"j M Y, H:i" }}</time>
+                        </td>
+                        <td>
+                            <a href="{% url 'audit:event_detail' event.pk %}" class="table-link fw-semibold">{{ event.action }}</a>
+                        </td>
+                        <td class="small">
+                            {% if event.actor %}
+                            {{ event.actor.get_full_name|default:event.actor.username }}
+                            {% if event.actor_role %}<span class="text-muted">· {{ event.actor_role }}</span>{% endif %}
+                            {% else %}
+                            <span class="text-muted">System</span>
+                            {% endif %}
+                        </td>
+                        <td class="d-none d-md-table-cell small text-muted">{{ event.church.name|default:"—" }}</td>
+                        <td class="d-none d-lg-table-cell small"><code class="text-muted">{{ event.object_label|default:event.object_id|default:"—"|truncatechars:40 }}</code></td>
+                        <td class="text-end">
+                            <a href="{% url 'audit:event_detail' event.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            {% include "includes/empty_state.html" with icon="bi-shield" message="No enterprise audit events in this period." %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if summary.total > recent_events|length %}
+        <div class="px-3 py-2 border-top text-end">
+            <a href="{% url 'audit:event_list' %}" class="small">View all {{ summary.total|intcomma }} events →</a>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
     {% if summary.by_action %}
     <div class="data-card">
+        <div class="data-card__header px-3 py-2 border-bottom">
+            <span class="member-directory-card__title">By action</span>
+        </div>
         <div class="table-responsive">
-            <table class="table table-sm mb-0">
+            <table class="table table-sm table-hover mb-0">
                 <thead>
-                    <tr><th>Action</th><th class="text-end">Count</th></tr>
+                    <tr>
+                        <th scope="col">Action</th>
+                        <th scope="col" class="text-end">Count</th>
+                        {% if can_detail %}<th scope="col" class="text-end"></th>{% endif %}
+                    </tr>
                 </thead>
                 <tbody>
                     {% for row in summary.by_action %}
                     <tr>
-                        <td>{{ row.action }}</td>
+                        <td><code class="small">{{ row.action }}</code></td>
                         <td class="text-end">{{ row.total }}</td>
+                        {% if can_detail %}
+                        <td class="text-end">
+                            <a href="{% url 'audit:event_list' %}?action={{ row.action|urlencode }}" class="btn btn-sm btn-link">Browse</a>
+                        </td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                 </tbody>

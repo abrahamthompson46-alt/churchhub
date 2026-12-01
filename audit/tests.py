@@ -145,6 +145,17 @@ class EnterpriseAuditFoundationTests(TestCase):
         detail = client.get(reverse("audit:event_detail", args=[event.pk]))
         self.assertEqual(detail.status_code, 403)
 
+    def test_controls_home_shows_recent_activity_for_treasurer(self):
+        create_audit_log(church=self.church, action="APPROVE", user=self.treasury)
+        client = self._login("aud_dt")
+        home = client.get(reverse("audit:controls_home"))
+        self.assertEqual(home.status_code, 200)
+        self.assertTrue(home.context["can_detail"])
+        self.assertGreater(len(home.context["recent_events"]), 0)
+        self.assertContains(home, "journal.approve")
+        self.assertContains(home, self.treasury.username)
+        self.assertContains(home, reverse("audit:event_detail", args=[home.context["recent_events"][0].pk]))
+
     def test_district_treasurer_sees_detail_in_district_not_other(self):
         mine = create_audit_log(church=self.church, action="VOID", user=self.treasury)
         create_audit_log(church=self.other_church, action="VOID", user=self.treasury)

@@ -23,11 +23,20 @@ def controls_home(request):
     """Counts/tiles for all control users; District Admin has no event drill-down."""
     summary = selectors.summary_counts(request.user, days=7, request=request)
     can_detail = can_view_enterprise_audit(request.user)
+    recent_events = []
+    if can_detail:
+        recent_events = selectors.recent_audit_events(
+            request.user,
+            request=request,
+            days=summary["days"],
+            limit=20,
+        )
     return render(
         request,
         "audit/controls_home.html",
         {
             "summary": summary,
+            "recent_events": recent_events,
             "can_detail": can_detail,
             "can_export": can_export_enterprise_audit(request.user),
             "can_risk": can_view_risk_alerts(request.user),

@@ -37,3 +37,13 @@ def summary_counts(user, *, days=7, request=None):
         "by_action": by_action,
         "church_count": get_manageable_churches(user).count(),
     }
+
+
+def recent_audit_events(user, *, request=None, days=7, limit=20):
+    """Most recent scoped events for summary drill-down (view_enterprise_audit only)."""
+    since = timezone.now() - timedelta(days=days)
+    return list(
+        scoped_events_qs(user, request=request)
+        .filter(occurred_at__gte=since)
+        .order_by("-occurred_at")[:limit]
+    )

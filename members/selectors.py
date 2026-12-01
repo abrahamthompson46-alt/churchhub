@@ -123,6 +123,7 @@ def member_directory_qs(
     gender="",
     age_group="",
     care_status="",
+    occupation="",
 ):
     qs = members_directory_base_qs(request)
     if q:
@@ -172,6 +173,8 @@ def member_directory_qs(
                 )
             )
         )
+    if occupation == "missing":
+        qs = qs.filter(occupation__isnull=True)
     return qs.order_by("last_name", "first_name")
 
 

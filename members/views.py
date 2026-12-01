@@ -149,6 +149,7 @@ class MemberListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
             gender=self.request.GET.get("gender", ""),
             age_group=self.request.GET.get("age_group", ""),
             care_status=self.request.GET.get("care_status", ""),
+            occupation=self.request.GET.get("occupation", ""),
         )
 
     def get(self, request, *args, **kwargs):
@@ -207,6 +208,9 @@ class MemberListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
             selectors.members_hidden_outside_active_church_count(self.request, church)
             if church
             else 0
+        )
+        context["missing_occupation_count"] = (
+            base_qs.filter(occupation__isnull=True).count() if church else 0
         )
         return context
 

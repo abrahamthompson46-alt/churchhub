@@ -370,3 +370,25 @@ def psql_command(db: dict) -> list[str]:
         "-v",
         "ON_ERROR_STOP=1",
     ]
+
+
+def restore_drill_status(*, max_age_days: int = 90) -> tuple[bool, str]:
+    """
+    Whether a restore drill log exists and is recent enough (default 90 days).
+    Returns (ok, detail_message).
+    """
+    from datetime import datetime, timedelta, timezone
+
+    log_dir: Path = resolve_backup_dir(None) / "restore_drills"
+    if not log_dir.is_dir():
+        return False, f"no {log_dir} (run manage.py restore_drill)"
+    logs = sorted(log_dir.glob("drill_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not logs:
+        return False, "no drill_*.json logs (run manage.py restore_drill)"
+    newest = logs[0]
+    age = datetime.now(timezone.utc) - datetime.fromtimestamp(
+        newest.stat().st_mtime, tz=timezone.utc
+    )
+    if age > timedelta(days=max_age_days):
+        return False, f"latest {newest.name} is {age.days} days old (re-run quarterly)"
+    return True, newest.name

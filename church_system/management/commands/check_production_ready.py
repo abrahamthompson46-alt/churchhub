@@ -85,19 +85,6 @@ class Command(BaseCommand):
             raise CommandError(f"{missing} production check(s) failed.")
 
     def _restore_drill_recent(self, max_age_days: int = 90) -> tuple[bool, str]:
-        log_dir: Path = resolve_backup_dir(None) / "restore_drills"
-        if not log_dir.is_dir():
-            return False, f"no {log_dir}"
-        logs = sorted(log_dir.glob("drill_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
-        if not logs:
-            return False, "no drill_*.json logs (run manage.py restore_drill)"
-        newest = logs[0]
-        age = datetime.now(timezone.utc) - datetime.fromtimestamp(
-            newest.stat().st_mtime, tz=timezone.utc
-        )
-        if age > timedelta(days=max_age_days):
-            return (
-                False,
-                f"latest {newest.name} is {age.days} days old (re-run quarterly)",
-            )
-        return True, newest.name
+        from church_system.backup_ops import restore_drill_status
+
+        return restore_drill_status(max_age_days=max_age_days)

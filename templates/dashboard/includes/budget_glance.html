@@ -9,6 +9,13 @@
         {% if budget_glance.needs_adoption %}
         <p class="text-muted mb-0">No adopted plan yet — submit and approve to control spend.</p>
         {% else %}
+        {% if budget_glance.pending_approval_count %}
+        <p class="mb-2">
+            <a href="{% url 'budgets:list' %}?year={{ budget_glance.year }}&level=CHURCH&view=working" class="alert-link">
+                {{ budget_glance.pending_approval_count }} budget plan{{ budget_glance.pending_approval_count|pluralize }} awaiting approval
+            </a>
+        </p>
+        {% endif %}
         <p class="mb-1">Expense YTD <strong class="text-currency">{% money budget_glance.expense_actual 0 %}</strong> / {% money budget_glance.expense_budgeted 0 %} budget</p>
         <p class="text-muted mb-0">
             {% if budget_glance.income_below_count %}{{ budget_glance.income_below_count }} income below target{% endif %}

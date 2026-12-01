@@ -220,6 +220,9 @@ class ServiceTests(DashboardTestMixin, TestCase):
         with patch("dashboard.services.get_active_church", return_value=self.church), patch(
             "dashboard.selectors.overdue_cutoff_for_church", return_value=overdue
         ), patch(
+            "remittance.services.outstanding_district_remittance_parts",
+            return_value={"total": Decimal("1")},
+        ), patch(
             "transactions.services.get_working_day_status",
             return_value={"is_open": True},
         ), patch(

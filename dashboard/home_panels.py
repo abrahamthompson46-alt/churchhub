@@ -202,6 +202,9 @@ def get_budget_glance(request):
         if r.get("tracks_actual")
         and r.get("projected_favorable") is False
     )
+    from budgets.selectors import submitted_plans_count_for_user
+
+    pending_approval = submitted_plans_count_for_user(user)
     return {
         "year": year,
         "expense_budgeted": kpis["expense_budgeted"],
@@ -210,6 +213,7 @@ def get_budget_glance(request):
         "income_below_count": kpis.get("income_below_count", 0),
         "expense_over_count": kpis.get("expense_over_count", 0),
         "at_risk_count": at_risk,
+        "pending_approval_count": pending_approval,
         "url_name": "budgets:list",
     }
 

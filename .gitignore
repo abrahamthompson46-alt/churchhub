@@ -54,5 +54,12 @@ var/
 celerybeat-schedule
 celerybeat-schedule.*
 
+# Local assessment / scratch (not product docs)
+/CHURCHHUB_ENTERPRISE_ASSESSMENT.md
+/CHURCHHUB_REMEDIATION_ROADMAP.md
+/CHURCHHUB_UI_UX_REVIEW.md
+/CHURCHHUB_WORKFLOW_MAP.md
+/test_full_log.txt
+
 # Cursor / local tooling
 .cursor/

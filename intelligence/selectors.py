@@ -25,3 +25,16 @@ def alert_for_user(user, pk, request=None):
 
 def policy_for_church(church):
     return RiskPolicy.objects.filter(church=church).first()
+
+
+def open_alerts_count(user, request=None):
+    return scoped_alerts_qs(user, request=request).filter(
+        status=RiskAlert.STATUS_OPEN
+    ).count()
+
+
+def open_high_alerts_count(user, request=None):
+    return scoped_alerts_qs(user, request=request).filter(
+        status=RiskAlert.STATUS_OPEN,
+        severity=RiskAlert.SEVERITY_HIGH,
+    ).count()

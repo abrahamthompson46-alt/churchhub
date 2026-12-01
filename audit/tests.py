@@ -151,10 +151,24 @@ class EnterpriseAuditFoundationTests(TestCase):
         home = client.get(reverse("audit:controls_home"))
         self.assertEqual(home.status_code, 200)
         self.assertTrue(home.context["can_detail"])
-        self.assertGreater(len(home.context["recent_events"]), 0)
+        self.assertGreater(len(home.context["recent_feed"]), 0)
         self.assertContains(home, "journal.approve")
         self.assertContains(home, self.treasury.username)
-        self.assertContains(home, reverse("audit:event_detail", args=[home.context["recent_events"][0].pk]))
+        event = home.context["recent_feed"][0]["event"]
+        self.assertContains(home, reverse("audit:event_detail", args=[event.pk]))
+
+    def test_district_admin_sees_privacy_feed_without_drilldown(self):
+        create_audit_log(church=self.church, action="CREATE", user=self.treasury)
+        client = self._login("aud_da")
+        home = client.get(reverse("audit:controls_home"))
+        self.assertEqual(home.status_code, 200)
+        self.assertFalse(home.context["can_detail"])
+        self.assertGreater(len(home.context["recent_feed"]), 0)
+        self.assertTrue(home.context["recent_feed"][0]["privacy"])
+        self.assertContains(home, "Recent activity")
+        self.assertContains(home, "journal.create")
+        self.assertNotContains(home, reverse("audit:event_list"))
+        self.assertNotContains(home, self.treasury.username)
 
     def test_district_treasurer_sees_detail_in_district_not_other(self):
         mine = create_audit_log(church=self.church, action="VOID", user=self.treasury)

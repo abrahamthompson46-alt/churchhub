@@ -27,14 +27,17 @@
         {% endif %}
     </p>
     {% else %}
-    <p class="text-muted">Your role can see these counts only. Detailed audit events and financial-risk drill-down are limited to District Treasurer and other deep-finance read roles.</p>
+    <p class="text-muted mb-3">
+        Summary view for your role. Actor names are abbreviated; open events and risk drill-down require District Treasurer or deep-finance read access.
+        {% if can_risk %}<a href="{% url 'intelligence:alert_list' %}" class="ms-1">Risk alerts</a>{% endif %}
+    </p>
     {% endif %}
 
-    {% if can_detail %}
+    {% if recent_feed %}
     <div class="data-card member-directory-card mb-3">
         <div class="data-card__header member-directory-card__header px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
             <span class="member-directory-card__title">Recent activity</span>
-            <span class="text-muted small">Last {{ recent_events|length }} event{{ recent_events|length|pluralize }} ({{ summary.days }} days)</span>
+            <span class="text-muted small">Last {{ recent_feed|length }} event{{ recent_feed|length|pluralize }} ({{ summary.days }} days)</span>
         </div>
         <div class="table-responsive">
             <table class="table table-hover table--member-directory mb-0">
@@ -44,21 +47,30 @@
                         <th scope="col">Action</th>
                         <th scope="col">Actor</th>
                         <th scope="col" class="d-none d-md-table-cell">Church</th>
+                        {% if can_detail %}
                         <th scope="col" class="d-none d-lg-table-cell">Object</th>
                         <th scope="col" class="text-end">Detail</th>
+                        {% endif %}
                     </tr>
                 </thead>
                 <tbody>
-                    {% for event in recent_events %}
+                    {% for row in recent_feed %}
+                    {% with event=row.event %}
                     <tr>
                         <td class="text-muted small text-nowrap">
                             <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"j M Y, H:i" }}</time>
                         </td>
-                        <td>
-                            <a href="{% url 'audit:event_detail' event.pk %}" class="table-link fw-semibold">{{ event.action }}</a>
+                        <td class="fw-semibold small">
+                            {% if can_detail %}
+                            <a href="{% url 'audit:event_detail' event.pk %}" class="table-link">{{ event.action }}</a>
+                            {% else %}
+                            {{ event.action }}
+                            {% endif %}
                         </td>
                         <td class="small">
-                            {% if event.actor %}
+                            {% if row.privacy %}
+                            <span title="Identity abbreviated for privacy">{{ row.actor_label }}</span>
+                            {% elif event.actor %}
                             {{ event.actor.get_full_name|default:event.actor.username }}
                             {% if event.actor_role %}<span class="text-muted">· {{ event.actor_role }}</span>{% endif %}
                             {% else %}
@@ -66,14 +78,17 @@
                             {% endif %}
                         </td>
                         <td class="d-none d-md-table-cell small text-muted">{{ event.church.name|default:"—" }}</td>
+                        {% if can_detail %}
                         <td class="d-none d-lg-table-cell small"><code class="text-muted">{{ event.object_label|default:event.object_id|default:"—"|truncatechars:40 }}</code></td>
                         <td class="text-end">
                             <a href="{% url 'audit:event_detail' event.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
                         </td>
+                        {% endif %}
                     </tr>
+                    {% endwith %}
                     {% empty %}
                     <tr>
-                        <td colspan="6">
+                        <td colspan="{% if can_detail %}6{% else %}4{% endif %}">
                             {% include "includes/empty_state.html" with icon="bi-shield" message="No enterprise audit events in this period." %}
                         </td>
                     </tr>
@@ -81,7 +96,7 @@
                 </tbody>
             </table>
         </div>
-        {% if summary.total > recent_events|length %}
+        {% if can_detail and summary.total > recent_feed|length %}
         <div class="px-3 py-2 border-top text-end">
             <a href="{% url 'audit:event_list' %}" class="small">View all {{ summary.total|intcomma }} events →</a>
         </div>

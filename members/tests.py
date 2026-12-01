@@ -34,6 +34,7 @@ from members.services import (
 )
 from organization.models import Church, Conference, District, Zone
 from sitecontrol.models import Denomination
+from permissions.org_scope import apply_org_scope
 from permissions.services import ensure_permission_matrix
 
 User = get_user_model()
@@ -64,17 +65,29 @@ class MembersTestMixin:
 class ServiceTests(MembersTestMixin, TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="sec",
+            username="pastor_dest",
             password="pass12345",
-            role=UserRole.SECRETARY,
+            role=UserRole.LOCAL_PASTOR,
             church=self.other_church,
         )
+        apply_org_scope(
+            self.user,
+            role=UserRole.LOCAL_PASTOR,
+            church=self.other_church,
+        )
+        self.user.save()
         self.source_user = User.objects.create_user(
             username="sec_src",
             password="pass12345",
             role=UserRole.SECRETARY,
             church=self.church,
         )
+        apply_org_scope(
+            self.source_user,
+            role=UserRole.SECRETARY,
+            church=self.church,
+        )
+        self.source_user.save()
 
     def test_request_and_complete_transfer(self):
         LeadershipRole.objects.create(
@@ -122,8 +135,9 @@ class ServiceTests(MembersTestMixin, TestCase):
             transfer_date=date.today(),
             requested_by=self.source_user,
         )
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as ctx:
             complete_transfer(transfer, self.user)
+        self.assertIn("phone", str(ctx.exception).lower())
 
     def test_requester_cannot_complete_own_transfer(self):
         transfer = request_transfer(
@@ -260,6 +274,21 @@ class ViewTests(MembersTestMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Occupation")
         self.assertContains(response, "Teacher")
+
+    def test_directory_occupation_missing_filter(self):
+        Member.objects.create(
+            church=self.church,
+            first_name="No",
+            last_name="Job",
+        )
+        occupation = Occupation.objects.create(church=self.church, name="Nurse")
+        self.member.occupation = occupation
+        self.member.save(update_fields=["occupation"])
+        self.client.login(username="secretary", password="pass12345")
+        response = self.client.get(reverse("members:list"), {"occupation": "missing"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No Job")
+        self.assertNotContains(response, ">Jane<")
 
     def test_directory_export_csv(self):
         self.client.login(username="secretary", password="pass12345")

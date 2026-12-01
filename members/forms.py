@@ -537,6 +537,14 @@ class MemberFilterForm(forms.Form):
         ],
         widget=forms.Select(attrs=_select()),
     )
+    occupation = forms.ChoiceField(
+        required=False,
+        choices=[
+            ("", "All occupations"),
+            ("missing", "Missing occupation"),
+        ],
+        widget=forms.Select(attrs=_select()),
+    )
 
     def __init__(self, *args, church=None, **kwargs):
         super().__init__(*args, **kwargs)

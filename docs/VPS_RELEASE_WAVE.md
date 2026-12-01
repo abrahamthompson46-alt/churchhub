@@ -17,6 +17,15 @@ sudo systemctl restart churchhub
 
 Hard-refresh browsers after UI releases (`style.css`, `platform.css`, `app.js` query strings change).
 
+**Data hygiene (optional, after member phone / occupation releases):**
+
+```bash
+python manage.py normalize_member_phones --dry-run
+python manage.py normalize_member_phones
+```
+
+**Quarterly ops:** `python manage.py restore_drill` and verify `manage.py check_production_ready` passes the restore-drill check.
+
 ## Automated smoke (optional)
 
 ```bash

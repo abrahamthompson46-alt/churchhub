@@ -43,9 +43,11 @@ from permissions.checks import (
     can_view_members,
     can_view_pending_approvals,
     can_view_remittance,
+    can_view_risk_alerts,
     can_view_transactions,
 )
 from permissions.scoping import get_manageable_churches
+from permissions.superadmin import is_superadmin
 
 REMIT_PAYABLE_TYPES = selectors.REMIT_PAYABLE_TYPES
 INCOME_REMIT_TYPES = selectors.INCOME_REMIT_TYPES
@@ -794,10 +796,38 @@ def get_alerts(request, user):
             alerts.append({
                 "level": "warning",
                 "text": (
-                    f"{pending_budgets} budget plan(s) awaiting approval "
-                    f"(open Budgets to review)."
+                    f"{pending_budgets} budget plan(s) awaiting approval — "
+                    f"adopt before they control spend."
                 ),
-                "url": reverse("budgets:list") + f"?year={year}&level=CHURCH",
+                "url": reverse("budgets:list") + f"?year={year}&level=CHURCH&view=working",
+            })
+
+    if can_view_risk_alerts(user):
+        from intelligence.selectors import open_alerts_count, open_high_alerts_count
+
+        open_risk = open_alerts_count(user, request)
+        if open_risk:
+            high = open_high_alerts_count(user, request)
+            level = "danger" if high else "warning"
+            alerts.append({
+                "level": level,
+                "text": (
+                    f"{open_risk} open financial risk alert(s)"
+                    + (f" ({high} high)." if high else ".")
+                    + " Review before approving journals."
+                ),
+                "url": reverse("intelligence:alert_list"),
+            })
+
+    if is_superadmin(user):
+        from church_system.backup_ops import restore_drill_status
+
+        drill_ok, drill_detail = restore_drill_status()
+        if not drill_ok:
+            alerts.append({
+                "level": "warning",
+                "text": f"Restore drill needed: {drill_detail}",
+                "url_name": "dashboard:home",
             })
 
     if not user.church and user.requires_church:
@@ -1008,15 +1038,16 @@ def get_action_queue(request, user):
 
     if church_ids:
         prior_month = (timezone.now().replace(day=1) - relativedelta(months=1)).date().replace(day=1)
-        overdue = selectors.overdue_cutoff_count(church_ids, prior_month)
-        if overdue:
+        pending_remit = selectors.pending_remittance_transfer_count(church_ids, prior_month)
+        if pending_remit:
             _add(
                 "critical",
-                "Overdue remittances",
-                f"{prior_month.strftime('%B %Y')} district remittance not transferred",
+                "Remittance due",
+                f"{prior_month.strftime('%B %Y')} — balance still on the books",
                 kind="overdue_remittances",
-                count=overdue,
+                count=pending_remit,
                 url_name="dashboard:cutoff",
+                url_suffix=f"?month={prior_month.isoformat()}",
                 icon="bi-exclamation-octagon",
             )
 
@@ -1063,8 +1094,45 @@ def get_action_queue(request, user):
                 kind="budget_approvals",
                 count=pending_budgets,
                 url_name="budgets:list",
-                url_suffix=f"?year={year}&level=CHURCH",
+                url_suffix=f"?year={year}&level=CHURCH&view=working",
                 icon="bi-pie-chart",
+            )
+
+    if can_view_risk_alerts(user):
+        from intelligence.selectors import open_alerts_count, open_high_alerts_count
+
+        open_risk = open_alerts_count(user, request)
+        if open_risk:
+            high = open_high_alerts_count(user, request)
+            priority = "critical" if high else "high"
+            subtitle = (
+                f"{high} high severity — review before approving journals"
+                if high
+                else "Open anomalies — detection only, does not approve"
+            )
+            _add(
+                priority,
+                "Financial risk alerts",
+                subtitle,
+                kind="risk_alerts",
+                count=open_risk,
+                url_name="intelligence:alert_list",
+                icon="bi-exclamation-triangle",
+            )
+
+    if can_view_risk_alerts(user) or (
+        can_view_dashboard_finance(user) or can_manage_finances(user)
+    ):
+        from permissions.checks import can_view_enterprise_controls
+
+        if can_view_enterprise_controls(user):
+            _add(
+                "low",
+                "Enterprise controls",
+                "Audit trail and settlement posture for your churches",
+                kind="enterprise_controls",
+                url_name="audit:controls_home",
+                icon="bi-shield-check",
             )
 
     if church_ids and user_has_asset_approval(user):

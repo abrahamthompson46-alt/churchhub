@@ -608,6 +608,7 @@ def export_directory_rows(queryset):
         "Status",
         "Active",
         "Department",
+        "Occupation",
         "Family",
         "Family Role",
         "Date Joined",
@@ -620,7 +621,7 @@ def export_directory_rows(queryset):
     ]
     capped, truncated, total = capped_queryset(queryset)
     rows = []
-    for m in capped.select_related("department", "family"):
+    for m in capped.select_related("department", "occupation", "family"):
         rows.append([
             m.membership_number,
             m.first_name,
@@ -636,6 +637,7 @@ def export_directory_rows(queryset):
             m.membership_status,
             "Yes" if m.is_active else "No",
             m.department.name if m.department_id else "",
+            m.occupation.name if m.occupation_id else "",
             m.family.name if m.family_id else "",
             getattr(m, "family_relationship", "") or "",
             m.date_joined.isoformat() if m.date_joined else "",

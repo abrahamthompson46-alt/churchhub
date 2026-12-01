@@ -26,11 +26,11 @@
     </div>
     {% endif %}
 
-    <div class="metrics-row">
-        <div class="metric-card"><span class="metric-label">Total</span><span class="metric-value">{{ stats.total }}</span></div>
-        <div class="metric-card metric-card--success"><span class="metric-label">Active</span><span class="metric-value">{{ stats.active }}</span></div>
-        <div class="metric-card"><span class="metric-label">Inactive</span><span class="metric-value">{{ stats.inactive }}</span></div>
-        <div class="metric-card metric-card--warning"><span class="metric-label">Transferred Out</span><span class="metric-value">{{ stats.transferred }}</span></div>
+    <div class="metrics-row metrics-row--compact mb-3">
+        {% include "includes/stat_card.html" with label="Total" value=stats.total %}
+        {% include "includes/stat_card.html" with label="Active" value=stats.active variant="success" %}
+        {% include "includes/stat_card.html" with label="Inactive" value=stats.inactive variant="muted" %}
+        {% include "includes/stat_card.html" with label="Transferred" value=stats.transferred variant="warning" %}
     </div>
 
     {% include "includes/filter_disclosure_start.html" with filter_open=members %}
@@ -62,6 +62,9 @@
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+                {% if filter_qs %}
+                <a href="{% url 'members:list' %}" class="btn btn-link btn-sm">Clear</a>
+                {% endif %}
             </div>
         </form>
         {% if can_export_members %}
@@ -74,51 +77,97 @@
     </div>
     {% include "includes/filter_disclosure_end.html" %}
 
-    <div class="data-card">
+    <div class="data-card member-directory-card">
+        <div class="data-card__header member-directory-card__header px-3 py-2 border-bottom">
+            <div>
+                <span class="member-directory-card__title">Roster</span>
+                {% if is_paginated %}
+                <span class="text-muted small ms-2">{{ page_obj.paginator.count|intcomma }} member{{ page_obj.paginator.count|pluralize }}</span>
+                {% else %}
+                <span class="text-muted small ms-2">{{ members|length|intcomma }} shown</span>
+                {% endif %}
+            </div>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover table--member-directory mb-0">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Department</th>
-                        <th>Gender</th>
-                        <th>Status</th>
-                        <th>Phone</th>
-                        <th class="text-end">Actions</th>
+                        <th scope="col">Member</th>
+                        {% if show_multi_church_banner %}
+                        <th scope="col">Church</th>
+                        {% endif %}
+                        <th scope="col">Occupation</th>
+                        <th scope="col">Department</th>
+                        <th scope="col" class="d-none d-md-table-cell">Gender</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="d-none d-lg-table-cell">Phone</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for member in members %}
-                    <tr>
+                    <tr class="member-directory-row{% if not member.is_active %} member-directory-row--muted{% endif %}">
                         <td>
-                            <a href="{% url 'members:detail' member.id %}" class="table-link d-inline-flex align-items-center gap-2">
-                                {% if member.profile_picture %}
-                                <img src="{{ member.profile_picture.url }}" alt="" class="member-list-thumb">
-                                {% else %}
-                                <span class="member-list-thumb member-list-thumb--initials">{{ member.first_name|first|upper }}{{ member.last_name|first|upper }}</span>
-                                {% endif %}
-                                <span>{{ member.first_name }} {{ member.last_name }}</span>
+                            <a href="{% url 'members:detail' member.id %}" class="member-directory-name table-link">
+                                <span class="member-directory-name__avatar">
+                                    {% if member.profile_picture %}
+                                    <img src="{{ member.profile_picture.url }}" alt="" class="member-list-thumb">
+                                    {% else %}
+                                    <span class="member-list-thumb member-list-thumb--initials">{{ member.first_name|first|upper }}{{ member.last_name|first|upper }}</span>
+                                    {% endif %}
+                                </span>
+                                <span class="member-directory-name__text">
+                                    <span class="member-directory-name__primary">{{ member.first_name }} {{ member.last_name }}</span>
+                                    {% if member.membership_number %}
+                                    <span class="member-directory-name__meta">#{{ member.membership_number }}</span>
+                                    {% endif %}
+                                </span>
                             </a>
-                            {% if not member.is_active %}<span class="text-muted small ms-1">Inactive</span>{% endif %}
                         </td>
-                        <td class="text-muted">{{ member.department|default:"—" }}</td>
-                        <td>{{ member.gender }}</td>
-                        <td>{{ member.membership_status }}</td>
-                        <td class="text-muted">
+                        {% if show_multi_church_banner %}
+                        <td class="text-muted small">{{ member.church.name }}</td>
+                        {% endif %}
+                        <td class="member-directory-occupation">
+                            {% if member.occupation_id %}
+                            <span class="chip chip--muted chip--sm">{{ member.occupation.name }}</span>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{% if member.department_id %}{{ member.department.name }}{% else %}—{% endif %}</td>
+                        <td class="d-none d-md-table-cell text-muted small">{{ member.gender|default:"—" }}</td>
+                        <td>
+                            {% if member.membership_status == "Active" %}
+                            <span class="chip chip--success chip--sm">{{ member.membership_status }}</span>
+                            {% elif member.membership_status == "Transferred" or member.membership_status == "Deceased" %}
+                            <span class="chip chip--muted chip--sm">{{ member.membership_status }}</span>
+                            {% elif member.membership_status == "Inactive" or member.membership_status == "Missing" or member.membership_status == "Suspended" %}
+                            <span class="chip chip--warning chip--sm">{{ member.membership_status }}</span>
+                            {% else %}
+                            <span class="chip chip--secondary chip--sm">{{ member.membership_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="d-none d-lg-table-cell text-muted small">
                             {% if member.phone %}
                             <a href="{{ member.phone|as_tel }}" class="table-link">{{ member.phone }}</a>
                             {% else %}—{% endif %}
                         </td>
                         <td class="text-end text-nowrap">
-                            <a href="{% url 'members:timeline' member.id %}" class="btn btn-sm btn-outline-secondary">Timeline</a>
-                            {% if can_edit_members %}
-                            <a href="{% url 'members:edit' member.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
-                            {% endif %}
+                            <div class="member-directory-actions btn-group btn-group-sm" role="group" aria-label="Member actions">
+                                <a href="{% url 'members:timeline' member.id %}" class="btn btn-outline-secondary" title="Timeline" aria-label="Timeline">
+                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                </a>
+                                {% if can_edit_members %}
+                                <a href="{% url 'members:edit' member.id %}" class="btn btn-outline-primary" title="Edit" aria-label="Edit">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="6">
+                        <td colspan="{% if show_multi_church_banner %}8{% else %}7{% endif %}">
                             {% include "includes/empty_state.html" with icon="bi-people" message="No members found." %}
                         </td>
                     </tr>
@@ -126,20 +175,19 @@
                 </tbody>
             </table>
         </div>
+        {% if is_paginated %}
+        <nav class="member-directory-pagination d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-top" aria-label="Pagination">
+            <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">Previous</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">Next</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
     </div>
-
-    {% if is_paginated %}
-    <nav class="mt-3 d-flex justify-content-center" aria-label="Pagination">
-        <ul class="pagination pagination-sm mb-0">
-            {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">Previous</a></li>
-            {% endif %}
-            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-            {% if page_obj.has_next %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">Next</a></li>
-            {% endif %}
-        </ul>
-    </nav>
-    {% endif %}
 </div>
 {% endblock %}

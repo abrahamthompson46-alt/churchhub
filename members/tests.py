@@ -18,6 +18,7 @@ from members.models import (
     MemberAuditLog,
     MembershipStatus,
     MemberTransfer,
+    Occupation,
     Record,
     RecordType,
     TransferStatus,
@@ -249,6 +250,16 @@ class ViewTests(MembersTestMixin, TestCase):
         response = self.client.get(reverse("members:list"), {"q": "Jane"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Jane")
+
+    def test_directory_shows_occupation_column(self):
+        occupation = Occupation.objects.create(church=self.church, name="Teacher")
+        self.member.occupation = occupation
+        self.member.save(update_fields=["occupation"])
+        self.client.login(username="secretary", password="pass12345")
+        response = self.client.get(reverse("members:list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Occupation")
+        self.assertContains(response, "Teacher")
 
     def test_directory_export_csv(self):
         self.client.login(username="secretary", password="pass12345")

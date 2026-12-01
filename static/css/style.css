@@ -1104,6 +1104,16 @@ body.app-body.auth-page {
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
+.metrics-row--compact {
+    gap: 0.65rem;
+    margin-bottom: 0;
+}
+.metrics-row--compact .metric-card {
+    padding: 0.65rem 0.9rem;
+}
+.metrics-row--compact .metric-value {
+    font-size: 1.25rem;
+}
 
 .metric-card {
     background: var(--ch-card);
@@ -1136,6 +1146,7 @@ body.app-body.auth-page {
 .metric-card--primary .metric-value { color: var(--ch-primary); }
 .metric-card--warning .metric-value { color: var(--ch-warning); }
 .metric-card--danger .metric-value { color: var(--ch-danger); }
+.metric-card--muted .metric-value { color: var(--ch-muted); }
 
 .stat-card {
     padding: 1.25rem 1.35rem;
@@ -2552,6 +2563,80 @@ body.app-body.auth-page {
     color: var(--ch-primary);
     font-size: 0.65rem;
     font-weight: 700;
+}
+
+/* ── Member directory ── */
+.member-directory-card {
+    overflow: hidden;
+}
+.member-directory-card__header {
+    background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+}
+.member-directory-card__title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ch-muted);
+}
+.table--member-directory thead th {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ch-muted);
+    border-bottom-width: 1px;
+    white-space: nowrap;
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+.table--member-directory tbody td {
+    vertical-align: middle;
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+.member-directory-name {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    color: inherit;
+    max-width: 18rem;
+}
+.member-directory-name:hover .member-directory-name__primary,
+.member-directory-name:focus-visible .member-directory-name__primary {
+    color: var(--ch-primary);
+    text-decoration: underline;
+}
+.member-directory-name__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+.member-directory-name__primary {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+}
+.member-directory-name__meta {
+    font-size: 0.75rem;
+    color: var(--ch-muted);
+    font-variant-numeric: tabular-nums;
+}
+.member-directory-row--muted {
+    opacity: 0.88;
+}
+.member-directory-actions .btn {
+    padding: 0.2rem 0.45rem;
+}
+.member-directory-pagination {
+    background: #f8fafc;
+}
+.chip--sm {
+    font-size: 0.6875rem;
+    padding: 0.15rem 0.45rem;
+    line-height: 1.35;
 }
 .detail-dl dt {
     font-size: 0.75rem;

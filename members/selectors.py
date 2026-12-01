@@ -131,6 +131,7 @@ def member_directory_qs(
             | Q(last_name__icontains=q)
             | Q(phone__icontains=q)
             | Q(membership_number__icontains=q)
+            | Q(occupation__name__icontains=q)
         )
     if status:
         qs = qs.filter(membership_status=status)

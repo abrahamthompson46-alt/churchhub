@@ -255,10 +255,15 @@ class BudgetServiceTests(BudgetsTestMixin, TestCase):
                 "favorable": False,
             }
         ]
-        with patch("django.utils.timezone.localdate", return_value=date(2026, 3, 15)):
+        from budgets.services import _year_progress_factor
+        from church_system.money import quantize_money
+
+        as_of = date(2026, 3, 15)
+        with patch("django.utils.timezone.localdate", return_value=as_of):
             enriched = attach_forecast(rows, 2026)
-        # March → 3/12 progress; 300 / 0.25 = 1200
-        self.assertEqual(enriched[0]["forecast"], Decimal("1200.00"))
+            progress = _year_progress_factor(2026)
+        expected = quantize_money(Decimal("300.00") / progress)
+        self.assertEqual(enriched[0]["forecast"], expected)
         self.assertTrue(enriched[0]["projected_favorable"])
 
     def test_clone_budgets_copies_lines(self):

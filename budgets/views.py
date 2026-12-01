@@ -18,6 +18,7 @@ from .services import (
     BudgetServiceError,
     apply_budget_scope,
     attach_forecast,
+    year_progress_percent,
     available_budget_levels,
     budget_kpis,
     budget_summary,
@@ -182,6 +183,7 @@ def budget_list(request):
         "control_plan": control_plan,
         "plan_controls_adopted": bool(control_plan),
         "view_mode": view_mode,
+        "forecast_progress_pct": year_progress_percent(year),
     })
 
 
@@ -235,11 +237,13 @@ def budget_create(request):
             user=request.user,
             initial={"year": timezone.now().year, "level": level},
         )
+    year = int(request.GET.get("year") or timezone.now().year)
     return render(request, "budgets/form.html", {
         "form": form,
-        "title": "Add Budget Line",
+        "title": "Add budget line",
         "scope_label": scope["scope_label"],
         "level": level,
+        "cancel_url": _list_redirect(year, level),
     })
 
 
@@ -284,9 +288,10 @@ def budget_edit(request, pk):
         )
     return render(request, "budgets/form.html", {
         "form": form,
-        "title": "Edit Budget",
+        "title": "Edit budget line",
         "budget": budget,
         "scope_label": scope["scope_label"],
+        "cancel_url": _list_redirect(budget.year, budget.level),
     })
 
 

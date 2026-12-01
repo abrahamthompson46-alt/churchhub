@@ -4,8 +4,8 @@
 
 {% block content %}
 {% include "includes/form_open.html" with form_subtitle="Finance" form_title=title wide=True %}
-{% if scope_label %}<p class="text-muted small mb-3">{{ scope_label }}</p>{% endif %}
-<form method="post" novalidate>
+{% if scope_label %}<p class="text-muted small mb-2">{{ scope_label }}</p>{% endif %}
+<form method="post" novalidate class="compact-form">
     {% csrf_token %}
     <div class="row g-3">
         {% for field in form %}
@@ -14,8 +14,7 @@
         </div>
         {% endfor %}
     </div>
-    {% url 'budgets:list' as cancel_url %}
-    {% include "includes/form_actions.html" with cancel_url=cancel_url %}
+    {% include "includes/form_actions.html" with cancel_url=cancel_url submit_label="Save line" %}
 </form>
 {% include "includes/form_close.html" %}
 {% endblock %}

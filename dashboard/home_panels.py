@@ -164,7 +164,8 @@ def get_ministry_fund_panel(request):
 
 
 def get_budget_glance(request):
-    from budgets.services import budget_kpis, budget_summary
+    from budgets.services import attach_forecast, budget_kpis, budget_summary
+    from budgets.workflow import control_plan_for_scope
 
     user = request.user
     church = get_active_church(request)
@@ -173,18 +174,33 @@ def get_budget_glance(request):
     if not church_has_feature(church, "budgets"):
         return None
     year = timezone.localdate().year
+    control = control_plan_for_scope(level="CHURCH", year=year, church=church)
+    if not control:
+        return {
+            "year": year,
+            "needs_adoption": True,
+            "url_name": "budgets:list",
+        }
     try:
-        rows = budget_summary(church, year, level="CHURCH")
+        rows = budget_summary(church, year, level="CHURCH", plan=control)
     except Exception:
         return None
     if not rows:
         return None
+    rows = attach_forecast(rows, year)
     kpis = budget_kpis(rows)
+    at_risk = sum(
+        1
+        for r in rows
+        if r.get("tracks_actual")
+        and r.get("projected_favorable") is False
+    )
     return {
         "year": year,
         "expense_budgeted": kpis["expense_budgeted"],
         "expense_actual": kpis["expense_actual"],
         "over_budget_count": kpis["over_budget_count"],
+        "at_risk_count": at_risk,
         "url_name": "budgets:list",
     }
 

@@ -74,7 +74,7 @@ SoR: `transactions.models.Budget` (levels CHURCH / DEPARTMENT / DISTRICT / CONFE
 `app_name=budgets` under `/budgets/`: list, create, clone, edit, delete.  
 Gates: feature `budgets` + `view_budgets` / `manage_budgets` / `manage_finances`.
 
-List UI uses plain numeric amounts (no currency symbols/badges), Budget vs Actual with **Forecast** (linear YTD extrapolation), and **Clone budget year** for managers.
+List UI uses plain numeric amounts (no currency symbols/badges), Budget vs Actual with **Forecast** (linear YTD extrapolation by **day-of-year**), year-end status labels, and **Clone budget year** (collapsed) for managers.
 
 Legacy `transactions:budget_report` redirects here.
 

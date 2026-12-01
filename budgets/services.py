@@ -199,17 +199,31 @@ def budget_kpis(rows):
     }
 
 
-def _year_progress_factor(year):
-    """Fraction of the calendar year elapsed (1/12 .. 1.0)."""
+def _year_progress_factor(year, *, as_of=None):
+    """Fraction of the calendar year elapsed (day-of-year / days-in-year)."""
+    import calendar
+
     from django.utils import timezone
 
-    today = timezone.localdate()
+    today = as_of or timezone.localdate()
     if today.year < year:
         return Decimal("0")
     if today.year > year:
         return Decimal("1")
-    month = max(today.month, 1)
-    return _quantize(Decimal(month) / Decimal("12"))
+    days_in_year = Decimal(calendar.isleap(year) and 366 or 365)
+    day = Decimal(max(today.timetuple().tm_yday, 1))
+    if days_in_year <= 0:
+        return Decimal("1")
+    # Keep extra precision — quantizing to money would distort extrapolation (e.g. 74/365 → 0.20).
+    return (day / days_in_year).quantize(Decimal("0.0001"))
+
+
+def year_progress_percent(year, *, as_of=None):
+    """Human-readable progress percent for forecast footnotes (0–100)."""
+    frac = _year_progress_factor(year, as_of=as_of)
+    if frac <= 0:
+        return 0
+    return int((frac * Decimal("100")).quantize(Decimal("1")))
 
 
 def attach_forecast(rows, year):

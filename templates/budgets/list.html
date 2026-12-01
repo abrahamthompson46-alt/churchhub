@@ -140,7 +140,7 @@
     {% endif %}
 
     {% include "includes/table_open.html" with table_title="Budget vs actual" table_icon="bi-pie-chart" %}
-            <p class="small text-muted px-3 mb-0 pt-2">Forecast = year-end at current pace. Status uses YTD and projected year-end.</p>
+            <p class="small text-muted px-3 mb-0 pt-2">{{ forecast_progress_pct }}% of {{ year }} elapsed · forecast is year-end at current pace</p>
             <table class="table table-sm table-bordered mb-0">
                 <thead>
                     <tr>

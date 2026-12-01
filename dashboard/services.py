@@ -16,6 +16,7 @@ from dashboard import selectors
 from transactions.finance_display import period_activity_display
 from permissions.checks import (
     can_approve_announcements,
+    can_approve_budgets,
     can_approve_minutes,
     can_approve_transactions,
     can_approve_welfare,
@@ -757,6 +758,21 @@ def get_alerts(request, user):
                 "url_name": "meetings:pending_minutes",
             })
 
+    if can_approve_budgets(user):
+        from budgets.selectors import submitted_plans_count_for_user
+
+        pending_budgets = submitted_plans_count_for_user(user)
+        if pending_budgets:
+            year = timezone.localdate().year
+            alerts.append({
+                "level": "warning",
+                "text": (
+                    f"{pending_budgets} budget plan(s) awaiting approval "
+                    f"(open Budgets to review)."
+                ),
+                "url": reverse("budgets:list") + f"?year={year}&level=CHURCH",
+            })
+
     if not user.church and user.requires_church:
         alerts.append({
             "level": "danger",
@@ -1005,6 +1021,23 @@ def get_action_queue(request, user):
                 count=pending_mins,
                 url_name="meetings:pending_minutes",
                 icon="bi-journal-text",
+            )
+
+    if can_approve_budgets(user):
+        from budgets.selectors import submitted_plans_count_for_user
+
+        pending_budgets = submitted_plans_count_for_user(user)
+        if pending_budgets:
+            year = timezone.localdate().year
+            _add(
+                "high",
+                "Budget approvals",
+                "Annual plans submitted — adopt before they control spend",
+                kind="budget_approvals",
+                count=pending_budgets,
+                url_name="budgets:list",
+                url_suffix=f"?year={year}&level=CHURCH",
+                icon="bi-pie-chart",
             )
 
     if church_ids and user_has_asset_approval(user):

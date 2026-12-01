@@ -87,6 +87,7 @@ Legacy `transactions:budget_report` redirects here.
 | Approval | **`transactions.BudgetPlan`** per scope/year/revision: DRAFT → SUBMITTED → APPROVED; submit/approve/reject via `/budgets/` UI; maker–checker (approver ≠ submitter); audit `BUDGET_SUBMIT` / `APPROVE` / `REJECT` | Amendment revisions, work-inbox item |
 | Lock | APPROVED → LOCKED via `lock_budgets`; unlock audited | — |
 | Controls | Only **APPROVED** or **LOCKED** plans drive variance, forecast KPIs, ledger/payroll budget warnings (`church_budget_line_for_account_year`) | — |
+| Notifications | On **submit**, in-app `FINANCE` notices to scoped `approve_budgets` users (maker–checker); dashboard alerts + work inbox count; outcome notice to submitter on approve/reject (`budgets/notifications.py`) | — |
 
 Line edits allowed only on **DRAFT** plans. Existing lines migrated to status **APPROVED** (migration `0026_budget_plan_workflow`).
 

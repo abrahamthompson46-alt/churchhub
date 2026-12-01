@@ -12,8 +12,12 @@ from decimal import Decimal
 
 from django.db.models import Sum
 
+from django.db.models import Q
+
 from members.models import Department
 from organization.models import Church
+from permissions.checks import can_approve_budgets
+from permissions.scoping import get_manageable_churches
 from transactions.models import Account, Budget, BudgetPlan, TransactionLine
 
 
@@ -213,3 +217,30 @@ def departments_for_church_qs(church):
     if not church:
         return Department.objects.none()
     return Department.objects.filter(church=church).order_by("name")
+
+
+def submitted_plans_for_user_qs(user):
+    """Submitted budget plans this user may approve (scoped to manageable churches)."""
+    if not user or not user.is_active or not can_approve_budgets(user):
+        return BudgetPlan.objects.none()
+    manageable = get_manageable_churches(user)
+    if not manageable.exists():
+        return BudgetPlan.objects.none()
+    church_ids = list(manageable.values_list("pk", flat=True))
+    district_ids = list(manageable.values_list("district_id", flat=True).distinct())
+    conference_ids = list(
+        manageable.values_list("district__zone__conference_id", flat=True).distinct()
+    )
+    scope_q = Q(level__in=("CHURCH", "DEPARTMENT"), church_id__in=church_ids)
+    scope_q |= Q(level="DISTRICT", district_id__in=district_ids)
+    scope_q |= Q(level="CONFERENCE", conference_id__in=conference_ids)
+    return (
+        BudgetPlan.objects.filter(status=BudgetPlan.STATUS_SUBMITTED)
+        .filter(scope_q)
+        .select_related("church", "district", "conference", "submitted_by")
+        .order_by("-submitted_at", "-year")
+    )
+
+
+def submitted_plans_count_for_user(user) -> int:
+    return submitted_plans_for_user_qs(user).count()

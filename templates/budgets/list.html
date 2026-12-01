@@ -6,234 +6,225 @@
 {% block content %}
 <div class="page-container page-shell">
     {% if can_manage_budgets %}
-    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Annual Budget" page_description=scope_label action_url=create_url action_label="Add Line" action_icon="bi-plus-lg" %}
+    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Annual Budget" page_description=scope_label action_url=create_url action_label="Add line" action_icon="bi-plus-lg" %}
     {% else %}
     {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Annual Budget" page_description=scope_label %}
     {% endif %}
 
     {% if budget_plan %}
-    <div class="alert {% if budget_plan.status == 'APPROVED' %}alert-success{% elif budget_plan.status == 'LOCKED' %}alert-secondary{% elif budget_plan.status == 'SUBMITTED' %}alert-warning{% else %}alert-info{% endif %} d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
-        <div class="flex-grow-1">
-            <strong>Plan status:</strong> {{ budget_plan.get_status_display }} · Revision {{ budget_plan.revision }}
-            {% if plan_controls_adopted and budget_plan.status == 'DRAFT' or plan_controls_adopted and budget_plan.status == 'SUBMITTED' %}<span class="text-muted">(not yet controlling spend)</span>{% endif %}
-            {% if budget_plan.status == 'SUBMITTED' and budget_plan.submitted_by %}
-            <span class="text-muted small d-block">Submitted by {{ budget_plan.submitted_by.get_full_name|default:budget_plan.submitted_by.username }}</span>
+    <section class="budget-plan-bar border rounded px-3 py-2 mb-3 d-flex flex-wrap align-items-center gap-2 small bg-body-tertiary" aria-label="Budget plan">
+        <span class="badge rounded-pill text-bg-secondary">{{ budget_plan.get_status_display }}</span>
+        <span class="text-muted">Rev {{ budget_plan.revision }}</span>
+        {% if plan_controls_adopted and budget_plan.status == 'DRAFT' or plan_controls_adopted and budget_plan.status == 'SUBMITTED' %}
+        <span class="text-muted">· Not controlling spend until approved</span>
+        {% endif %}
+        {% if budget_plan.status == 'SUBMITTED' and budget_plan.submitted_by %}
+        <span class="text-muted">· Submitted by {{ budget_plan.submitted_by.get_full_name|default:budget_plan.submitted_by.username }}</span>
+        {% endif %}
+        {% if budget_plan.rejection_reason and budget_plan.status == 'DRAFT' %}
+        <span class="text-danger">· {{ budget_plan.rejection_reason }}</span>
+        {% endif %}
+        <span class="flex-grow-1"></span>
+        <div class="d-flex flex-wrap align-items-center gap-1">
+            {% if control_plan and can_manage_budgets %}
+            <a class="btn btn-outline-secondary btn-sm py-0 px-2" href="?year={{ year }}&level={{ level }}&view=adopted">Adopted view</a>
             {% endif %}
-            {% if budget_plan.rejection_reason and budget_plan.status == 'DRAFT' %}
-            <span class="text-danger small d-block">Last rejection: {{ budget_plan.rejection_reason }}</span>
+            {% if can_manage_budgets and budget_plan.status == 'DRAFT' %}
+            <form method="post" action="{% url 'budgets:plan_submit' budget_plan.pk %}" class="d-inline">{% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm py-0 px-2">Submit</button>
+            </form>
+            {% endif %}
+            {% if can_approve_budgets and budget_plan.status == 'SUBMITTED' %}
+            <form method="post" action="{% url 'budgets:plan_approve' budget_plan.pk %}" class="d-inline">{% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-sm py-0 px-2">Approve</button>
+            </form>
+            <form method="post" action="{% url 'budgets:plan_reject' budget_plan.pk %}" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
+                <input type="text" name="reason" class="form-control form-control-sm py-0" placeholder="Reject reason" required maxlength="500" style="max-width:10rem;font-size:.8rem">
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Reject</button>
+            </form>
+            {% endif %}
+            {% if can_lock_budgets and budget_plan.status == 'APPROVED' %}
+            <form method="post" action="{% url 'budgets:plan_lock' budget_plan.pk %}" class="d-inline">{% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Lock</button>
+            </form>
+            {% endif %}
+            {% if can_lock_budgets and budget_plan.status == 'LOCKED' %}
+            <form method="post" action="{% url 'budgets:plan_unlock' budget_plan.pk %}" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
+                <input type="text" name="reason" class="form-control form-control-sm py-0" placeholder="Note" maxlength="500" style="max-width:8rem;font-size:.8rem">
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Unlock</button>
+            </form>
+            {% endif %}
+            {% if can_manage_budgets and control_plan and control_plan.status == 'APPROVED' %}
+            <form method="post" action="{% url 'budgets:plan_amend' %}" class="d-inline">{% csrf_token %}
+                <input type="hidden" name="level" value="{{ level }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Amend</button>
+            </form>
             {% endif %}
         </div>
-        {% if control_plan and can_manage_budgets %}
-        <a class="btn btn-sm btn-outline-secondary" href="?year={{ year }}&level={{ level }}&view=adopted">View adopted</a>
-        {% endif %}
-        {% if can_manage_budgets and budget_plan.status == 'DRAFT' %}
-        <form method="post" action="{% url 'budgets:plan_submit' budget_plan.pk %}" class="d-inline">{% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-primary">Submit for approval</button>
-        </form>
-        {% endif %}
-        {% if can_approve_budgets and budget_plan.status == 'SUBMITTED' %}
-        <form method="post" action="{% url 'budgets:plan_approve' budget_plan.pk %}" class="d-inline">{% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-success">Approve</button>
-        </form>
-        <form method="post" action="{% url 'budgets:plan_reject' budget_plan.pk %}" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
-            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" required maxlength="500" style="min-width:12rem">
-            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
-        </form>
-        {% endif %}
-        {% if can_lock_budgets and budget_plan.status == 'APPROVED' %}
-        <form method="post" action="{% url 'budgets:plan_lock' budget_plan.pk %}" class="d-inline">{% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-secondary">Lock year</button>
-        </form>
-        {% endif %}
-        {% if can_lock_budgets and budget_plan.status == 'LOCKED' %}
-        <form method="post" action="{% url 'budgets:plan_unlock' budget_plan.pk %}" class="d-inline-flex gap-1 align-items-center">{% csrf_token %}
-            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Unlock note (optional)" maxlength="500" style="min-width:12rem">
-            <button type="submit" class="btn btn-sm btn-outline-warning">Unlock</button>
-        </form>
-        {% endif %}
-        {% if can_manage_budgets and control_plan and control_plan.status == 'APPROVED' %}
-        <form method="post" action="{% url 'budgets:plan_amend' %}" class="d-inline">{% csrf_token %}
-            <input type="hidden" name="level" value="{{ level }}">
-            <input type="hidden" name="year" value="{{ year }}">
-            <button type="submit" class="btn btn-sm btn-outline-primary">Open amendment</button>
-        </form>
-        {% endif %}
-    </div>
+    </section>
     {% endif %}
 
-    <ul class="nav nav-pills nav-fill gap-2 mb-3 flex-wrap">
-        {% for tab_level, tab_label in level_tabs %}
-        <li class="nav-item">
-            <a class="nav-link {% if level == tab_level %}active{% endif %}"
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Budget level">
+            {% for tab_level, tab_label in level_tabs %}
+            <a class="btn btn-outline-secondary btn-sm {% if level == tab_level %}active{% endif %}"
                href="{% url 'budgets:list' %}?year={{ year }}&level={{ tab_level }}">{{ tab_label }}</a>
-        </li>
-        {% endfor %}
-    </ul>
+            {% endfor %}
+        </div>
+        {% if kpis.over_budget_count %}
+        <span class="small text-muted">{{ kpis.over_budget_count }} line(s) over budget (YTD)</span>
+        {% endif %}
+    </div>
 
-    <div class="metrics-row">
-        <div class="metric-card metric-card--success">
-            <span class="metric-label">Income budgeted</span>
-            <span class="metric-value">{{ kpis.income_budgeted|floatformat:2|intcomma }}</span>
+    <div class="metrics-row metrics-row--compact mb-3">
+        <div class="metric-card">
+            <span class="metric-label">Income · budget / YTD</span>
+            <span class="metric-value small">{{ kpis.income_budgeted|floatformat:0|intcomma }} <span class="text-muted">/</span> {{ kpis.income_actual|floatformat:0|intcomma }}</span>
         </div>
         <div class="metric-card">
-            <span class="metric-label">Income actual (YTD)</span>
-            <span class="metric-value">{{ kpis.income_actual|floatformat:2|intcomma }}</span>
-        </div>
-        <div class="metric-card metric-card--warning">
-            <span class="metric-label">Expense budgeted</span>
-            <span class="metric-value">{{ kpis.expense_budgeted|floatformat:2|intcomma }}</span>
+            <span class="metric-label">Expense · budget / YTD</span>
+            <span class="metric-value small">{{ kpis.expense_budgeted|floatformat:0|intcomma }} <span class="text-muted">/</span> {{ kpis.expense_actual|floatformat:0|intcomma }}</span>
         </div>
         <div class="metric-card">
-            <span class="metric-label">Expense actual (YTD)</span>
-            <span class="metric-value">{{ kpis.expense_actual|floatformat:2|intcomma }}</span>
-        </div>
-        <div class="metric-card {% if kpis.total_variance < 0 %}metric-card--danger{% else %}metric-card--success{% endif %}">
-            <span class="metric-label">Net variance</span>
-            <span class="metric-value">{{ kpis.total_variance|floatformat:2|intcomma }}</span>
+            <span class="metric-label">Lines</span>
+            <span class="metric-value small">{{ kpis.line_count }}</span>
         </div>
         <div class="metric-card">
-            <span class="metric-label">Budget lines</span>
-            <span class="metric-value">{{ kpis.line_count }}</span>
-        </div>
-        <div class="metric-card {% if kpis.over_budget_count %}metric-card--danger{% endif %}">
-            <span class="metric-label">Over budget</span>
-            <span class="metric-value">{{ kpis.over_budget_count }}</span>
+            <span class="metric-label">Net variance (YTD)</span>
+            <span class="metric-value small {% if kpis.total_variance < 0 %}text-danger{% endif %}">{{ kpis.total_variance|floatformat:0|intcomma }}</span>
         </div>
     </div>
 
-    <div class="filter-bar">
+    <div class="filter-bar mb-3">
         <form method="get" class="filter-form">
             <input type="hidden" name="level" value="{{ level }}">
             <div class="filter-field">
-                <label class="form-label">Year</label>
+                <label class="form-label small mb-0">Year</label>
                 {{ form.year }}
             </div>
             <div class="filter-actions">
-                <button type="submit" class="btn btn-outline-secondary btn-sm">Apply</button>
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Apply</button>
             </div>
         </form>
         <span class="toolbar-spacer"></span>
         {% if can_export_budgets %}
-        <div class="btn-group btn-group-sm">
-            <a href="?year={{ year }}&level={{ level }}&export=csv" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
-            <a href="?year={{ year }}&level={{ level }}&export=excel" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-            <a href="?year={{ year }}&level={{ level }}&export=pdf" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
-        </div>
+        <span class="small text-muted">
+            Export:
+            <a href="?year={{ year }}&level={{ level }}&export=csv" class="link-secondary">CSV</a> ·
+            <a href="?year={{ year }}&level={{ level }}&export=excel" class="link-secondary">Excel</a> ·
+            <a href="?year={{ year }}&level={{ level }}&export=pdf" class="link-secondary">PDF</a>
+        </span>
         {% endif %}
-        {% if church %}<span class="ms-2 small">{{ church.name }}</span>{% endif %}
     </div>
 
     {% if can_manage_budgets %}
-    <div class="panel mb-4">
-        <div class="panel-header">Clone budget year</div>
-        <div class="panel-body">
-            <form method="post" action="{% url 'budgets:clone' %}" class="row g-3 align-items-end">
-                {% csrf_token %}
-                <input type="hidden" name="level" value="{{ level }}">
-                <div class="col-auto">
-                    <label class="form-label" for="id_source_year">From year</label>
-                    {{ clone_form.source_year }}
-                </div>
-                <div class="col-auto">
-                    <label class="form-label" for="id_target_year">To year</label>
-                    {{ clone_form.target_year }}
-                </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-primary btn-sm">Clone lines</button>
-                </div>
-                <div class="col-12">
-                    <p class="small mb-0">Copies all lines for this scope into the target year. Existing matching lines are skipped.</p>
-                </div>
-            </form>
-        </div>
-    </div>
+    <details class="mb-3 small">
+        <summary class="text-muted" style="cursor:pointer">Copy budget to another year</summary>
+        <form method="post" action="{% url 'budgets:clone' %}" class="row g-2 align-items-end mt-2 ps-3">
+            {% csrf_token %}
+            <input type="hidden" name="level" value="{{ level }}">
+            <div class="col-auto">
+                <label class="form-label small mb-0" for="id_source_year">From</label>
+                {{ clone_form.source_year }}
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-0" for="id_target_year">To</label>
+                {{ clone_form.target_year }}
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Copy lines</button>
+            </div>
+        </form>
+    </details>
     {% endif %}
 
-    {% include "includes/table_open.html" with table_title="Budget vs Actual & Forecast" table_icon="bi-pie-chart" %}
-            <table class="table table-bordered mb-0">
+    {% include "includes/table_open.html" with table_title="Budget vs actual" table_icon="bi-pie-chart" %}
+            <p class="small text-muted px-3 mb-0 pt-2">Forecast = year-end at current pace. Status uses YTD and projected year-end.</p>
+            <table class="table table-sm table-bordered mb-0">
                 <thead>
                     <tr>
                         <th>Account</th>
                         {% if level == "DEPARTMENT" %}<th>Department</th>{% endif %}
-                        <th>Type</th>
-                        <th class="text-end">Budgeted</th>
-                        <th class="text-end">Actual YTD</th>
+                        <th class="text-end">Budget</th>
+                        <th class="text-end">YTD</th>
                         <th class="text-end">Forecast</th>
-                        <th class="text-end">Variance</th>
+                        <th class="text-end">Var.</th>
                         <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in rows %}
                     <tr>
-                        <td>{{ row.account }}</td>
-                        {% if level == "DEPARTMENT" %}<td>{{ row.department|default:"—" }}</td>{% endif %}
-                        <td>{{ row.account_type }}</td>
+                        <td>
+                            <span class="fw-semibold">{{ row.account }}</span>
+                            <span class="text-muted small d-block">{{ row.account_type }}</span>
+                        </td>
+                        {% if level == "DEPARTMENT" %}<td class="small">{{ row.department|default:"—" }}</td>{% endif %}
                         <td class="text-end">{{ row.budgeted|floatformat:2|intcomma }}</td>
                         <td class="text-end">
-                            {% if row.tracks_actual %}{{ row.actual|floatformat:2|intcomma }}{% else %}Allocation{% endif %}
+                            {% if row.tracks_actual %}{{ row.actual|floatformat:2|intcomma }}{% else %}<span class="text-muted">Alloc.</span>{% endif %}
                         </td>
-                        <td class="text-end">
+                        <td class="text-end text-muted">
                             {% if row.forecast != None %}{{ row.forecast|floatformat:2|intcomma }}{% else %}—{% endif %}
                         </td>
                         <td class="text-end {% if row.favorable %}text-success{% else %}text-danger{% endif %}">
                             {% if row.tracks_actual %}{{ row.variance|floatformat:2|intcomma }}{% else %}—{% endif %}
                         </td>
-                        <td>
+                        <td class="small">
                             {% if not row.tracks_actual %}
-                            Planned
-                            {% elif row.favorable %}
-                            On track
+                            <span class="text-muted">Planned</span>
                             {% else %}
-                            <span class="text-danger">Over budget</span>
+                            <span>{% if row.favorable %}YTD ok{% else %}YTD over{% endif %}</span>
+                            {% if row.projected_favorable != None %}
+                            <span class="text-muted"> · {% if row.projected_favorable %}Year-end ok{% else %}At risk{% endif %}</span>
+                            {% endif %}
                             {% endif %}
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="8">
-                        {% include "includes/empty_state.html" with icon="bi-calculator" message="No budget lines for this year and scope." %}
+                    <tr><td colspan="7">
+                        {% include "includes/empty_state.html" with icon="bi-calculator" message="No budget lines for this year and scope." compact=True %}
                     </td></tr>
                     {% endfor %}
                 </tbody>
             </table>
     {% include "includes/table_close.html" %}
 
-    <div class="mt-4">
-    {% include "includes/table_open.html" with table_title="Budget Lines" table_icon="bi-list-ul" %}
-            <table class="table table-bordered mb-0">
+    {% if can_manage_budgets and budgets %}
+    <div class="mt-3">
+    {% include "includes/table_open.html" with table_title="Edit lines" table_icon="bi-list-ul" %}
+            <table class="table table-sm table-bordered mb-0">
                 <thead>
                     <tr>
                         <th>Account</th>
                         {% if level == "DEPARTMENT" %}<th>Department</th>{% endif %}
-                        <th>Level</th>
                         <th class="text-end">Amount</th>
-                        <th>Notes</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for b in budgets %}
                     <tr>
-                        <td class="fw-semibold">{{ b.account.name }}</td>
-                        {% if level == "DEPARTMENT" %}<td>{{ b.department.name|default:"—" }}</td>{% endif %}
-                        <td>{{ b.get_level_display }}</td>
-                        <td class="text-end">{{ b.amount|floatformat:2|intcomma }}</td>
-                        <td>{{ b.notes|default:"—" }}</td>
+                        <td class="small">{{ b.account.name }}</td>
+                        {% if level == "DEPARTMENT" %}<td class="small">{{ b.department.name|default:"—" }}</td>{% endif %}
+                        <td class="text-end small">{{ b.amount|floatformat:2|intcomma }}</td>
                         <td class="text-end text-nowrap">
-                            {% if can_manage_budgets and budget_plan.status == 'DRAFT' %}
-                            <a href="{% url 'budgets:edit' b.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            {% if budget_plan.status == 'DRAFT' %}
+                            <a href="{% url 'budgets:edit' b.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-2">Edit</a>
                             <form method="post" action="{% url 'budgets:delete' b.pk %}" class="d-inline">{% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this budget line?')">Delete</button>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="return confirm('Remove this budget line?')">Remove</button>
                             </form>
+                            {% else %}
+                            <span class="text-muted small">—</span>
                             {% endif %}
                         </td>
                     </tr>
-                    {% empty %}
-                    <tr><td colspan="6">{% include "includes/empty_state.html" with icon="bi-clipboard-data" message="No budget lines for this year and level." compact=True %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
     {% include "includes/table_close.html" %}
     </div>
+    {% endif %}
 </div>
 {% endblock %}

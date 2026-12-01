@@ -20,6 +20,7 @@ from organization.models import Church, Conference, District, Zone
 from permissions.models import PermissionOverride
 from permissions.services import ensure_permission_matrix
 from sitecontrol.models import Denomination
+from dashboard.models import Notification
 from transactions.models import Account, BudgetPlan
 from transactions.services import create_default_accounts
 
@@ -130,3 +131,50 @@ class BudgetWorkflowTests(TestCase):
         reject_plan(plan, self.pastor, "Numbers need board review")
         plan.refresh_from_db()
         self.assertEqual(plan.status, BudgetPlan.STATUS_DRAFT)
+
+    def test_submit_notifies_approvers(self):
+        plan = ensure_draft_plan(
+            level="CHURCH", year=2030, church=self.church, user=self.treasury
+        )
+        account = Account.objects.filter(church=self.church, account_type="EXPENSE").first()
+        create_budget_line(
+            plan=plan,
+            church=self.church,
+            year=2030,
+            account=account,
+            amount=Decimal("75.00"),
+            level="CHURCH",
+        )
+        submit_plan(plan, self.treasury)
+        notes = Notification.objects.filter(
+            user=self.pastor,
+            event_key=f"budget.pending.{plan.pk}",
+            read=False,
+        )
+        self.assertEqual(notes.count(), 1)
+        self.assertIn("awaiting approval", notes.first().title.lower())
+
+    def test_approve_clears_pending_and_notifies_submitter(self):
+        plan = ensure_draft_plan(
+            level="CHURCH", year=2031, church=self.church, user=self.treasury
+        )
+        account = Account.objects.filter(church=self.church, account_type="EXPENSE").first()
+        create_budget_line(
+            plan=plan,
+            church=self.church,
+            year=2031,
+            account=account,
+            amount=Decimal("90.00"),
+            level="CHURCH",
+        )
+        submit_plan(plan, self.treasury)
+        approve_plan(plan, self.pastor)
+        self.assertFalse(
+            Notification.objects.filter(
+                event_key=f"budget.pending.{plan.pk}", read=False
+            ).exists()
+        )
+        outcome = Notification.objects.filter(
+            user=self.treasury, event_key=f"budget.approved.{plan.pk}"
+        )
+        self.assertEqual(outcome.count(), 1)

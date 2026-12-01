@@ -259,6 +259,7 @@ class BudgetServiceTests(BudgetsTestMixin, TestCase):
             enriched = attach_forecast(rows, 2026)
         # March → 3/12 progress; 300 / 0.25 = 1200
         self.assertEqual(enriched[0]["forecast"], Decimal("1200.00"))
+        self.assertTrue(enriched[0]["projected_favorable"])
 
     def test_clone_budgets_copies_lines(self):
         from budgets.services import clone_budgets

@@ -225,9 +225,11 @@ def attach_forecast(rows, year):
         if not row.get("tracks_actual", True) or row.get("actual") is None:
             item["forecast"] = None
             item["forecast_variance"] = None
+            item["projected_favorable"] = None
         elif progress <= 0:
             item["forecast"] = row["budgeted"]
             item["forecast_variance"] = Decimal("0.00")
+            item["projected_favorable"] = True
         else:
             forecast = _quantize(Decimal(str(row["actual"])) / progress)
             item["forecast"] = forecast
@@ -235,6 +237,7 @@ def attach_forecast(rows, year):
                 item["forecast_variance"] = _quantize(forecast - row["budgeted"])
             else:
                 item["forecast_variance"] = _quantize(row["budgeted"] - forecast)
+            item["projected_favorable"] = item["forecast_variance"] >= 0
         enriched.append(item)
     return enriched
 

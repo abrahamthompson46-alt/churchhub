@@ -239,6 +239,9 @@ def submit_plan(plan, user):
     )
     church = _audit_church(plan)
     log_budget_audit(church, "BUDGET_SUBMIT", user, budget=None, details={"plan_id": str(plan.pk)})
+    from budgets.notifications import notify_budget_pending
+
+    notify_budget_pending(plan)
 
 
 @db_transaction.atomic
@@ -267,6 +270,9 @@ def approve_plan(plan, user):
     )
     church = _audit_church(plan)
     log_budget_audit(church, "BUDGET_APPROVE", user, budget=None, details={"plan_id": str(plan.pk)})
+    from budgets.notifications import notify_budget_outcome
+
+    notify_budget_outcome(plan, approved=True, actor=user)
 
 
 @db_transaction.atomic
@@ -300,6 +306,9 @@ def reject_plan(plan, user, reason):
         budget=None,
         details={"plan_id": str(plan.pk), "reason": reason[:500]},
     )
+    from budgets.notifications import notify_budget_outcome
+
+    notify_budget_outcome(plan, approved=False, actor=user, reason=reason)
 
 
 @db_transaction.atomic

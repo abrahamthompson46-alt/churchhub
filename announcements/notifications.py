@@ -2,45 +2,20 @@
 
 from __future__ import annotations
 
-from django.db.models import Q
 from django.urls import reverse
 
-from accounts.models import User
 from dashboard.services import notify_user, notify_users
-from permissions.checks import can_approve_announcements
-from permissions.scoping import get_manageable_churches
 
 
 def notify_announcement_pending(announcement):
+    from announcements.services import approvers_for_announcement
+
     if announcement is None or announcement.is_approved or announcement.is_rejected:
         return []
-    church = announcement.church
-    url = reverse("announcements:pending_approvals")
-    qs = User.objects.filter(is_active=True, is_platform_user=False)
-    if church is not None:
-        district_id = getattr(church, "district_id", None)
-        if district_id:
-            qs = qs.filter(Q(church_id=church.pk) | Q(scope_district_id=district_id))
-        else:
-            qs = qs.filter(church_id=church.pk)
-    else:
-        qs = qs.filter(is_active=True)
-    recipients = []
-    exclude_id = getattr(announcement.created_by, "pk", None)
-    for user in qs.distinct():
-        if exclude_id and user.pk == exclude_id:
-            continue
-        if not can_approve_announcements(user):
-            continue
-        if church is not None and not get_manageable_churches(user).filter(pk=church.pk).exists():
-            continue
-        from announcements.services import can_approve_announcement
-
-        if not can_approve_announcement(user, announcement):
-            continue
-        recipients.append(user)
+    recipients = approvers_for_announcement(announcement)
     if not recipients:
         return []
+    url = reverse("announcements:pending_approvals")
     notify_users(
         recipients,
         f"Announcement awaiting approval — {announcement.title}",
@@ -50,6 +25,23 @@ def notify_announcement_pending(announcement):
         event_key=f"announcement.pending.{announcement.pk}",
     )
     return recipients
+
+
+def notify_announcement_submitted(announcement):
+    """Tell the submitter their item is queued (they are excluded from approver alerts)."""
+    maker = getattr(announcement, "created_by", None)
+    if not maker or not maker.is_active:
+        return None
+    if announcement.is_approved or announcement.is_rejected:
+        return None
+    return notify_user(
+        maker,
+        "Announcement submitted for approval",
+        f'"{announcement.title}" is waiting for review.',
+        category="INFO",
+        action_url=reverse("announcements:my_announcements") + "?status=pending",
+        event_key=f"announcement.submitted.{announcement.pk}",
+    )
 
 
 def notify_announcement_outcome(announcement, *, approved, actor=None, reason=""):
@@ -63,7 +55,7 @@ def notify_announcement_outcome(announcement, *, approved, actor=None, reason=""
     url = reverse("announcements:announcement_detail", args=[announcement.pk]) if approved else ""
     message = f'Your announcement "{announcement.title}" was {verb}.'
     if reason and not approved:
-        message = f'{message} Reason: {reason}'
+        message = f"{message} Reason: {reason}"
     return notify_user(
         maker,
         f"Announcement {verb}",

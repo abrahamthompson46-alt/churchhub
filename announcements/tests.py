@@ -164,6 +164,18 @@ class ServiceTests(AnnouncementTestMixin, TestCase):
         )
         self.assertFalse(ann.is_approved)
         self.assertEqual(ann.status, Announcement.STATUS_PENDING)
+        self.assertTrue(
+            Notification.objects.filter(
+                user=self.pastor,
+                event_key=f"announcement.pending.{ann.pk}",
+            ).exists()
+        )
+        self.assertTrue(
+            Notification.objects.filter(
+                user=self.secretary,
+                event_key=f"announcement.submitted.{ann.pk}",
+            ).exists()
+        )
 
     def test_create_service_stays_pending_for_pastor_sod(self):
         """Maker-checker: even approvers submit to the pending queue by default."""

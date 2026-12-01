@@ -1066,6 +1066,21 @@ def get_action_queue(request, user):
                 icon="bi-megaphone",
             )
 
+    from announcements.services import my_pending_submissions_count
+
+    my_pending_ann = my_pending_submissions_count(user)
+    if my_pending_ann:
+        _add(
+            "low",
+            "Your announcements",
+            "Submitted — awaiting approval",
+            kind="my_announcement_pending",
+            count=my_pending_ann,
+            url_name="announcements:my_announcements",
+            url_suffix="?status=pending",
+            icon="bi-hourglass-split",
+        )
+
     if can_approve_minutes(user):
         from meetings.workflow import pending_minutes_for_user
 
@@ -1217,6 +1232,7 @@ CONTROL_CENTER_QUEUE_OMIT = frozenset({"transaction_approvals", "overdue_remitta
 MY_ACTION_QUEUE_KINDS = frozenset({
     "transaction_approvals",
     "announcement_approvals",
+    "my_announcement_pending",
     "meeting_minutes",
     "working_day_closed",
     "church_assignment_missing",

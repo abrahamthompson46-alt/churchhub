@@ -88,6 +88,44 @@ def can_archive_announcement(user, announcement):
     )
 
 
+def my_pending_submissions_count(user) -> int:
+    """Pending announcements this user submitted (not yet approved)."""
+    if not can_create_announcements(user):
+        return 0
+    denom = get_user_denomination(user)
+    if not denom:
+        return 0
+    return selectors.pending_announcements_base_qs().filter(created_by=user).count()
+
+
+def approvers_for_announcement(announcement):
+    """Users who may approve this pending item (excludes submitter)."""
+    from accounts.models import User
+    from django.db.models import Q
+
+    if announcement is None or announcement.is_approved or announcement.is_rejected:
+        return []
+    if not announcement.denomination_id:
+        return []
+    qs = (
+        User.objects.filter(is_active=True, is_platform_user=False)
+        .filter(
+            Q(denomination_id=announcement.denomination_id)
+            | Q(
+                church__district__zone__conference__denomination_id=announcement.denomination_id
+            )
+        )
+        .distinct()
+    )
+    recipients = []
+    for user in qs.iterator(chunk_size=100):
+        if announcement.created_by_id and user.pk == announcement.created_by_id:
+            continue
+        if can_approve_announcement(user, announcement):
+            recipients.append(user)
+    return recipients
+
+
 def pending_for_user(user):
     """Pending announcements this user is allowed to review (excludes own submissions)."""
     qs = selectors.pending_announcements_base_qs()
@@ -309,12 +347,20 @@ def create_announcement(
         if auto_approve:
             _log_audit(ann, "APPROVE", user, details={"auto": True})
     if not auto_approve:
-        try:
-            from announcements.notifications import notify_announcement_pending
+        from announcements.notifications import (
+            notify_announcement_pending,
+            notify_announcement_submitted,
+        )
 
+        try:
             notify_announcement_pending(ann)
+            notify_announcement_submitted(ann)
         except Exception:
-            pass
+            import logging
+
+            logging.getLogger(__name__).exception(
+                "Announcement pending notifications failed for %s", ann.pk
+            )
     return ann
 
 
@@ -419,11 +465,13 @@ def update_announcement(
             )
         announcement.is_pinned = bool(is_pinned)
 
+    back_to_pending = False
     if was_approved and require_reapproval and not editor_is_approver:
         announcement.is_approved = False
         announcement.approved_by = None
         announcement.approved_at = None
         announcement.status = Announcement.STATUS_PENDING
+        back_to_pending = True
 
     if not announcement.title or not announcement.content:
         raise AnnouncementServiceError("Title and content are required.")
@@ -449,6 +497,17 @@ def update_announcement(
             _log_audit(announcement, "PIN", user)
         elif is_pinned is False and before.get("is_pinned"):
             _log_audit(announcement, "UNPIN", user)
+    if back_to_pending:
+        from announcements.notifications import notify_announcement_pending
+
+        try:
+            notify_announcement_pending(announcement)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception(
+                "Announcement re-approval notifications failed for %s", announcement.pk
+            )
     return announcement
 
 

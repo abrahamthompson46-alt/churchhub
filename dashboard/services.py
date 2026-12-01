@@ -112,12 +112,31 @@ def notify_users(
     return created
 
 
-def get_remittance_desk(church, user=None):
+def parse_remittance_view_month(raw):
+    """First day of month from ?month=YYYY-MM-DD (or YYYY-MM)."""
+    if not raw or not str(raw).strip():
+        return None
+    from datetime import datetime
+
+    text = str(raw).strip()[:10]
+    for fmt in ("%Y-%m-%d", "%Y-%m"):
+        try:
+            parsed = datetime.strptime(text, fmt).date()
+            return parsed.replace(day=1)
+        except ValueError:
+            continue
+    return None
+
+
+def get_remittance_desk(church, user=None, *, view_month=None):
     """
     Live remittance desk for a church month (working-day as-of).
 
     Headline payable matches dashboard KPIs. Amount due is outstanding
     payable + district clearing (what Record District Remittance pays).
+
+    When view_month is set (e.g. from dashboard prior-month alert), Payable MTD and
+    the snapshot use that calendar month; Due now remains live GL outstanding.
     """
     from uuid import uuid4
 
@@ -125,7 +144,10 @@ def get_remittance_desk(church, user=None):
     from transactions.models import FinancialAuditLog, MonthlyCutoff
 
     as_of = _church_finance_as_of(church)
-    month_start = as_of.replace(day=1)
+    if view_month:
+        month_start = view_month.replace(day=1)
+    else:
+        month_start = as_of.replace(day=1)
     live_tithe, live_combined, live_total = _compute_remittance_payable_mtd(
         church, month_start
     )
@@ -727,14 +749,19 @@ def get_alerts(request, user):
         prior_month = (now.replace(day=1) - relativedelta(months=1)).date().replace(day=1)
         overdue = selectors.overdue_cutoff_for_church(church, prior_month)
         if overdue and overdue.total_payable > 0:
-            alerts.append({
-                "level": "danger",
-                "text": (
-                    f"Remittance overdue for {prior_month.strftime('%B %Y')} "
-                    f"({symbol}{overdue.total_payable:,.2f} payable)."
-                ),
-                "url_name": "dashboard:cutoff",
-            })
+            from remittance.services import outstanding_district_remittance_parts
+
+            if outstanding_district_remittance_parts(church)["total"] > 0:
+                alerts.append({
+                    "level": "danger",
+                    "text": (
+                        f"Remittance overdue for {prior_month.strftime('%B %Y')} "
+                        f"({symbol}{overdue.total_payable:,.2f} payable)."
+                    ),
+                    "url": (
+                        f"{reverse('dashboard:cutoff')}?month={prior_month.isoformat()}"
+                    ),
+                })
 
     if can_approve_announcements(user):
         from announcements.services import pending_for_user

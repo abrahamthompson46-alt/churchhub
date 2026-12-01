@@ -391,6 +391,22 @@ def overdue_cutoff_count(church_ids, prior_month):
     return overdue_cutoffs_for_churches(church_ids, prior_month).count()
 
 
+def pending_remittance_transfer_count(church_ids, prior_month):
+    """
+  Prior-month cutoffs not marked transferred with snapshot payable and live GL balance.
+
+  Excludes empty snapshots and months already cleared on the books (fixes banner vs desk mismatch).
+  """
+    from remittance.services import outstanding_district_remittance_parts
+
+    qs = overdue_cutoffs_for_churches(church_ids, prior_month)
+    count = 0
+    for cutoff in qs:
+        if outstanding_district_remittance_parts(cutoff.church)["total"] > 0:
+            count += 1
+    return count
+
+
 def locked_periods_count(church_ids, year, month):
     return FinancialPeriod.objects.filter(
         church_id__in=church_ids,
@@ -729,11 +745,7 @@ def remittance_scope_strip_counts(church_ids, prior_month):
         month=prior_month,
         transferred=True,
     ).count()
-    pending_transfer = MonthlyCutoff.objects.filter(
-        church_id__in=church_ids,
-        month=prior_month,
-        transferred=False,
-    ).count()
+    pending_transfer = pending_remittance_transfer_count(church_ids, prior_month)
     church_settlement_draft = SettlementBatch.objects.filter(
         from_unit_type="CHURCH",
         from_unit_id__in=list(church_ids),

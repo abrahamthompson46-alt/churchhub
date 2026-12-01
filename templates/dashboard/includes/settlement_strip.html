@@ -2,7 +2,7 @@
 <section class="cc-settlement-strip" aria-label="Remittance and settlement status">
     <div class="cc-settlement-strip__label">Remittance · {{ settlement_strip.period_label }}</div>
     <div class="cc-settlement-strip__metrics">
-        <a href="{% url 'dashboard:cutoff' %}" class="cc-settlement-strip__chip{% if settlement_strip.overdue %} cc-settlement-strip__chip--danger{% endif %}">
+        <a href="{% if settlement_strip.cutoff_url %}{{ settlement_strip.cutoff_url }}{% else %}{% url 'dashboard:cutoff' %}{% endif %}" class="cc-settlement-strip__chip{% if settlement_strip.overdue %} cc-settlement-strip__chip--danger{% endif %}">
             <strong>{{ settlement_strip.overdue }}</strong> overdue
         </a>
         <span class="cc-settlement-strip__chip"><strong>{{ settlement_strip.transferred }}</strong> transferred</span>

@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import UserRole
@@ -17,6 +18,7 @@ from dashboard.services import (
     get_action_queue,
     get_quick_actions,
     get_remittance_desk,
+    parse_remittance_view_month,
 )
 from dashboard.utils import safe_internal_redirect
 from permissions.checks import (
@@ -276,19 +278,23 @@ def cutoff(request):
             })
 
         as_of = _church_finance_as_of(church)
+        view_month = parse_remittance_view_month(request.GET.get("month"))
 
         if request.method == "POST" and request.POST.get("recompute") == "1":
             if not _can_save_cutoff_snapshot(request.user):
                 return HttpResponseForbidden("Cut-off snapshot permission required.")
-            generate_monthly_cutoff(church, as_of)
+            recompute_month = view_month or as_of
+            generate_monthly_cutoff(church, recompute_month)
             flash_success(
                 request,
                 "Saved a cut-off snapshot from live remittance payable accounts for this working-day month.",
                 title="Snapshot saved",
             )
+            if view_month:
+                return redirect(f"{reverse('dashboard:cutoff')}?month={view_month.isoformat()}")
             return redirect("dashboard:cutoff")
 
-        desk = get_remittance_desk(church, request.user)
+        desk = get_remittance_desk(church, request.user, view_month=view_month)
         return render(request, "dashboard/cutoff.html", {
             "monthly_total": desk["live_total"],
             "remaining": desk["remaining"],

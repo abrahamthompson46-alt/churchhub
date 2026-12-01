@@ -734,6 +734,58 @@ class ViewTests(DashboardTestMixin, TestCase):
         after = MonthlyCutoff.objects.filter(church=self.church).count()
         self.assertEqual(before, after)
 
+    def test_pending_transfer_banner_ignores_empty_snapshot(self):
+        from dateutil.relativedelta import relativedelta
+
+        from dashboard import selectors
+
+        prior = timezone.localdate().replace(day=1) - relativedelta(months=1)
+        MonthlyCutoff.objects.create(
+            church=self.church,
+            month=prior,
+            total_tithe=Decimal("0"),
+            total_combined=Decimal("0"),
+            transferred=False,
+        )
+        counts = selectors.remittance_scope_strip_counts([self.church.id], prior)
+        self.assertEqual(counts["pending_transfer"], 0)
+
+    def test_pending_transfer_requires_gl_balance(self):
+        from unittest.mock import patch
+
+        from dateutil.relativedelta import relativedelta
+
+        from dashboard import selectors
+
+        prior = timezone.localdate().replace(day=1) - relativedelta(months=1)
+        MonthlyCutoff.objects.create(
+            church=self.church,
+            month=prior,
+            total_tithe=Decimal("500"),
+            total_combined=Decimal("0"),
+            transferred=False,
+        )
+        with patch(
+            "remittance.services.outstanding_district_remittance_parts",
+            return_value={"total": Decimal("0")},
+        ):
+            counts = selectors.remittance_scope_strip_counts([self.church.id], prior)
+        self.assertEqual(counts["pending_transfer"], 0)
+        self.assertEqual(counts["overdue"], 1)
+
+    def test_cutoff_honors_month_query_param(self):
+        from dateutil.relativedelta import relativedelta
+
+        self._login("treasury")
+        session = self.client.session
+        session["current_church_id"] = str(self.church.id)
+        session.save()
+        prior = timezone.localdate().replace(day=1) - relativedelta(months=1)
+        url = f"{reverse('dashboard:cutoff')}?month={prior.isoformat()}"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["desk"]["period_label"], prior.strftime("%B %Y"))
+
     def test_cutoff_without_finance_forbidden(self):
         member = User.objects.create_user(
             username="member_no_fin",

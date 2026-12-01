@@ -96,7 +96,7 @@ def get_settlement_strip(request, church_ids):
     ):
         return None
     counts["period_label"] = prior_month.strftime("%B %Y")
-    counts["cutoff_url"] = reverse("dashboard:cutoff")
+    counts["cutoff_url"] = f"{reverse('dashboard:cutoff')}?month={prior_month.isoformat()}"
     if church and church_has_feature(church, "remittance"):
         counts["settlements_url"] = reverse("remittance:settlements")
     else:
@@ -114,23 +114,24 @@ def settlement_alerts_from_strip(strip):
     pending = strip.get("pending_transfer") or 0
     transferred = strip.get("transferred") or 0
     drafts = strip.get("settlement_drafts") or 0
+    cutoff_url = strip.get("cutoff_url") or reverse("dashboard:cutoff")
     if overdue:
         items.append({
             "level": "danger",
             "text": f"{overdue} remittance overdue ({period}).",
-            "url_name": "dashboard:cutoff",
+            "url": cutoff_url,
         })
     if pending:
         items.append({
             "level": "warning",
             "text": f"{pending} remittance pending transfer ({period}).",
-            "url_name": "dashboard:cutoff",
+            "url": cutoff_url,
         })
     if transferred:
         items.append({
             "level": "info",
             "text": f"{transferred} remittance transferred ({period}).",
-            "url_name": "dashboard:cutoff",
+            "url": cutoff_url,
         })
     if drafts:
         draft_alert = {

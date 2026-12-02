@@ -707,124 +707,10 @@ def user_can_edit_remittance_policy(user, policy, active_church=None):
 
 
 def _post_hierarchy_settlement(batch, user):
-    """
-    Post district→conference settlement on each child church CoA.
+    """Post supported hierarchy pair on each child church chart of accounts."""
+    from remittance.hierarchy_posting import post_hierarchy_settlement
 
-    Debit from-level remittance clearing, credit to-level clearing using
-    ``get_remit_clearing_account``. Union / GC batches still refuse (no GC
-    clearing code). Journals stay church-scoped — this is not a second GL.
-    """
-    from ledger.services import seed_ledger_accounts
-    from transactions.account_codes import get_remit_clearing_account
-    from transactions.services import (
-        _log_audit,
-        approve_module_journal,
-        assert_period_open,
-        assert_working_day_allows_posting,
-        validate_transaction_balance,
-    )
-
-    pair = (batch.from_unit_type, batch.to_unit_type)
-    if pair != ("DISTRICT", "CONFERENCE"):
-        raise RemittancePolicyError(
-            "Ledger posting for union and general conference settlement batches "
-            "is not yet implemented. District-to-conference posting uses each "
-            "child church chart of accounts. The batch remains DRAFT."
-        )
-
-    children = list(selectors.posted_church_child_settlements(batch))
-    if not children:
-        raise RemittancePolicyError(
-            "No posted church settlements to roll up for this district period."
-        )
-
-    gross = batch.gross_received
-    remit = batch.remit_amount
-    if gross <= 0:
-        raise RemittancePolicyError("No settlement amount to post.")
-
-    allocated = Decimal("0.00")
-    church_children = children
-    posted_any = False
-    for index, child in enumerate(church_children):
-        if index == len(church_children) - 1:
-            share = _quantize(remit - allocated)
-        else:
-            share = _quantize(child.gross_received * remit / gross)
-            allocated += share
-        if share <= 0:
-            continue
-        church = selectors.church_by_pk(child.from_unit_id)
-        seed_ledger_accounts(church)
-        assert_period_open(church, batch.period_end)
-        assert_working_day_allows_posting(church, batch.period_end)
-        trx = txn_repo.create_transaction(
-            transaction_type="TRANSFER",
-            church=church,
-            created_by=batch.created_by or user,
-            description=(
-                f"District settlement {batch.get_offering_type_display()} "
-                f"{batch.period_start} to {batch.period_end}"
-            ),
-            date=batch.period_end,
-        )
-        debit_account = get_remit_clearing_account(
-            church, batch.offering_type, unit_level="DISTRICT"
-        )
-        credit_account = get_remit_clearing_account(
-            church, batch.offering_type, unit_level="CONFERENCE"
-        )
-        if debit_account.pk == credit_account.pk:
-            raise RemittancePolicyError(
-                "District and conference remittance clearing accounts must differ."
-            )
-        fund = f"{batch.offering_type}_TRUST"
-        txn_repo.create_transaction_line(
-            transaction=trx,
-            account=debit_account,
-            amount=share,
-            fund=fund,
-        )
-        txn_repo.create_transaction_line(
-            transaction=trx,
-            account=credit_account,
-            amount=-share,
-            fund=fund,
-        )
-        validate_transaction_balance(trx)
-        trx = approve_module_journal(trx, user)
-        if trx.approval_status != "APPROVED":
-            raise RemittancePolicyError(
-                "Settlement journal requires an authorized checker other than "
-                "the batch creator (approve_transactions or a valid in-scope "
-                "delegation). Module posting permission is not general-ledger "
-                "approval authority. The batch remains DRAFT."
-            )
-        _log_audit(
-            church,
-            "CREATE",
-            user,
-            transaction=trx,
-            details={
-                "type": "SETTLEMENT",
-                "batch_id": str(batch.pk),
-                "offering_type": batch.offering_type,
-                "from_unit_type": batch.from_unit_type,
-                "to_unit_type": batch.to_unit_type,
-                "amount": str(share),
-                "child_batch_id": str(child.pk),
-            },
-        )
-        repo.create_settlement_line(
-            batch=batch,
-            source_transaction=trx,
-            amount=share,
-            notes=f"{church.name} district roll-up",
-        )
-        posted_any = True
-
-    if remit > 0 and not posted_any:
-        raise RemittancePolicyError("Could not allocate settlement amount to church journals.")
+    post_hierarchy_settlement(batch, user)
 
 
 @db_transaction.atomic
@@ -924,10 +810,9 @@ def post_settlement_batch(batch, user):
     elif batch.gross_received <= 0:
         raise RemittancePolicyError("No settlement amount to post.")
     else:
-        if batch.from_unit_type == "DISTRICT":
-            from remittance.inbound_receipt import assert_district_ready_for_upward_post
+        from remittance.inbound_receipt import assert_upward_post_inbound_gate
 
-            assert_district_ready_for_upward_post(batch)
+        assert_upward_post_inbound_gate(batch)
         _post_hierarchy_settlement(batch, user)
 
     batch.status = "POSTED"
@@ -941,22 +826,27 @@ def post_settlement_batch(batch, user):
             notify_district_settlement_posted(batch, church=church)
         except Exception:
             pass
-    elif batch.from_unit_type == "DISTRICT":
+    elif batch.from_unit_type != "CHURCH":
+        from remittance.hierarchy_posting import pair_supported
+
+    if batch.from_unit_type != "CHURCH" and pair_supported(batch):
         posted_batch = batch
 
-        def _district_posted_notify():
+        def _hierarchy_posted_notify():
             try:
+                from remittance.hierarchy_posting import pair_supported as _ps
                 from remittance.inbound_receipt import (
                     create_inbound_receipt_for_posted_hierarchy_batch,
                 )
                 from remittance.notifications import notify_hierarchy_settlement_posted
 
-                create_inbound_receipt_for_posted_hierarchy_batch(posted_batch)
-                notify_hierarchy_settlement_posted(posted_batch)
+                if _ps(posted_batch):
+                    create_inbound_receipt_for_posted_hierarchy_batch(posted_batch)
+                    notify_hierarchy_settlement_posted(posted_batch)
             except Exception:
                 pass
 
-        db_transaction.on_commit(_district_posted_notify)
+        db_transaction.on_commit(_hierarchy_posted_notify)
     return batch
 
 

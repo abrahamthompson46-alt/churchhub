@@ -79,7 +79,9 @@ def create_inbound_receipt_for_posted_hierarchy_batch(batch):
     """Conference (or higher) confirms district settlement posting."""
     if batch.status != "POSTED":
         return None
-    if batch.from_unit_type != "DISTRICT" or batch.to_unit_type != "CONFERENCE":
+    from remittance.hierarchy_posting import HIERARCHY_POST_PAIRS
+
+    if (batch.from_unit_type, batch.to_unit_type) not in HIERARCHY_POST_PAIRS:
         return None
     if hasattr(batch, "inbound_receipt"):
         return batch.inbound_receipt
@@ -105,18 +107,42 @@ def unconfirmed_inbound_for_district_period(district_id, period_start, period_en
     )
 
 
-def assert_district_ready_for_upward_post(batch) -> None:
-    """Block district→conference post while church remits await district confirmation."""
-    if batch.from_unit_type != "DISTRICT":
-        return
-    pending = unconfirmed_inbound_for_district_period(
-        batch.from_unit_id, batch.period_start, batch.period_end
+def assert_upward_post_inbound_gate(batch) -> None:
+    """When enabled on the denomination, block upward post until inbound receipts are confirmed."""
+    from remittance.hierarchy_posting import (
+        denomination_for_batch,
+        pair_supported,
+        upward_confirm_gate_enabled,
     )
+
+    if not pair_supported(batch):
+        return
+    denomination = denomination_for_batch(batch)
+    if not upward_confirm_gate_enabled(denomination):
+        return
+    if batch.from_unit_type == "DISTRICT":
+        pending = unconfirmed_inbound_for_district_period(
+            batch.from_unit_id, batch.period_start, batch.period_end
+        )
+        label = "church remittance payment(s)"
+    else:
+        pending = selectors.unconfirmed_inbound_to_recipient(
+            batch.from_unit_type,
+            batch.from_unit_id,
+            batch.period_start,
+            batch.period_end,
+        )
+        label = "inbound settlement(s)"
     if pending:
         raise RemittancePolicyError(
-            f"{pending} church remittance payment(s) still await district confirmation "
-            f"for this period. Confirm inbound remittances on the Settlement Desk first."
+            f"{pending} {label} still await confirmation for this period. "
+            f"Open Settlement Desk → Incoming and confirm before posting upward."
         )
+
+
+def assert_district_ready_for_upward_post(batch) -> None:
+    """Backward-compatible alias."""
+    assert_upward_post_inbound_gate(batch)
 
 
 def pending_inbound_confirmations_count(user) -> int:

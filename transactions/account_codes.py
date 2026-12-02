@@ -42,6 +42,8 @@ ACCOUNT_CODE_BY_NAME = {
     "District Combined Remittance": "DISTRICT_COMBINED_REMIT",
     "Conference Combined Remittance": "CONF_COMBINED_REMIT",
     "Union Combined Remittance": "UNION_COMBINED_REMIT",
+    "GC Tithe Remittance": "GC_TITHE_REMIT",
+    "GC Combined Remittance": "GC_COMBINED_REMIT",
     # Extended seed accounts
     "Petty Cash": "PETTY_CASH",
     "Utilities Expense": "UTILITIES",
@@ -72,6 +74,8 @@ REMIT_CLEARING_CODES = {
     ("DISTRICT", "COMBINED"): "DISTRICT_COMBINED_REMIT",
     ("CONFERENCE", "COMBINED"): "CONF_COMBINED_REMIT",
     ("UNION", "COMBINED"): "UNION_COMBINED_REMIT",
+    ("GENERAL_CONFERENCE", "TITHE"): "GC_TITHE_REMIT",
+    ("GENERAL_CONFERENCE", "COMBINED"): "GC_COMBINED_REMIT",
 }
 
 

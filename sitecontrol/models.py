@@ -1065,6 +1065,13 @@ class Denomination(models.Model):
     feature_giving_portal = models.BooleanField(default=True)
     feature_assets = models.BooleanField(default=True)
     feature_contribution_campaigns = models.BooleanField(default=True)
+    remittance_block_upward_without_confirm = models.BooleanField(
+        default=True,
+        help_text=(
+            "When enabled, hierarchy settlement posting (district→conference and above) "
+            "is blocked until inbound remittances for that period are confirmed."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

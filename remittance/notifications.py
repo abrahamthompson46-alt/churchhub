@@ -161,35 +161,66 @@ def notify_district_settlement_posted(batch, *, church):
     return recipients
 
 
-def notify_hierarchy_settlement_posted(batch):
-    """Notify conference-scoped officers when a district batch posts."""
-    from organization.models import Church, Conference
+def recipients_for_hierarchy_unit(unit_type, unit_id):
+    """Officers who may confirm inbound remittances at a hierarchy desk."""
+    from organization.models import Church, Conference, District, GeneralConference, Union
 
-    if batch.status != "POSTED" or batch.from_unit_type != "DISTRICT":
+    if not unit_id:
         return []
-    if batch.to_unit_type != "CONFERENCE":
+    qs = User.objects.filter(is_active=True, is_platform_user=False)
+    if unit_type == "DISTRICT":
+        return recipients_for_district(District.objects.filter(pk=unit_id).first())
+    if unit_type == "CONFERENCE":
+        conference = Conference.objects.filter(pk=unit_id).first()
+        if conference is None:
+            return []
+        church_ids = Church.objects.filter(
+            district__zone__conference_id=conference.pk
+        ).values_list("pk", flat=True)
+        qs = qs.filter(Q(scope_conference_id=conference.pk) | Q(church_id__in=list(church_ids)))
+    elif unit_type == "UNION":
+        union = Union.objects.filter(pk=unit_id).first()
+        if union is None:
+            return []
+        church_ids = Church.objects.filter(
+            district__zone__conference__union_id=union.pk
+        ).values_list("pk", flat=True)
+        qs = qs.filter(Q(scope_union_id=union.pk) | Q(church_id__in=list(church_ids)))
+    elif unit_type == "GENERAL_CONFERENCE":
+        gc = GeneralConference.objects.filter(pk=unit_id).first()
+        if gc is None:
+            return []
+        church_ids = Church.objects.filter(
+            district__zone__conference__union__general_conference_id=gc.pk
+        ).values_list("pk", flat=True)
+        qs = qs.filter(
+            Q(scope_general_conference_id=gc.pk) | Q(church_id__in=list(church_ids))
+        )
+    else:
         return []
-    conference = Conference.objects.filter(pk=batch.to_unit_id).first()
-    if conference is None:
+    return [u for u in qs.distinct() if can_manage_settlements(u) or can_view_remittance(u)]
+
+
+def notify_hierarchy_settlement_posted(batch):
+    """Notify recipient-scoped officers when an upward settlement posts."""
+    from remittance.hierarchy_posting import HIERARCHY_POST_PAIRS
+    from remittance.services import resolve_unit_label
+
+    if batch.status != "POSTED":
         return []
-    church_ids = Church.objects.filter(district__zone__conference_id=conference.pk).values_list(
-        "pk", flat=True
-    )
-    qs = (
-        User.objects.filter(is_active=True, is_platform_user=False)
-        .filter(Q(scope_conference_id=conference.pk) | Q(church_id__in=list(church_ids)))
-        .distinct()
-    )
-    recipients = [u for u in qs if can_manage_settlements(u) or can_view_remittance(u)]
+    if (batch.from_unit_type, batch.to_unit_type) not in HIERARCHY_POST_PAIRS:
+        return []
+    recipients = recipients_for_hierarchy_unit(batch.to_unit_type, batch.to_unit_id)
     if not recipients:
         return []
+    to_label = resolve_unit_label(batch.to_unit_type, batch.to_unit_id)
     url = reverse("remittance:settlements") + "?incoming=1"
     notify_users(
         recipients,
-        "District settlement posted",
-        f"{batch.get_offering_type_display()} district settlement "
-        f"({batch.period_start} to {batch.period_end}) posted: gross {batch.gross_received:.2f}. "
-        f"Confirm receipt once funds are in the conference account.",
+        f"Settlement posted — {to_label}",
+        f"{batch.get_offering_type_display()} {batch.from_unit_type.lower()} settlement "
+        f"({batch.period_start} to {batch.period_end}) remit {batch.remit_amount:.2f}. "
+        f"Confirm receipt once funds are in the {batch.to_unit_type.replace('_', ' ').lower()} account.",
         category="FINANCE",
         action_url=url,
         event_key=f"settlement.posted.{batch.pk}",

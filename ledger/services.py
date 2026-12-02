@@ -47,6 +47,8 @@ EXTENDED_ACCOUNTS = [
     ("District Combined Remittance", "DISTRICT_PAYABLE"),
     ("Conference Combined Remittance", "DISTRICT_PAYABLE"),
     ("Union Combined Remittance", "DISTRICT_PAYABLE"),
+    ("GC Tithe Remittance", "DISTRICT_PAYABLE"),
+    ("GC Combined Remittance", "DISTRICT_PAYABLE"),
 ]
 
 # Category templates: (code, name, type, debit_name, credit_name, narration, requires_member, remit, sort)
@@ -123,6 +125,8 @@ CATEGORY_TEMPLATES = [
     ("TRF_COMBINED_REMIT", "Combined Remittance to District", "TRANSFER", "Combined Remittance Payable", "District Combined Remittance", "District combined remittance", False, True, 60),
     ("TRF_COMBINED_REMIT_CONF", "Combined Remittance to Conference", "TRANSFER", "Combined Remittance Payable", "Conference Combined Remittance", "Conference combined remittance", False, True, 61),
     ("TRF_COMBINED_REMIT_UNION", "Combined Remittance to Union", "TRANSFER", "Combined Remittance Payable", "Union Combined Remittance", "Union combined remittance", False, True, 62),
+    ("TRF_TITHE_REMIT_GC", "Tithe Remittance to General Conference", "TRANSFER", "Tithe Remittance Payable", "GC Tithe Remittance", "GC tithe remittance", False, True, 53),
+    ("TRF_COMBINED_REMIT_GC", "Combined Remittance to General Conference", "TRANSFER", "Combined Remittance Payable", "GC Combined Remittance", "GC combined remittance", False, True, 63),
 ]
 
 FUND_BY_ACCOUNT_TYPE = {

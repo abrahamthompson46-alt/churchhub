@@ -554,16 +554,22 @@ class InstitutionSystemSettingsForm(forms.ModelForm):
             "money_decimal_places",
             "notification_retention_read_days",
             "notification_retention_unread_days",
+            "remittance_block_upward_without_confirm",
         )
         widgets = {
             "money_decimal_places": forms.NumberInput(attrs=input_attrs()),
             "notification_retention_read_days": forms.NumberInput(attrs=input_attrs()),
             "notification_retention_unread_days": forms.NumberInput(attrs=input_attrs()),
+            "remittance_block_upward_without_confirm": forms.CheckboxInput(),
         }
         help_texts = {
             "money_decimal_places": "Decimal places shown for money (0–4). Default 2. Does not rewrite historical journals.",
             "notification_retention_read_days": "Days to keep read inbox items before the purge job may delete them.",
             "notification_retention_unread_days": "Days to keep unread inbox items before the purge job may delete them.",
+            "remittance_block_upward_without_confirm": (
+                "Recommended ON: block district/conference/union upward settlement posting "
+                "until inbound remittances for that period are confirmed."
+            ),
         }
 
     def clean(self):

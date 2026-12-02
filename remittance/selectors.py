@@ -703,6 +703,20 @@ def unconfirmed_church_inbound_count(district_id, period_start, period_end):
     ).count()
 
 
+def unconfirmed_inbound_to_recipient(
+    recipient_unit_type, recipient_unit_id, period_start, period_end
+):
+    if not recipient_unit_id:
+        return 0
+    return RemittanceInboundReceipt.objects.filter(
+        recipient_unit_type=recipient_unit_type,
+        recipient_unit_id=recipient_unit_id,
+        status=RemittanceInboundReceipt.STATUS_PENDING,
+        remittance_month__gte=period_start.replace(day=1),
+        remittance_month__lte=period_end,
+    ).count()
+
+
 def inbound_receipt_for_update(pk):
     return (
         RemittanceInboundReceipt.objects.select_for_update()

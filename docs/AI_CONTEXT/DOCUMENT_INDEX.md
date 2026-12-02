@@ -34,7 +34,7 @@
 | JSON / AJAX | [`API/API_CONVENTIONS.md`](../API/API_CONVENTIONS.md), [`API_REFERENCE.md`](../API/API_REFERENCE.md) — **no DRF `/api/v1/`** |
 | Workflows | [`ARCHITECTURE/WORKFLOW_ARCHITECTURE.md`](../ARCHITECTURE/WORKFLOW_ARCHITECTURE.md) |
 | Staff UI / templates | [`UI_POLISH_AUDIT.md`](../UI_POLISH_AUDIT.md) — compact forms, cards, submenu patterns (Current) |
-| VPS deploy + smoke | [`VPS_RELEASE_WAVE.md`](../VPS_RELEASE_WAVE.md) — pull, migrate, restart, smoke (Current) |
+| VPS deploy + smoke | [`VPS_RELEASE_WAVE.md`](../VPS_RELEASE_WAVE.md), [`OPERATIONS/VPS_RUNBOOK.md`](../OPERATIONS/VPS_RUNBOOK.md) — pull, migrate, restart, smoke (Current) |
 | Setup / test / deploy | [`DEVELOPMENT/SETUP_GUIDE.md`](../DEVELOPMENT/SETUP_GUIDE.md), [`TESTING_GUIDE.md`](../DEVELOPMENT/TESTING_GUIDE.md), [`DEPLOYMENT_NOTES.md`](../DEVELOPMENT/DEPLOYMENT_NOTES.md), [`DEVELOPMENT_RULES.md`](../DEVELOPMENT/DEVELOPMENT_RULES.md) |
 | Residual risks | [`CURSOR_AUDIT_REPORT.md`](CURSOR_AUDIT_REPORT.md) |
 

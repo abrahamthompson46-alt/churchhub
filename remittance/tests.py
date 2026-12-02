@@ -631,6 +631,7 @@ class RemittancePolicyTests(TestCase):
             approve_transaction(remit, self.pastor)
         batch = SimpleNamespace(
             from_unit_type="DISTRICT",
+            to_unit_type="CONFERENCE",
             from_unit_id=self.church.district_id,
             period_start=today.replace(day=1),
             period_end=today,

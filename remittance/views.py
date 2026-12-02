@@ -670,7 +670,9 @@ def _batch_can_post(user, batch, church):
         if not can_manage_finances(user) or not church:
             return False
         return str(batch.from_unit_id) == str(church.pk)
-    if batch.from_unit_type == "DISTRICT" and batch.to_unit_type == "CONFERENCE":
+    from remittance.hierarchy_posting import HIERARCHY_POST_PAIRS
+
+    if (batch.from_unit_type, batch.to_unit_type) in HIERARCHY_POST_PAIRS:
         if not can_post_settlements(user):
             return False
         return user_can_access_settlement_batch(user, batch, church=church)
@@ -692,15 +694,11 @@ def settlement_post(request, pk):
             if str(batch.from_unit_id) not in manageable:
                 raise PermissionDenied
             church = selectors.church_by_pk(batch.from_unit_id)
-    elif batch.from_unit_type == "DISTRICT":
+    elif batch.from_unit_type != "CHURCH":
         if not can_post_settlements(request.user):
             raise PermissionDenied
         if not _batch_can_post(request.user, batch, church):
             raise PermissionDenied
-    else:
-        raise PermissionDenied(
-            "Union and General Conference settlement posting is not available yet."
-        )
     if request.method == "POST":
         try:
             post_settlement_batch(batch, request.user)

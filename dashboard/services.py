@@ -817,6 +817,7 @@ def get_alerts(request, user):
 
         denom = get_user_denomination(user)
         pending_confirm = pending_inbound_confirmations_count(user)
+        settlements_incoming = reverse("remittance:settlements") + "?incoming=1"
         if pending_confirm and denom and not upward_confirm_gate_enabled(denom):
             alerts.append({
                 "level": "warning",
@@ -824,8 +825,7 @@ def get_alerts(request, user):
                     f"{pending_confirm} inbound remittance(s) unconfirmed — "
                     "upward posting is allowed (confirm gate off)."
                 ),
-                "url_name": "remittance:settlements",
-                "url_suffix": "?incoming=1",
+                "url": settlements_incoming,
             })
         elif pending_confirm and (denom is None or upward_confirm_gate_enabled(denom)):
             alerts.append({
@@ -834,8 +834,7 @@ def get_alerts(request, user):
                     f"{pending_confirm} inbound remittance(s) await confirmation "
                     "before upward settlement posting."
                 ),
-                "url_name": "remittance:settlements",
-                "url_suffix": "?incoming=1",
+                "url": settlements_incoming,
             })
 
     if can_view_risk_alerts(user):

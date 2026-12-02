@@ -810,9 +810,23 @@ def post_settlement_batch(batch, user):
     elif batch.gross_received <= 0:
         raise RemittancePolicyError("No settlement amount to post.")
     else:
-        from remittance.inbound_receipt import assert_upward_post_inbound_gate
+        from remittance.inbound_receipt import (
+            assert_upward_post_inbound_gate,
+            log_upward_post_inbound_override,
+            pending_inbound_for_upward_post,
+        )
 
+        pending = pending_inbound_for_upward_post(batch)
         assert_upward_post_inbound_gate(batch)
+        if pending:
+            count, label = pending
+            log_upward_post_inbound_override(
+                batch, user, pending_count=count, label=label
+            )
+            batch._inbound_gate_warning = (
+                f"{count} {label} still unconfirmed — posted because the "
+                f"institution confirm gate is off."
+            )
         _post_hierarchy_settlement(batch, user)
 
     batch.status = "POSTED"

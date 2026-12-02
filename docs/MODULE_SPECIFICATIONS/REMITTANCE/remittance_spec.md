@@ -125,7 +125,7 @@ Note: thin wrappers of some welfare functions also exist on `services.py` for co
 
 Views also accept `manage_finances` on some finance/policy gates.
 
-**Institution:** `Denomination.remittance_block_upward_without_confirm` (System settings) — when **on** (default), upward settlement post requires confirmed inbound receipts for the period.
+**Institution:** `Denomination.remittance_block_upward_without_confirm` (System settings) — when **on** (default), upward settlement post requires confirmed inbound receipts for the period. When **off**, posting is allowed; `FinancialAuditLog` records `upward_post_inbound_override`, the UI flashes a warning, and the dashboard banner notes unconfirmed inbound items.
 
 **Current:** District remittance **payment** (`transactions:record_remittance`) requires `manage_finances`. Default SECRETARY does **not** have that code (receipts/expenses remain). Hierarchy and treasury still do. The remittance desk (`dashboard:cutoff`) is **read** for `view_dashboard_finance` / `run_cutoff` / `manage_finances` (nav and GET match). Saving a cut-off snapshot still requires `manage_finances` or `run_cutoff`. Default **District Treasurer** has `post_settlements` (confirm inbound church remittances and post district→conference batches) but not `manage_finances` (cannot record church payment or save a cut-off snapshot). Re-seed with `python manage.py seed_permissions --reset` to apply on existing databases.
 

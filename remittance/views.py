@@ -701,8 +701,13 @@ def settlement_post(request, pk):
             raise PermissionDenied
     if request.method == "POST":
         try:
-            post_settlement_batch(batch, request.user)
+            posted = post_settlement_batch(batch, request.user)
             flash_success(request, "Settlement batch posted.")
+            warn = getattr(posted, "_inbound_gate_warning", None)
+            if warn:
+                from church_system.flash import flash_warning
+
+                flash_warning(request, warn, title="Confirm gate off")
         except RemittancePolicyError as exc:
             flash_exception(request, exc)
     desk = resolve_settlement_desk(request.user, request, church=church)

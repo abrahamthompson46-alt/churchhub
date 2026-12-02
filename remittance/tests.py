@@ -607,6 +607,68 @@ class RemittancePolicyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Confirm received")
 
+    def test_upward_post_override_when_gate_off(self):
+        from types import SimpleNamespace
+
+        from remittance.hierarchy_posting import upward_confirm_gate_enabled
+        from remittance.inbound_receipt import (
+            log_upward_post_inbound_override,
+            pending_inbound_for_upward_post,
+        )
+        from sitecontrol.models import Denomination
+
+        today = timezone.now().date()
+        txn = record_receipt(
+            church=self.church,
+            created_by=self.treasurer,
+            tithe_amount=Decimal("30.00"),
+            payment_account_type="BANK",
+        )
+        approve_transaction(txn, self.pastor)
+        remit = record_district_remittance(
+            church=self.church,
+            created_by=self.treasurer,
+            amount=Decimal("0.00"),
+            payment_account_type="BANK",
+            month_date=today,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            approve_transaction(remit, self.pastor)
+        batch = SimpleNamespace(
+            pk="00000000-0000-0000-0000-000000000099",
+            from_unit_type="DISTRICT",
+            to_unit_type="CONFERENCE",
+            from_unit_id=self.church.district_id,
+            period_start=today.replace(day=1),
+            period_end=today,
+        )
+        self.assertIsNotNone(pending_inbound_for_upward_post(batch))
+        from church_system.denomination_scope import get_church_denomination
+
+        denom = get_church_denomination(self.church)
+        if isinstance(denom, Denomination):
+            pass
+        elif denom is not None:
+            denom = Denomination.objects.filter(pk=getattr(denom, "pk", denom)).first()
+        if denom:
+            denom.remittance_block_upward_without_confirm = False
+            denom.save(update_fields=["remittance_block_upward_without_confirm"])
+            self.assertFalse(upward_confirm_gate_enabled(denom))
+        log_upward_post_inbound_override(
+            batch,
+            self.pastor,
+            pending_count=1,
+            label="church remittance payment(s)",
+        )
+        from transactions.models import FinancialAuditLog
+
+        self.assertTrue(
+            FinancialAuditLog.objects.filter(
+                church=self.church,
+                details__upward_post_inbound_override=True,
+            ).exists()
+        )
+
     def test_district_post_blocked_until_church_receipt_confirmed(self):
         from types import SimpleNamespace
 

@@ -808,6 +808,36 @@ def get_alerts(request, user):
                 "url": reverse("budgets:list") + f"?year={year}&level=CHURCH&view=working",
             })
 
+    from permissions.checks import can_post_settlements as _can_post_settlements
+
+    if _can_post_settlements(user):
+        from church_system.denomination_scope import get_user_denomination
+        from remittance.hierarchy_posting import upward_confirm_gate_enabled
+        from remittance.inbound_receipt import pending_inbound_confirmations_count
+
+        denom = get_user_denomination(user)
+        pending_confirm = pending_inbound_confirmations_count(user)
+        if pending_confirm and denom and not upward_confirm_gate_enabled(denom):
+            alerts.append({
+                "level": "warning",
+                "text": (
+                    f"{pending_confirm} inbound remittance(s) unconfirmed — "
+                    "upward posting is allowed (confirm gate off)."
+                ),
+                "url_name": "remittance:settlements",
+                "url_suffix": "?incoming=1",
+            })
+        elif pending_confirm and (denom is None or upward_confirm_gate_enabled(denom)):
+            alerts.append({
+                "level": "warning",
+                "text": (
+                    f"{pending_confirm} inbound remittance(s) await confirmation "
+                    "before upward settlement posting."
+                ),
+                "url_name": "remittance:settlements",
+                "url_suffix": "?incoming=1",
+            })
+
     if can_view_risk_alerts(user):
         from intelligence.selectors import open_alerts_count, open_high_alerts_count
 

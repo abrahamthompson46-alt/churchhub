@@ -107,19 +107,12 @@ def unconfirmed_inbound_for_district_period(district_id, period_start, period_en
     )
 
 
-def assert_upward_post_inbound_gate(batch) -> None:
-    """When enabled on the denomination, block upward post until inbound receipts are confirmed."""
-    from remittance.hierarchy_posting import (
-        denomination_for_batch,
-        pair_supported,
-        upward_confirm_gate_enabled,
-    )
+def pending_inbound_for_upward_post(batch):
+    """Return (count, label) when unconfirmed inbound items affect an upward post."""
+    from remittance.hierarchy_posting import pair_supported
 
     if not pair_supported(batch):
-        return
-    denomination = denomination_for_batch(batch)
-    if not upward_confirm_gate_enabled(denomination):
-        return
+        return None
     if batch.from_unit_type == "DISTRICT":
         pending = unconfirmed_inbound_for_district_period(
             batch.from_unit_id, batch.period_start, batch.period_end
@@ -134,10 +127,53 @@ def assert_upward_post_inbound_gate(batch) -> None:
         )
         label = "inbound settlement(s)"
     if pending:
-        raise RemittancePolicyError(
-            f"{pending} {label} still await confirmation for this period. "
-            f"Open Settlement Desk → Incoming and confirm before posting upward."
-        )
+        return pending, label
+    return None
+
+
+def assert_upward_post_inbound_gate(batch) -> None:
+    """When enabled on the denomination, block upward post until inbound receipts are confirmed."""
+    from remittance.hierarchy_posting import (
+        denomination_for_batch,
+        upward_confirm_gate_enabled,
+    )
+
+    pending = pending_inbound_for_upward_post(batch)
+    if not pending:
+        return
+    count, label = pending
+    if not upward_confirm_gate_enabled(denomination_for_batch(batch)):
+        return
+    raise RemittancePolicyError(
+        f"{count} {label} still await confirmation for this period. "
+        f"Open Settlement Desk → Incoming and confirm before posting upward."
+    )
+
+
+def log_upward_post_inbound_override(batch, user, *, pending_count, label) -> None:
+    """Audit when upward post proceeds with unconfirmed inbound (gate off)."""
+    from remittance.hierarchy_posting import any_church_under_unit
+
+    church = any_church_under_unit(batch.from_unit_type, batch.from_unit_id)
+    if church is None:
+        return
+    from transactions.services import _log_audit
+
+    _log_audit(
+        church,
+        "UPDATE",
+        user,
+        details={
+            "upward_post_inbound_override": True,
+            "batch_id": str(batch.pk),
+            "pending_count": pending_count,
+            "pending_label": label,
+            "from_unit_type": batch.from_unit_type,
+            "to_unit_type": batch.to_unit_type,
+            "period_start": batch.period_start.isoformat(),
+            "period_end": batch.period_end.isoformat(),
+        },
+    )
 
 
 def assert_district_ready_for_upward_post(batch) -> None:

@@ -924,6 +924,10 @@ def post_settlement_batch(batch, user):
     elif batch.gross_received <= 0:
         raise RemittancePolicyError("No settlement amount to post.")
     else:
+        if batch.from_unit_type == "DISTRICT":
+            from remittance.inbound_receipt import assert_district_ready_for_upward_post
+
+            assert_district_ready_for_upward_post(batch)
         _post_hierarchy_settlement(batch, user)
 
     batch.status = "POSTED"
@@ -938,12 +942,21 @@ def post_settlement_batch(batch, user):
         except Exception:
             pass
     elif batch.from_unit_type == "DISTRICT":
-        try:
-            from remittance.notifications import notify_hierarchy_settlement_posted
+        posted_batch = batch
 
-            notify_hierarchy_settlement_posted(batch)
-        except Exception:
-            pass
+        def _district_posted_notify():
+            try:
+                from remittance.inbound_receipt import (
+                    create_inbound_receipt_for_posted_hierarchy_batch,
+                )
+                from remittance.notifications import notify_hierarchy_settlement_posted
+
+                create_inbound_receipt_for_posted_hierarchy_batch(posted_batch)
+                notify_hierarchy_settlement_posted(posted_batch)
+            except Exception:
+                pass
+
+        db_transaction.on_commit(_district_posted_notify)
     return batch
 
 

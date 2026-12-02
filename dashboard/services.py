@@ -210,7 +210,7 @@ def get_remittance_desk(church, user=None, *, view_month=None):
     approvals_url = reverse("transactions:pending_approvals")
     can_open_day = bool(user and can_manage_working_day(user))
 
-    return {
+    payload = {
         "as_of": as_of,
         "month_start": month_start,
         "period_label": month_start.strftime("%B %Y"),
@@ -236,6 +236,12 @@ def get_remittance_desk(church, user=None, *, view_month=None):
         "approvals_url": approvals_url,
         "idempotency_key": f"remit-{church.pk}-{month_start.strftime('%Y-%m')}-{uuid4().hex[:12]}",
     }
+    from remittance.month_close import build_month_close_checklist
+
+    payload["month_close_steps"] = build_month_close_checklist(
+        church, user, month_start=month_start, desk=payload
+    )
+    return payload
 
 
 def get_dashboard_role(user):
@@ -1022,6 +1028,24 @@ def get_action_queue(request, user):
             "report_key": report_key,
             "icon": icon,
         })
+
+    from permissions.checks import can_post_settlements
+
+    if can_post_settlements(user):
+        from remittance.inbound_receipt import pending_inbound_confirmations_count
+
+        pending_confirm = pending_inbound_confirmations_count(user)
+        if pending_confirm:
+            _add(
+                "high",
+                "Confirm remittances",
+                "Inbound church or hierarchy payments await bank confirmation",
+                kind="remittance_confirm",
+                count=pending_confirm,
+                url_name="remittance:settlements",
+                url_suffix="?incoming=1",
+                icon="bi-bank",
+            )
 
     if can_approve_transactions(user) and church_ids:
         pending = selectors.pending_transactions_for_churches_count(church_ids)

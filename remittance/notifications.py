@@ -90,7 +90,7 @@ def notify_district_remittance_payment_approved(transaction, *, approved_by):
         f"Remittance received — {church.name}",
         f"{church.name} completed a district remittance payment of {amount:.2f} "
         f"for {month_label} (approved by {approved_by.get_full_name() or approved_by.username}). "
-        f"Confirm receipt on the settlement desk once funds are in the district account.",
+        "Confirm receipt on the settlement desk once funds are in the district account.",
         category="FINANCE",
         action_url=url,
         event_key=f"remittance.payment.{transaction.pk}",
@@ -112,6 +112,26 @@ def notify_inbound_receipt_confirmed(receipt):
         category="FINANCE",
         action_url=url,
         event_key=f"remittance.confirm.{receipt.pk}",
+    )
+
+
+def notify_inbound_receipt_disputed(receipt):
+    """Notify church treasurer when district disputes a remittance receipt."""
+    if not receipt.source_church_id or not receipt.transaction_id:
+        return None
+    maker = receipt.transaction.created_by
+    if not maker or not maker.is_active:
+        return None
+    url = reverse("transactions:transaction_detail", args=[receipt.transaction_id])
+    month_label = receipt.remittance_month.strftime("%B %Y")
+    return notify_user(
+        maker,
+        f"Remittance disputed — {receipt.source_church.name}",
+        f"District disputed the {receipt.amount:.2f} remittance for {month_label}. "
+        f"Reason: {receipt.confirmation_notes[:200]}",
+        category="FINANCE",
+        action_url=url,
+        event_key=f"remittance.dispute.{receipt.pk}",
     )
 
 
@@ -168,7 +188,8 @@ def notify_hierarchy_settlement_posted(batch):
         recipients,
         "District settlement posted",
         f"{batch.get_offering_type_display()} district settlement "
-        f"({batch.period_start} to {batch.period_end}) posted: gross {batch.gross_received:.2f}.",
+        f"({batch.period_start} to {batch.period_end}) posted: gross {batch.gross_received:.2f}. "
+        f"Confirm receipt once funds are in the conference account.",
         category="FINANCE",
         action_url=url,
         event_key=f"settlement.posted.{batch.pk}",

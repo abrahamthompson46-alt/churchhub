@@ -221,6 +221,7 @@ def settlement_desk_summary(desk_type, desk_id, church_ids):
             "outgoing_draft": 0,
             "church_draft": 0,
             "church_posted_mtd_gross": Decimal("0.00"),
+            "pending_confirmations": 0,
         }
     incoming_posted = SettlementBatch.objects.filter(
         to_unit_type=desk_type,
@@ -252,11 +253,15 @@ def settlement_desk_summary(desk_type, desk_id, church_ids):
             ).aggregate(total=Sum("gross_received"))["total"]
             or Decimal("0.00")
         )
+    pending_confirmations = pending_inbound_receipts_for_unit(
+        desk_type, desk_id, limit=None
+    ).count()
     return {
         "incoming_posted": incoming_posted,
         "outgoing_draft": outgoing_draft,
         "church_draft": church_draft,
         "church_posted_mtd_gross": church_posted_mtd_gross,
+        "pending_confirmations": pending_confirmations,
     }
 
 
@@ -663,9 +668,9 @@ def cases_by_status_counts(cases_qs):
 
 
 def pending_inbound_receipts_for_unit(unit_type, unit_id, *, limit=50):
-    if not unit_id or unit_type != "DISTRICT":
+    if not unit_id:
         return RemittanceInboundReceipt.objects.none()
-    return (
+    qs = (
         RemittanceInboundReceipt.objects.filter(
             recipient_unit_type=unit_type,
             recipient_unit_id=unit_id,
@@ -675,9 +680,27 @@ def pending_inbound_receipts_for_unit(unit_type, unit_id, *, limit=50):
             "source_church",
             "transaction",
             "transaction__created_by",
+            "settlement_batch",
+            "settlement_batch__created_by",
         )
-        .order_by("-created_at")[:limit]
+        .order_by("-created_at")
     )
+    if limit is None:
+        return qs
+    return qs[:limit]
+
+
+def unconfirmed_church_inbound_count(district_id, period_start, period_end):
+    if not district_id:
+        return 0
+    return RemittanceInboundReceipt.objects.filter(
+        recipient_unit_type="DISTRICT",
+        recipient_unit_id=district_id,
+        source_church__isnull=False,
+        status=RemittanceInboundReceipt.STATUS_PENDING,
+        remittance_month__gte=period_start.replace(day=1),
+        remittance_month__lte=period_end,
+    ).count()
 
 
 def inbound_receipt_for_update(pk):
@@ -687,6 +710,8 @@ def inbound_receipt_for_update(pk):
             "source_church",
             "transaction",
             "transaction__created_by",
+            "settlement_batch",
+            "settlement_batch__created_by",
         )
         .get(pk=pk)
     )

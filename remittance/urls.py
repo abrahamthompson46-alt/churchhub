@@ -16,6 +16,11 @@ urlpatterns = [
         views.inbound_receipt_confirm,
         name="inbound_receipt_confirm",
     ),
+    path(
+        "inbound-receipts/<uuid:pk>/dispute/",
+        views.inbound_receipt_dispute,
+        name="inbound_receipt_dispute",
+    ),
     path("welfare/", views.welfare_index, name="welfare"),
     path("welfare/member/<uuid:member_id>/", views.member_welfare_statement, name="member_welfare"),
     path("welfare/cases/<uuid:pk>/", views.welfare_case_detail, name="welfare_case_detail"),

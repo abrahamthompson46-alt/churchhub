@@ -99,7 +99,9 @@ Views no longer call remittance model managers / `filter_by_church` directly; jo
 
 **`remittance/period_pack.py`:** `build_settlement_period_pack` (posted batches + linked journals + REMIT payments).
 
-**`remittance/inbound_receipt.py`:** `create_inbound_receipt_for_approved_remittance`, `confirm_inbound_receipt` (district `post_settlements`, maker-checker on confirm).
+**`remittance/inbound_receipt.py`:** `create_inbound_receipt_for_approved_remittance`, `create_inbound_receipt_for_posted_hierarchy_batch` (district→conference), `confirm_inbound_receipt`, `dispute_inbound_receipt`, `assert_district_ready_for_upward_post`.
+
+**`remittance/month_close.py`:** `build_month_close_checklist` on the remittance desk.
 
 **`remittance/welfare_services.py`:** contribution/ledger, case lifecycle (create, review, approve, reject, cancel, disburse), manual contribution, statements, dashboard KPIs, `can_view_member_welfare`.
 
@@ -137,6 +139,7 @@ Views also accept `manage_finances` on some finance/policy gates.
 | `policies/add/`, `policies/<uuid>/edit/` | policy CRUD |
 | `settlements/`, `settlements/pack/`, `settlements/<uuid>/post/` | settlements + hierarchy Settlement Desk + period pack |
 | `inbound-receipts/<uuid>/confirm/` | `inbound_receipt_confirm` (POST, district bank receipt) |
+| `inbound-receipts/<uuid>/dispute/` | `inbound_receipt_dispute` (POST) |
 | `welfare/`, `welfare/member/<uuid>/` | welfare index / member statement |
 | `welfare/cases/<uuid>/`, `…/action/` | case detail / actions |
 

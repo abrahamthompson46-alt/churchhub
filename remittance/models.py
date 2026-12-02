@@ -183,14 +183,32 @@ class RemittanceInboundReceipt(models.Model):
     source_church = models.ForeignKey(
         "organization.Church",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="remittance_outbound_receipts",
     )
+    source_unit_type = models.CharField(
+        max_length=30,
+        choices=RemittancePolicy.UNIT_TYPES,
+        blank=True,
+        default="",
+    )
+    source_unit_id = models.UUIDField(null=True, blank=True, db_index=True)
     recipient_unit_type = models.CharField(max_length=30, choices=RemittancePolicy.UNIT_TYPES)
     recipient_unit_id = models.UUIDField(db_index=True)
     transaction = models.OneToOneField(
         "transactions.Transaction",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="remittance_inbound_receipt",
+    )
+    settlement_batch = models.OneToOneField(
+        SettlementBatch,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="inbound_receipt",
     )
     remittance_month = models.DateField(help_text="First day of the remitted calendar month")
     amount = models.DecimalField(max_digits=14, decimal_places=2)
@@ -211,11 +229,25 @@ class RemittanceInboundReceipt(models.Model):
     confirmation_notes = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        super().clean()
+        has_trx = self.transaction_id is not None
+        has_batch = self.settlement_batch_id is not None
+        if has_trx == has_batch:
+            raise ValidationError(
+                "Exactly one of transaction or settlement_batch must be set."
+            )
+        if self.source_church_id is None and not (self.source_unit_type and self.source_unit_id):
+            raise ValidationError(
+                "Set source_church or source_unit_type and source_unit_id."
+            )
+
     class Meta:
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["recipient_unit_type", "recipient_unit_id", "status"]),
             models.Index(fields=["source_church", "remittance_month"]),
+            models.Index(fields=["source_unit_type", "source_unit_id", "status"]),
         ]
 
 

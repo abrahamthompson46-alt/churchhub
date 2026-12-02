@@ -74,6 +74,76 @@ def create_inbound_receipt_for_approved_remittance(transaction):
     return receipt
 
 
+@db_transaction.atomic
+def create_inbound_receipt_for_posted_hierarchy_batch(batch):
+    """Conference (or higher) confirms district settlement posting."""
+    if batch.status != "POSTED":
+        return None
+    if batch.from_unit_type != "DISTRICT" or batch.to_unit_type != "CONFERENCE":
+        return None
+    if hasattr(batch, "inbound_receipt"):
+        return batch.inbound_receipt
+    amount = batch.remit_amount
+    if amount <= 0:
+        return None
+    month = batch.period_start.replace(day=1)
+    return repo.create_inbound_receipt(
+        source_unit_type=batch.from_unit_type,
+        source_unit_id=batch.from_unit_id,
+        recipient_unit_type=batch.to_unit_type,
+        recipient_unit_id=batch.to_unit_id,
+        settlement_batch=batch,
+        remittance_month=month,
+        amount=amount,
+        status=RemittanceInboundReceipt.STATUS_PENDING,
+    )
+
+
+def unconfirmed_inbound_for_district_period(district_id, period_start, period_end) -> int:
+    return selectors.unconfirmed_church_inbound_count(
+        district_id, period_start, period_end
+    )
+
+
+def assert_district_ready_for_upward_post(batch) -> None:
+    """Block district→conference post while church remits await district confirmation."""
+    if batch.from_unit_type != "DISTRICT":
+        return
+    pending = unconfirmed_inbound_for_district_period(
+        batch.from_unit_id, batch.period_start, batch.period_end
+    )
+    if pending:
+        raise RemittancePolicyError(
+            f"{pending} church remittance payment(s) still await district confirmation "
+            f"for this period. Confirm inbound remittances on the Settlement Desk first."
+        )
+
+
+def pending_inbound_confirmations_count(user) -> int:
+    from permissions.checks import can_post_settlements
+    from remittance.settlement_desk import list_settlement_desks
+
+    if not user or not user.is_authenticated or not can_post_settlements(user):
+        return 0
+    church = getattr(user, "church", None)
+    total = 0
+    for desk in list_settlement_desks(user, church=church):
+        total += selectors.pending_inbound_receipts_for_unit(
+            desk.unit_type, desk.unit_id, limit=None
+        ).count()
+    return total
+
+
+def inbound_receipt_source_label(receipt) -> str:
+    from remittance.services import resolve_unit_label
+
+    if receipt.source_church_id:
+        return receipt.source_church.name
+    if receipt.source_unit_type and receipt.source_unit_id:
+        return resolve_unit_label(receipt.source_unit_type, receipt.source_unit_id)
+    return "—"
+
+
 def can_confirm_inbound_receipt(user, receipt) -> bool:
     from permissions.checks import can_post_settlements
 
@@ -90,11 +160,29 @@ def can_confirm_inbound_receipt(user, receipt) -> bool:
         church=receipt.source_church,
     ):
         return False
-    # Sending church treasurer must not confirm their own payment.
-    maker_id = receipt.transaction.created_by_id
+    maker_id = None
+    if receipt.transaction_id:
+        maker_id = receipt.transaction.created_by_id
+    elif receipt.settlement_batch_id:
+        maker_id = receipt.settlement_batch.created_by_id
     if maker_id and user.pk == maker_id:
         return False
     return True
+
+
+def can_dispute_inbound_receipt(user, receipt) -> bool:
+    from permissions.checks import can_post_settlements
+
+    if not can_post_settlements(user):
+        return False
+    if receipt.status != RemittanceInboundReceipt.STATUS_PENDING:
+        return False
+    return unit_in_user_scope(
+        user,
+        receipt.recipient_unit_type,
+        receipt.recipient_unit_id,
+        church=receipt.source_church,
+    )
 
 
 @db_transaction.atomic
@@ -110,25 +198,54 @@ def confirm_inbound_receipt(receipt, user, *, notes=""):
         locked,
         update_fields=["status", "confirmed_by", "confirmed_at", "confirmation_notes"],
     )
-    from transactions.services import _log_audit
+    if locked.transaction_id and locked.source_church_id:
+        from transactions.services import _log_audit
 
-    _log_audit(
-        locked.source_church,
-        "UPDATE",
-        user,
-        transaction=locked.transaction,
-        details={
-            "inbound_receipt_confirm": True,
-            "receipt_id": str(locked.pk),
-            "amount": str(locked.amount),
-            "month": locked.remittance_month.isoformat(),
-            "notes": locked.confirmation_notes[:500],
-        },
-    )
+        _log_audit(
+            locked.source_church,
+            "UPDATE",
+            user,
+            transaction=locked.transaction,
+            details={
+                "inbound_receipt_confirm": True,
+                "receipt_id": str(locked.pk),
+                "amount": str(locked.amount),
+                "month": locked.remittance_month.isoformat(),
+                "notes": locked.confirmation_notes[:500],
+            },
+        )
     confirmed = locked
 
     def _notify():
-        notify_inbound_receipt_confirmed(confirmed)
+        if confirmed.source_church_id:
+            notify_inbound_receipt_confirmed(confirmed)
+
+    db_transaction.on_commit(_notify)
+    return locked
+
+
+@db_transaction.atomic
+def dispute_inbound_receipt(receipt, user, *, reason=""):
+    reason = (reason or "").strip()
+    if len(reason) < 5:
+        raise RemittancePolicyError("Enter a short reason for the dispute (at least 5 characters).")
+    locked = selectors.inbound_receipt_for_update(receipt.pk)
+    if not can_dispute_inbound_receipt(user, locked):
+        raise RemittancePolicyError("You cannot dispute this remittance receipt.")
+    locked.status = RemittanceInboundReceipt.STATUS_DISPUTED
+    locked.confirmed_by = user
+    locked.confirmed_at = timezone.now()
+    locked.confirmation_notes = reason[:2000]
+    repo.save_inbound_receipt(
+        locked,
+        update_fields=["status", "confirmed_by", "confirmed_at", "confirmation_notes"],
+    )
+    from remittance.notifications import notify_inbound_receipt_disputed
+
+    disputed = locked
+
+    def _notify():
+        notify_inbound_receipt_disputed(disputed)
 
     db_transaction.on_commit(_notify)
     return locked

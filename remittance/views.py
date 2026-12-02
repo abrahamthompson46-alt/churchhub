@@ -321,18 +321,23 @@ def settlement_list(request):
         desk_summary = selectors.settlement_desk_summary(
             desk.unit_type, desk.unit_id, manageable_ids
         )
-        if desk.unit_type == "DISTRICT":
-            from remittance.inbound_receipt import can_confirm_inbound_receipt
+        from remittance.inbound_receipt import (
+            can_confirm_inbound_receipt,
+            can_dispute_inbound_receipt,
+            inbound_receipt_source_label,
+        )
 
-            for receipt in selectors.pending_inbound_receipts_for_unit(
-                desk.unit_type, desk.unit_id
-            ):
-                pending_inbound_rows.append(
-                    {
-                        "receipt": receipt,
-                        "can_confirm": can_confirm_inbound_receipt(request.user, receipt),
-                    }
-                )
+        for receipt in selectors.pending_inbound_receipts_for_unit(
+            desk.unit_type, desk.unit_id
+        ):
+            pending_inbound_rows.append(
+                {
+                    "receipt": receipt,
+                    "from_label": inbound_receipt_source_label(receipt),
+                    "can_confirm": can_confirm_inbound_receipt(request.user, receipt),
+                    "can_dispute": can_dispute_inbound_receipt(request.user, receipt),
+                }
+            )
     elif church:
         batches = list(
             selectors.settlements_for_church(
@@ -723,6 +728,29 @@ def inbound_receipt_confirm(request, pk):
             notes=request.POST.get("notes", ""),
         )
         flash_success(request, "Remittance receipt confirmed.")
+    except RemittancePolicyError as exc:
+        flash_exception(request, exc)
+    desk = resolve_settlement_desk(request.user, request, church=church)
+    return redirect(_settlements_redirect(desk, tab="incoming"))
+
+
+@_settlement_access
+def inbound_receipt_dispute(request, pk):
+    from remittance.inbound_receipt import dispute_inbound_receipt
+
+    church = get_active_church(request)
+    if request.method != "POST":
+        raise PermissionDenied
+    if not can_post_settlements(request.user):
+        raise PermissionDenied
+    receipt = selectors.get_inbound_receipt_for_user(request.user, pk, church=church)
+    try:
+        dispute_inbound_receipt(
+            receipt,
+            request.user,
+            reason=request.POST.get("reason", ""),
+        )
+        flash_success(request, "Remittance receipt marked as disputed.")
     except RemittancePolicyError as exc:
         flash_exception(request, exc)
     desk = resolve_settlement_desk(request.user, request, church=church)

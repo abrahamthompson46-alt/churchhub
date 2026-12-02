@@ -607,6 +607,37 @@ class RemittancePolicyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Confirm received")
 
+    def test_district_post_blocked_until_church_receipt_confirmed(self):
+        from types import SimpleNamespace
+
+        from remittance.inbound_receipt import assert_district_ready_for_upward_post
+
+        today = timezone.now().date()
+        txn = record_receipt(
+            church=self.church,
+            created_by=self.treasurer,
+            tithe_amount=Decimal("50.00"),
+            payment_account_type="BANK",
+        )
+        approve_transaction(txn, self.pastor)
+        remit = record_district_remittance(
+            church=self.church,
+            created_by=self.treasurer,
+            amount=Decimal("0.00"),
+            payment_account_type="BANK",
+            month_date=today,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            approve_transaction(remit, self.pastor)
+        batch = SimpleNamespace(
+            from_unit_type="DISTRICT",
+            from_unit_id=self.church.district_id,
+            period_start=today.replace(day=1),
+            period_end=today,
+        )
+        with self.assertRaises(RemittancePolicyError):
+            assert_district_ready_for_upward_post(batch)
+
     def test_draft_settlement_does_not_block_bank_remittance(self):
         txn = record_receipt(
             church=self.church,

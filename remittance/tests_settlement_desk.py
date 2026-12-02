@@ -148,6 +148,30 @@ class SettlementDeskTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Settlement Desk")
 
+    def test_settlement_desk_with_invalid_inbound_query_does_not_500(self):
+        user = User.objects.create_user(
+            username="district_bad_inbound",
+            password="pass12345",
+            role=UserRole.DISTRICT_PASTOR,
+            church=self.church,
+            denomination=self.denom,
+        )
+        apply_org_scope(
+            user,
+            role=UserRole.DISTRICT_PASTOR,
+            scope_level=OrgScopeLevel.DISTRICT,
+            church=self.church,
+            district=self.district,
+            denomination=self.denom,
+        )
+        self.client.login(username="district_bad_inbound", password="pass12345")
+        desk = f"DISTRICT:{self.district.pk}"
+        resp = self.client.get(
+            reverse("remittance:settlements")
+            + f"?desk={desk}&inbound=not-a-valid-uuid"
+        )
+        self.assertEqual(resp.status_code, 200)
+
     def test_conference_desk_drafts_from_district_when_no_union(self):
         from django.utils import timezone
 

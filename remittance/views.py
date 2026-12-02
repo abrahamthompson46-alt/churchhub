@@ -240,20 +240,19 @@ def settlement_list(request):
     inbound_focus = (request.GET.get("inbound") or "").strip()
     focus_receipt = None
     if inbound_focus:
+        from django.core.exceptions import ValidationError
         from django.http import Http404
 
         try:
             focus_receipt = selectors.get_inbound_receipt_for_user(
                 request.user, inbound_focus, church=church
             )
-        except Http404:
+        except (Http404, ValidationError):
             inbound_focus = ""
             focus_receipt = None
 
     desk = resolve_settlement_desk(request.user, request, church=church)
     if focus_receipt:
-        from remittance.settlement_desk import list_settlement_desks
-
         for candidate in list_settlement_desks(request.user, church=church):
             if (
                 candidate.unit_type == focus_receipt.recipient_unit_type

@@ -718,17 +718,14 @@ def unconfirmed_inbound_to_recipient(
 
 
 def inbound_receipt_for_update(pk):
-    return (
-        RemittanceInboundReceipt.objects.select_for_update()
-        .select_related(
-            "source_church",
-            "transaction",
-            "transaction__created_by",
-            "settlement_batch",
-            "settlement_batch__created_by",
-        )
+    """Lock the receipt row for update without problematic outer joins."""
+    # Lock only the main table row
+    receipt = (
+        RemittanceInboundReceipt.objects
+        .select_for_update(of=['self'])  # Lock only this table
         .get(pk=pk)
     )
+    return receipt
 
 
 def get_inbound_receipt_for_user(user, pk, *, church=None):

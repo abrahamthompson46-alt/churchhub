@@ -73,42 +73,50 @@
     {% endif %}
 
     {% if desk.month_close_steps %}
-    <div class="panel mb-3">
-        <div class="panel-header">Month close — {{ desk.period_label }}</div>
-        <div class="panel-body">
-            <ol class="list-group list-group-numbered small mb-0">
+    <div class="data-card mb-3">
+        <div class="data-card__header px-3 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="fw-semibold">Month close — {{ desk.period_label }}</span>
+            <span class="small text-muted">Follow in order · bank remittance is the cash step</span>
+        </div>
+        <div class="px-3 py-3" aria-label="Month close checklist">
+            <ul class="remittance-close-steps list-unstyled mb-0">
                 {% for step in desk.month_close_steps %}
-                <li class="list-group-item d-flex justify-content-between align-items-start border-0 px-0 py-2">
-                    <div>
-                        <strong>{{ step.label }}</strong>
-                        {% if step.state == "done" %}
-                        <span class="badge bg-success ms-1">Done</span>
-                        {% elif step.state == "active" %}
-                        <span class="badge bg-warning text-dark ms-1">Next</span>
-                        {% elif step.state == "optional" %}
-                        <span class="badge bg-secondary ms-1">Optional</span>
-                        {% endif %}
+                <li class="remittance-close-step remittance-close-step--{{ step.state|default:'pending' }}">
+                    <div class="remittance-close-step__marker" aria-hidden="true">{{ forloop.counter }}</div>
+                    <div class="remittance-close-step__body">
+                        <div class="remittance-close-step__title">
+                            <span class="fw-semibold">{{ step.label }}</span>
+                            {% if step.state == "done" %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">Done</span>
+                            {% elif step.state == "active" %}
+                            <span class="badge bg-warning text-dark ms-1">Next</span>
+                            {% elif step.state == "optional" %}
+                            <span class="badge bg-secondary-subtle text-secondary ms-1">Optional</span>
+                            {% endif %}
+                        </div>
                         <p class="small text-muted mb-0">{{ step.detail }}</p>
                     </div>
                     {% if step.url %}
-                    <a class="btn btn-sm btn-outline-primary" href="{{ step.url }}">Open</a>
+                    <div class="remittance-close-step__action">
+                        <a class="btn btn-sm btn-outline-primary" href="{{ step.url }}">Open</a>
+                    </div>
                     {% endif %}
                 </li>
                 {% endfor %}
-            </ol>
+            </ul>
         </div>
     </div>
     {% endif %}
 
     {% if cutoff %}
-    <div class="panel">
-        <div class="panel-header">
-            Breakdown
+    <div class="data-card">
+        <div class="data-card__header px-3 py-2 border-bottom d-flex align-items-center gap-2">
+            <span class="fw-semibold">Breakdown</span>
             {% if not cutoff_persisted %}
-            <span class="badge bg-secondary ms-2">Live</span>
+            <span class="badge bg-secondary">Live</span>
             {% endif %}
         </div>
-        <div class="panel-body">
+        <div class="px-3 py-3">
             <dl class="row mb-0">
                 <dt class="col-sm-4">Tithe payable</dt>
                 <dd class="col-sm-8 text-currency">{% if desk %}{{ desk.live_tithe|floatformat:money_decimal_places|intcomma }}{% else %}{{ cutoff.total_tithe|floatformat:money_decimal_places|intcomma }}{% endif %}</dd>

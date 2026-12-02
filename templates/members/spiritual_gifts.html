@@ -6,31 +6,55 @@
 <div class="page-container page-shell">
     {% if can_manage_spiritual_gifts %}
     {% url 'members:spiritual_gift_add' as gift_url %}
-    {% include "includes/page_header.html" with page_subtitle="Members" page_title="Spiritual Gifts" action_url=gift_url action_label="Add Gift Type" %}
+    {% include "includes/page_header.html" with page_subtitle="Members" page_title="Spiritual Gifts" page_description="Gift types for member profiles and ministry planning." action_url=gift_url action_label="Add Gift Type" %}
     {% else %}
-    {% include "includes/page_header.html" with page_subtitle="Members" page_title="Spiritual Gifts" %}
+    {% include "includes/page_header.html" with page_subtitle="Members" page_title="Spiritual Gifts" page_description="Gift types configured for your congregation." %}
     {% endif %}
 
-    <div class="row g-3">
-        {% for g in gifts %}
-        <div class="col-md-4">
-            <div class="panel h-100">
-                <div class="panel-body">
-                    <h6 class="mb-1">{{ g.name }}</h6>
-                    <p class="small text-muted mb-0">{{ g.description|default:"—" }}</p>
-                </div>
-            </div>
+    <div class="data-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Gift</th>
+                        <th scope="col" class="d-none d-md-table-cell">Description</th>
+                        <th scope="col" class="text-end text-nowrap" style="width: 7rem;">Members</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in gifts %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="spiritual-gift-icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
+                                <strong class="mb-0">{{ g.name }}</strong>
+                            </div>
+                            {% if g.description %}
+                            <p class="small text-muted mb-0 d-md-none">{{ g.description|truncatewords:14 }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted d-none d-md-table-cell">
+                            {% if g.description %}{{ g.description|truncatewords:18 }}{% else %}<span class="text-muted">No description yet</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <span class="chip{% if not g.members_total %} chip--muted{% endif %}">{{ g.members_total }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">
+                            {% if can_manage_spiritual_gifts %}
+                            {% url 'members:spiritual_gift_add' as gift_url %}
+                            {% include "includes/empty_state.html" with icon="bi-gift" message="No gift types defined." action_url=gift_url action_label="Add first gift type" %}
+                            {% else %}
+                            {% include "includes/empty_state.html" with icon="bi-gift" message="No gift types defined." %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-        {% empty %}
-        <div class="col-12">
-            {% if can_manage_spiritual_gifts %}
-            {% url 'members:spiritual_gift_add' as gift_url %}
-            {% include "includes/empty_state.html" with icon="bi-gift" message="No gift types defined." %}
-            {% else %}
-            {% include "includes/empty_state.html" with icon="bi-gift" message="No gift types defined." %}
-            {% endif %}
-        </div>
-        {% endfor %}
     </div>
 </div>
 {% endblock %}

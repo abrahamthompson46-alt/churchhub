@@ -700,7 +700,12 @@ def active_leadership_roles_for_member_church(member, church):
 
 
 def spiritual_gifts_qs(request):
-    return filter_by_church(SpiritualGift.objects.all(), request)
+    return filter_by_church(
+        SpiritualGift.objects.annotate(
+            members_total=Count("member_assignments", distinct=True)
+        ),
+        request,
+    )
 
 
 def gift_assignment_for_member(member, assignment_id):

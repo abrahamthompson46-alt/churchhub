@@ -4896,6 +4896,87 @@ main .page-container,
   line-height: 1.45;
 }
 
+.remittance-close-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.remittance-close-step {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  gap: 0.75rem 1rem;
+  align-items: start;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--ch-border, #e9ecef);
+}
+.remittance-close-step:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.remittance-close-step:first-child {
+  padding-top: 0;
+}
+.remittance-close-step__marker {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  background: var(--ch-bg-subtle, #f1f3f5);
+  color: var(--ch-text-muted, #6c757d);
+  border: 1px solid var(--ch-border, #dee2e6);
+}
+.remittance-close-step--done .remittance-close-step__marker {
+  background: rgba(var(--bs-success-rgb, 25, 135, 84), 0.12);
+  color: var(--bs-success, #198754);
+  border-color: rgba(var(--bs-success-rgb, 25, 135, 84), 0.35);
+}
+.remittance-close-step--active .remittance-close-step__marker {
+  background: var(--ch-primary, #0d6efd);
+  color: #fff;
+  border-color: var(--ch-primary, #0d6efd);
+}
+.remittance-close-step__body {
+  min-width: 0;
+}
+.remittance-close-step__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-bottom: 0.15rem;
+}
+.remittance-close-step__action {
+  align-self: center;
+}
+@media (max-width: 575.98px) {
+  .remittance-close-step {
+    grid-template-columns: 2.25rem 1fr;
+  }
+  .remittance-close-step__action {
+    grid-column: 2;
+    justify-self: start;
+    padding-bottom: 0.25rem;
+  }
+}
+
+.spiritual-gift-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ch-radius-sm, 0.375rem);
+  background: var(--ch-bg-subtle, #f4f6f8);
+  color: var(--ch-primary, #0d6efd);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
 .cc-funnel-metrics {
     display: flex;
     flex-wrap: wrap;

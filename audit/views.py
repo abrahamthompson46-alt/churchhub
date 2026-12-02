@@ -40,6 +40,16 @@ def controls_home(request):
             limit=15,
             privacy=True,
         )
+    from permissions.checks import can_view_remittance
+
+    remittance_posture = None
+    if can_view_remittance(request.user):
+        from remittance.controls_posture import build_remittance_controls_posture
+
+        remittance_posture = build_remittance_controls_posture(
+            request.user, request=request, days=summary["days"]
+        )
+
     return render(
         request,
         "audit/controls_home.html",
@@ -49,6 +59,7 @@ def controls_home(request):
             "can_detail": can_detail,
             "can_export": can_export_enterprise_audit(request.user),
             "can_risk": can_view_risk_alerts(request.user),
+            "remittance_posture": remittance_posture,
         },
     )
 

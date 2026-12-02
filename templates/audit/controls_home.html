@@ -18,6 +18,68 @@
         </div>
     </section>
 
+    {% if remittance_posture %}
+    <div class="data-card member-directory-card mb-3">
+        <div class="data-card__header member-directory-card__header px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="member-directory-card__title">Remittance posture ({{ remittance_posture.days }} days)</span>
+            <a href="{{ remittance_posture.settlements_incoming_url }}" class="btn btn-sm btn-outline-primary">Settlement incoming</a>
+        </div>
+        <section class="cc-kpi-grid px-3 py-2 mb-0" aria-label="Remittance KPIs">
+            <div class="cc-kpi-card cc-kpi-card--compact">
+                <span class="cc-kpi-card__label">Confirm gate</span>
+                <span class="cc-kpi-card__value small">{% if remittance_posture.gate_enabled %}On (block){% else %}Off (warn){% endif %}</span>
+            </div>
+            <div class="cc-kpi-card cc-kpi-card--compact">
+                <span class="cc-kpi-card__label">Pending confirm</span>
+                <span class="cc-kpi-card__value {% if remittance_posture.pending_inbound %}text-warning{% endif %}">{{ remittance_posture.pending_inbound }}</span>
+            </div>
+            <div class="cc-kpi-card cc-kpi-card--compact">
+                <span class="cc-kpi-card__label">Disputed</span>
+                <span class="cc-kpi-card__value {% if remittance_posture.disputed_count %}text-danger{% endif %}">{{ remittance_posture.disputed_count }}</span>
+            </div>
+            <div class="cc-kpi-card cc-kpi-card--compact">
+                <span class="cc-kpi-card__label">Gate overrides</span>
+                <span class="cc-kpi-card__value {% if remittance_posture.override_count %}text-warning{% endif %}">{{ remittance_posture.override_count }}</span>
+            </div>
+        </section>
+        {% if not remittance_posture.gate_enabled %}
+        <p class="small text-muted px-3 mb-2">Confirm gate is off — upward posts may proceed with audit overrides. <a href="{{ remittance_posture.system_settings_url }}">System settings</a></p>
+        {% endif %}
+        {% if remittance_posture.recent_disputed or remittance_posture.recent_overrides %}
+        <div class="table-responsive border-top">
+            <table class="table table-sm table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>When</th>
+                        <th>From / church</th>
+                        <th class="text-end">Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in remittance_posture.recent_disputed %}
+                    <tr>
+                        <td><span class="badge bg-danger-subtle text-danger">Disputed</span></td>
+                        <td class="text-muted small">{{ row.receipt.confirmed_at|date:"j M Y" }}</td>
+                        <td class="small">{{ row.from_label }} · {{ row.month|date:"M Y" }} · {{ row.amount|floatformat:2 }}</td>
+                        <td class="small text-end text-muted">{{ row.notes }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% for row in remittance_posture.recent_overrides %}
+                    <tr>
+                        <td><span class="badge bg-warning-subtle text-dark">Override</span></td>
+                        <td class="text-muted small">{{ row.when|date:"j M Y" }}</td>
+                        <td class="small">{{ row.church.name }} · {{ row.pending_count }} {{ row.label }}</td>
+                        <td class="small text-end text-muted">{{ row.actor.get_full_name|default:row.actor.username|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
     {% if can_detail %}
     <p class="mb-3 d-flex flex-wrap gap-2 align-items-center">
         <a href="{% url 'audit:event_list' %}" class="btn btn-primary btn-sm">Open audit events</a>

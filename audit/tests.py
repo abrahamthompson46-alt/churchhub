@@ -145,6 +145,13 @@ class EnterpriseAuditFoundationTests(TestCase):
         detail = client.get(reverse("audit:event_detail", args=[event.pk]))
         self.assertEqual(detail.status_code, 403)
 
+    def test_controls_home_shows_remittance_posture(self):
+        client = self._login("aud_dt")
+        home = client.get(reverse("audit:controls_home"))
+        self.assertEqual(home.status_code, 200)
+        self.assertIsNotNone(home.context.get("remittance_posture"))
+        self.assertContains(home, "Remittance posture")
+
     def test_controls_home_shows_recent_activity_for_treasurer(self):
         create_audit_log(church=self.church, action="APPROVE", user=self.treasury)
         client = self._login("aud_dt")

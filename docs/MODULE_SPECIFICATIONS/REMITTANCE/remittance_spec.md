@@ -103,6 +103,8 @@ Views no longer call remittance model managers / `filter_by_church` directly; jo
 
 **`remittance/month_close.py`:** `build_month_close_checklist` on the remittance desk.
 
+**`remittance/controls_posture.py`:** `build_remittance_controls_posture` — Enterprise controls summary (pending confirm, disputes, gate overrides).
+
 **`remittance/welfare_services.py`:** contribution/ledger, case lifecycle (create, review, approve, reject, cancel, disburse), manual contribution, statements, dashboard KPIs, `can_view_member_welfare`.
 
 Note: thin wrappers of some welfare functions also exist on `services.py` for convenience.

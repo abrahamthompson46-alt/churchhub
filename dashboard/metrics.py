@@ -45,6 +45,35 @@ def aggregate_remittance_mtd(manageable_qs, finance_church_ids, month_start_date
     return selectors.sum_remittance_payable_mtd_for_churches(churches, month_start_date)
 
 
+def aggregate_giving_and_ie_mtd_per_church_business_month(churches):
+    """Sum MTD giving/income/expense using each church's open business month."""
+    totals = {
+        "mtd_tithe": Decimal("0"),
+        "mtd_combined": Decimal("0"),
+        "mtd_income": Decimal("0"),
+        "mtd_expense": Decimal("0"),
+        "mtd_net": Decimal("0"),
+    }
+    from dashboard.finance_period import church_finance_as_of
+
+    for church in churches:
+        month_start = church_finance_as_of(church).replace(day=1)
+        part = aggregate_giving_and_ie_mtd([church.pk], month_start)
+        for key in totals:
+            totals[key] += part[key]
+    return totals
+
+
+def aggregate_remittance_mtd_per_church_business_month(manageable_qs, churches) -> Decimal:
+    from dashboard.finance_period import church_finance_as_of
+
+    total = Decimal("0")
+    for church in churches:
+        month_start = church_finance_as_of(church).replace(day=1)
+        total += selectors.sum_remittance_payable_mtd_for_churches([church], month_start)
+    return total
+
+
 def aggregate_member_count(church_ids) -> int:
     if not church_ids:
         return 0
@@ -107,10 +136,15 @@ def build_executive_finance_bundle(
     period_label,
     compliance,
     finance_scope="scope",
+    scope_churches=None,
 ):
     """Shared KPI dict for executive strip and widgets."""
-    agg = aggregate_giving_and_ie_mtd(finance_church_ids, month_start_date)
-    mtd_remit = aggregate_remittance_mtd(manageable, finance_church_ids, month_start_date)
+    if finance_scope == "scope" and scope_churches:
+        agg = aggregate_giving_and_ie_mtd_per_church_business_month(scope_churches)
+        mtd_remit = aggregate_remittance_mtd_per_church_business_month(manageable, scope_churches)
+    else:
+        agg = aggregate_giving_and_ie_mtd(finance_church_ids, month_start_date)
+        mtd_remit = aggregate_remittance_mtd(manageable, finance_church_ids, month_start_date)
     pending_txn = selectors.pending_transactions_for_churches_count(list(church_ids))
     member_count = aggregate_member_count(church_ids)
     result = {
@@ -132,6 +166,8 @@ def build_executive_finance_bundle(
         "locked_periods": compliance.get("locked_periods", 0),
         "action_items": pending_txn + compliance.get("overdue_count", 0),
     }
+    if not month_start_date:
+        return result
     return attach_finance_deltas(result, finance_church_ids, month_start_date)
 
 

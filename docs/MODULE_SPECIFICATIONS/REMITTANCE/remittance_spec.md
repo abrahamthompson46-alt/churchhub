@@ -103,7 +103,9 @@ Views no longer call remittance model managers / `filter_by_church` directly; jo
 
 **`remittance/month_close.py`:** `build_month_close_checklist` on the remittance desk.
 
-**`remittance/controls_posture.py`:** `build_remittance_controls_posture` — Enterprise controls summary (pending confirm, disputes, gate overrides).
+**`remittance/controls_posture.py`:** `build_remittance_controls_posture` — Enterprise controls summary (pending confirm, disputes, gate overrides). CSV export via `audit:remittance_posture_export` (scoped; audit event logged).
+
+**Dashboard MTD (Current):** congregation KPIs use the **open working day’s calendar month** (`dashboard/finance_period.py`), not the server clock. Mission Control rollup sums each church’s business month when “All churches” is selected.
 
 **`remittance/welfare_services.py`:** contribution/ledger, case lifecycle (create, review, approve, reject, cancel, disburse), manual contribution, statements, dashboard KPIs, `can_view_member_welfare`.
 

@@ -151,6 +151,14 @@ class EnterpriseAuditFoundationTests(TestCase):
         self.assertEqual(home.status_code, 200)
         self.assertIsNotNone(home.context.get("remittance_posture"))
         self.assertContains(home, "Remittance posture")
+        self.assertContains(home, "Export CSV")
+
+    def test_remittance_posture_export_csv(self):
+        client = self._login("aud_dt")
+        response = client.get(reverse("audit:remittance_posture_export"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv")
+        self.assertIn(b"record_type", response.content)
 
     def test_controls_home_shows_recent_activity_for_treasurer(self):
         create_audit_log(church=self.church, action="APPROVE", user=self.treasury)

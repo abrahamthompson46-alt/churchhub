@@ -22,7 +22,12 @@
     <div class="data-card member-directory-card mb-3">
         <div class="data-card__header member-directory-card__header px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
             <span class="member-directory-card__title">Remittance posture ({{ remittance_posture.days }} days)</span>
-            <a href="{{ remittance_posture.settlements_incoming_url }}" class="btn btn-sm btn-outline-primary">Settlement incoming</a>
+            <span class="d-flex flex-wrap gap-2">
+                <a href="{{ remittance_posture.settlements_incoming_url }}" class="btn btn-sm btn-outline-primary">Settlement incoming</a>
+                {% if remittance_posture.export_url %}
+                <a href="{{ remittance_posture.export_url }}" class="btn btn-sm btn-outline-secondary">Export CSV</a>
+                {% endif %}
+            </span>
         </div>
         <section class="cc-kpi-grid px-3 py-2 mb-0" aria-label="Remittance KPIs">
             <div class="cc-kpi-card cc-kpi-card--compact">

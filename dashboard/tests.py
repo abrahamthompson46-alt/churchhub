@@ -1672,3 +1672,107 @@ class DashboardScopeAndWidgetTests(DashboardTestMixin, TestCase):
         self.assertIn("January", by_id["mtd_tithe"]["hint"])
         self.assertTrue(response.context.get("chart_has_activity"))
         self.assertIn("Jan 2026", response.context["trend_labels"])
+
+    def test_subtree_kpis_use_per_church_business_month(self):
+        from datetime import date
+
+        from accounts.mfa import SESSION_MFA_VERIFIED
+        from dashboard.metrics import build_executive_finance_bundle
+        from permissions.services import ensure_permission_matrix
+
+        ensure_permission_matrix()
+        from datetime import date as date_type
+
+        from remittance.models import RemittancePolicy
+        from remittance.services import ensure_default_policies_for_church
+
+        church_b = Church.objects.create(
+            district=self.district, code="C2", name="August Church"
+        )
+        ensure_default_policies_for_church(church_b)
+        ensure_default_policies_for_church(self.church)
+        RemittancePolicy.objects.filter(unit_type="CHURCH", unit_id=church_b.pk).update(
+            effective_from=date_type(2025, 1, 1)
+        )
+        RemittancePolicy.objects.filter(unit_type="CHURCH", unit_id=self.church.pk).update(
+            effective_from=date_type(2025, 1, 1)
+        )
+        aug = date(2026, 8, 10)
+        pastor_b = User.objects.create_user(
+            username="aug_pastor",
+            password="pass12345",
+            role=UserRole.LOCAL_PASTOR,
+            church=church_b,
+        )
+        pastor_a = User.objects.create_user(
+            username="dec_pastor",
+            password="pass12345",
+            role=UserRole.LOCAL_PASTOR,
+            church=self.church,
+        )
+        treasury_b = User.objects.create_user(
+            username="aug_treas",
+            password="pass12345",
+            role=UserRole.TREASURY,
+            church=church_b,
+        )
+        treasury = User.objects.create_user(
+            username="dist_treasury",
+            password="pass12345",
+            role=UserRole.DISTRICT_TREASURY,
+            church=self.church,
+        )
+        from permissions.org_scope import apply_org_scope
+
+        apply_org_scope(
+            treasury,
+            role=UserRole.DISTRICT_TREASURY,
+            church=self.church,
+            district=self.district,
+        )
+        treasury.save()
+        open_working_day(church_b, aug, pastor_b)
+        aug_txn = record_receipt(
+            church=church_b,
+            created_by=treasury_b,
+            tithe_amount=Decimal("55.00"),
+            combined_amount=Decimal("0"),
+            income_amount=Decimal("0"),
+        )
+        approve_transaction(aug_txn, pastor_b)
+
+        dec = timezone.localdate().replace(day=15)
+        open_working_day(self.church, dec, pastor_a)
+        treas_a = User.objects.create_user(
+            username="dec_treas",
+            password="pass12345",
+            role=UserRole.TREASURY,
+            church=self.church,
+        )
+        dec_txn = record_receipt(
+            church=self.church,
+            created_by=treas_a,
+            tithe_amount=Decimal("99.00"),
+            combined_amount=Decimal("0"),
+            income_amount=Decimal("0"),
+        )
+        approve_transaction(dec_txn, pastor_a)
+
+        from permissions.scoping import get_manageable_churches
+
+        manageable = get_manageable_churches(treasury)
+        church_ids = list(manageable.values_list("id", flat=True))
+        scope_churches = list(manageable.filter(pk__in=church_ids))
+        bundle = build_executive_finance_bundle(
+            church_ids=church_ids,
+            finance_church_ids=church_ids,
+            finance_scope_label="scope",
+            manageable=manageable,
+            month_start_date=None,
+            period_label="Mixed business months",
+            compliance={"overdue_count": 0, "locked_periods": 0},
+            finance_scope="scope",
+            scope_churches=scope_churches,
+        )
+        self.assertEqual(bundle["mtd_tithe"], Decimal("154.00"))
+        self.assertEqual(bundle["period_label"], "Mixed business months")

@@ -11,6 +11,7 @@ from permissions.checks import (
     can_export_enterprise_audit,
     can_view_enterprise_audit,
     can_view_enterprise_controls,
+    can_view_remittance,
     can_view_risk_alerts,
     permission_required,
 )
@@ -62,6 +63,35 @@ def controls_home(request):
             "remittance_posture": remittance_posture,
         },
     )
+
+
+@login_required
+@permission_required("view_enterprise_controls")
+def remittance_posture_export(request):
+    """Scoped CSV of disputed inbound receipts and confirm-gate override audits."""
+    if not can_view_remittance(request.user):
+        raise PermissionDenied
+    from remittance.controls_posture import remittance_controls_export_rows
+
+    try:
+        days = int(request.GET.get("days", 30))
+    except (TypeError, ValueError):
+        days = 30
+    days = max(1, min(days, 366))
+    headers, rows = remittance_controls_export_rows(request.user, days=days)
+    from audit.services import emit_event
+
+    emit_event(
+        domain="REMITTANCE",
+        action="export_controls_posture",
+        actor=request.user,
+        object_type="remittance_controls_csv",
+        object_label=f"remittance controls ({days}d)",
+        after={"row_count": len(rows), "days": days},
+    )
+    filename = f"remittance-controls-{days}d.csv"
+    response = export_table_csv(headers, rows, filename=filename)
+    return response
 
 
 @login_required

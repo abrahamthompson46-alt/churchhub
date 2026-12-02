@@ -78,8 +78,13 @@ def build_remittance_controls_posture(user, *, request=None, days=30) -> dict:
             }
         )
 
+    export_url = ""
+    if request is not None:
+        export_url = reverse("audit:remittance_posture_export") + f"?days={days}"
+
     return {
         "days": days,
+        "export_url": export_url,
         "gate_enabled": upward_confirm_gate_enabled(denom),
         "pending_inbound": pending,
         "disputed_count": disputed_qs.count(),
@@ -90,3 +95,78 @@ def build_remittance_controls_posture(user, *, request=None, days=30) -> dict:
         "settlements_incoming_url": reverse("remittance:settlements") + "?incoming=1",
         "system_settings_url": reverse("accounts:system_settings"),
     }
+
+
+def remittance_controls_export_rows(user, *, days=30):
+    """CSV rows: disputed inbound receipts + upward-post gate overrides."""
+    from remittance.hierarchy_posting import upward_confirm_gate_enabled
+    from remittance.inbound_receipt import inbound_receipt_source_label
+    from remittance.models import RemittanceInboundReceipt
+    from transactions.models import FinancialAuditLog
+    from church_system.denomination_scope import get_user_denomination
+
+    since = timezone.now() - timedelta(days=days)
+    churches = get_manageable_churches(user)
+    denied = not churches.exists()
+
+    disputed_qs = RemittanceInboundReceipt.objects.filter(
+        status=RemittanceInboundReceipt.STATUS_DISPUTED,
+    ).select_related("source_church", "transaction", "settlement_batch", "confirmed_by")
+    if not denied:
+        disputed_qs = disputed_qs.filter(source_church__in=churches)
+    else:
+        disputed_qs = RemittanceInboundReceipt.objects.none()
+
+    overrides_qs = FinancialAuditLog.objects.filter(
+        details__upward_post_inbound_override=True,
+        created_at__gte=since,
+    ).select_related("performed_by", "church")
+    if not denied:
+        overrides_qs = overrides_qs.filter(church__in=churches)
+    else:
+        overrides_qs = FinancialAuditLog.objects.none()
+
+    denom = get_user_denomination(user)
+    gate = "on" if upward_confirm_gate_enabled(denom) else "off"
+    rows = []
+    for receipt in disputed_qs.order_by("remittance_month", "source_church__name"):
+        rows.append(
+            [
+                "disputed_inbound",
+                receipt.confirmed_at.strftime("%Y-%m-%d %H:%M:%S") if receipt.confirmed_at else "",
+                inbound_receipt_source_label(receipt),
+                receipt.source_church.name if receipt.source_church_id else "",
+                receipt.remittance_month.strftime("%Y-%m"),
+                f"{receipt.amount:.2f}",
+                receipt.confirmation_notes or "",
+                receipt.confirmed_by.get_username() if receipt.confirmed_by_id else "",
+                gate,
+            ]
+        )
+    for log in overrides_qs.order_by("-created_at"):
+        details = log.details or {}
+        rows.append(
+            [
+                "upward_post_override",
+                log.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+                details.get("pending_label", ""),
+                log.church.name if log.church_id else "",
+                "",
+                "",
+                f"pending={details.get('pending_count', '')} batch={details.get('batch_id', '')}",
+                log.performed_by.get_username() if log.performed_by_id else "",
+                gate,
+            ]
+        )
+    headers = [
+        "record_type",
+        "occurred_at",
+        "source_label",
+        "church",
+        "remittance_month",
+        "amount",
+        "notes",
+        "actor",
+        "confirm_gate",
+    ]
+    return headers, rows

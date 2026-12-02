@@ -281,21 +281,21 @@ def _month_bounds(now=None):
 
 def _church_finance_as_of(church):
     """Posting month for KPIs: open working day, else last closed day, else today."""
-    from transactions.services import get_working_day_status
+    from dashboard.finance_period import church_finance_as_of
 
-    status = get_working_day_status(church)
-    if status.get("working_date"):
-        return status["working_date"]
-    last = status.get("last_closed")
-    if last is not None:
-        return last.date
-    return timezone.localdate()
+    return church_finance_as_of(church)
 
 
 def finance_as_of_date(scope):
     """Business date for dashboard money KPIs and the 6-month chart."""
+    from dashboard.finance_period import church_finance_as_of, finance_as_of_for_churches
+    from organization.models import Church
+
     if scope and getattr(scope, "level", None) == "CHURCH" and scope.primary_church:
-        return _church_finance_as_of(scope.primary_church)
+        return church_finance_as_of(scope.primary_church)
+    if scope and getattr(scope, "level", None) == "SUBTREE" and scope.church_ids:
+        churches = Church.objects.filter(pk__in=scope.church_ids)
+        return finance_as_of_for_churches(churches)
     return timezone.localdate()
 
 
@@ -1005,18 +1005,23 @@ def get_executive_kpis(
     elif not church_ids:
         return None
 
+    scope_churches = None
     if active_church is not None and active_church.pk in set(church_ids):
         finance_church_ids = [active_church.pk]
         finance_scope_label = active_church.name
         finance_scope = "church"
         as_of = _church_finance_as_of(active_church)
+        month_start_date = as_of.replace(day=1)
+        period_label = as_of.strftime("%B %Y")
     else:
+        from dashboard.finance_period import finance_period_label_for_churches
+
         finance_church_ids = church_ids
         finance_scope_label = f"{len(church_ids)} churches"
         finance_scope = "scope"
-        as_of = timezone.localdate()
-
-    month_start_date = as_of.replace(day=1)
+        scope_churches = list(manageable.filter(pk__in=church_ids))
+        period_label, month_start_date = finance_period_label_for_churches(scope_churches)
+        as_of = month_start_date if month_start_date else timezone.localdate()
 
     if compliance is None:
         compliance = get_compliance_snapshot(
@@ -1031,9 +1036,10 @@ def get_executive_kpis(
         finance_scope_label=finance_scope_label,
         manageable=manageable,
         month_start_date=month_start_date,
-        period_label=as_of.strftime("%B %Y"),
+        period_label=period_label,
         compliance=compliance,
         finance_scope=finance_scope,
+        scope_churches=scope_churches,
     )
 
 
@@ -1812,7 +1818,17 @@ def build_home_context(request):
     if finance_bundle is None and scope.church_ids:
         manageable = get_manageable_churches(user)
         church_ids = list(scope.church_ids)
-        month_start_date = as_of.replace(day=1)
+        scope_churches = None
+        if scope.level == "CHURCH" and scope.primary_church:
+            month_start_date = as_of.replace(day=1)
+            period_label = as_of.strftime("%B %Y")
+            finance_scope = "church"
+        else:
+            from dashboard.finance_period import finance_period_label_for_churches
+
+            scope_churches = list(manageable.filter(pk__in=church_ids))
+            period_label, month_start_date = finance_period_label_for_churches(scope_churches)
+            finance_scope = "scope"
         compliance = {}
         if show_finance:
             compliance = get_compliance_snapshot(
@@ -1825,9 +1841,10 @@ def build_home_context(request):
                 finance_scope_label=scope.finance_scope_label,
                 manageable=manageable,
                 month_start_date=month_start_date,
-                period_label=as_of.strftime("%B %Y"),
+                period_label=period_label,
                 compliance=compliance or {"overdue_count": 0, "locked_periods": 0},
-                finance_scope="church" if scope.level == "CHURCH" else "scope",
+                finance_scope=finance_scope,
+                scope_churches=scope_churches,
             )
         elif show_members:
             finance_bundle = {

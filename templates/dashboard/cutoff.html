@@ -73,19 +73,19 @@
     {% endif %}
 
     {% if desk.month_close_steps %}
-    <div class="data-card mb-3">
+    <div class="data-card mb-2 month-close-wizard" id="month-close-wizard">
         <div class="data-card__header px-3 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span class="fw-semibold">Month close — {{ desk.period_label }}</span>
-            <span class="small text-muted">Follow in order · bank remittance is the cash step</span>
+            <span class="fw-semibold small">Month close — {{ desk.period_label }}</span>
+            <span class="small text-muted">Ordered steps · cash step is bank remittance</span>
         </div>
-        <div class="px-3 py-3" aria-label="Month close checklist">
-            <ul class="remittance-close-steps list-unstyled mb-0">
+        <div class="px-2 py-2" aria-label="Month close checklist">
+            <ul class="remittance-close-steps remittance-close-steps--compact list-unstyled mb-0">
                 {% for step in desk.month_close_steps %}
-                <li class="remittance-close-step remittance-close-step--{{ step.state|default:'pending' }}">
+                <li id="month-close-step-{{ step.key }}" class="remittance-close-step remittance-close-step--{{ step.state|default:'pending' }}{% if month_close_focus == step.key %} remittance-close-step--focus{% elif step.state == 'active' and not month_close_focus %} remittance-close-step--focus{% endif %}">
                     <div class="remittance-close-step__marker" aria-hidden="true">{{ forloop.counter }}</div>
                     <div class="remittance-close-step__body">
                         <div class="remittance-close-step__title">
-                            <span class="fw-semibold">{{ step.label }}</span>
+                            <span class="fw-semibold small">{{ step.label }}</span>
                             {% if step.state == "done" %}
                             <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">Done</span>
                             {% elif step.state == "active" %}
@@ -95,10 +95,13 @@
                             {% endif %}
                         </div>
                         <p class="small text-muted mb-0">{{ step.detail }}</p>
+                        {% if step.actor_hint %}
+                        <p class="small text-muted mb-0 mt-1"><i class="bi bi-person-check"></i> {{ step.actor_hint }}</p>
+                        {% endif %}
                     </div>
                     {% if step.url %}
                     <div class="remittance-close-step__action">
-                        <a class="btn btn-sm btn-outline-primary" href="{{ step.url }}">Open</a>
+                        <a class="btn btn-sm btn-primary" href="{{ step.url }}">Open</a>
                     </div>
                     {% endif %}
                 </li>
@@ -106,6 +109,14 @@
             </ul>
         </div>
     </div>
+    {% if month_close_focus %}
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var el = document.getElementById("month-close-step-{{ month_close_focus }}");
+      if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    </script>
+    {% endif %}
     {% endif %}
 
     {% if cutoff %}

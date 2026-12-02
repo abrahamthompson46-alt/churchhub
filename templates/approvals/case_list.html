@@ -3,7 +3,7 @@
 {% block title %}Approval cases — {{ institution_display_name|default:"ChurchHub" }}{% endblock %}
 
 {% block content %}
-<div class="page-container page-shell">
+<div class="page-container page-shell page-shell--finance-desk">
     {% include "includes/page_header.html" with page_subtitle="Controls" page_title="Approval cases" page_description="Maker-checker cases wrap existing journal approval. Receipt auto-approve is unchanged." %}
     <p class="mb-3">
         {% if can_manage_policy %}<a class="btn btn-sm btn-outline-primary" href="{% url 'approvals:policy' %}">Step policy</a>{% endif %}

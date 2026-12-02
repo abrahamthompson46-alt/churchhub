@@ -295,6 +295,7 @@ def cutoff(request):
             return redirect("dashboard:cutoff")
 
         desk = get_remittance_desk(church, request.user, view_month=view_month)
+        month_close_focus = (request.GET.get("step") or "").strip()[:40]
         return render(request, "dashboard/cutoff.html", {
             "monthly_total": desk["live_total"],
             "remaining": desk["remaining"],
@@ -304,6 +305,7 @@ def cutoff(request):
             "can_remit": desk["can_remit"],
             "desk": desk,
             "idempotency_key": desk["idempotency_key"],
+            "month_close_focus": month_close_focus,
         })
     except Exception as exc:
         flash_exception(request, exc, title="Remittance desk unavailable")

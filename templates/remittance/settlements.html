@@ -219,7 +219,7 @@
                                 <button type="submit" class="btn btn-sm btn-primary">Confirm received</button>
                             </form>
                             {% elif row.viewer_is_maker %}
-                            <span class="text-muted small text-end d-inline-block" style="max-width: 14rem;">You recorded this church payment. Another district officer must confirm bank receipt.</span>
+                            <span class="text-muted small text-end d-inline-block" style="max-width: 16rem;">You recorded this payment. A different district officer must confirm (demo: <strong>board.district</strong>).</span>
                             {% elif row.can_dispute %}
                             <form method="post" action="{% url 'remittance:inbound_receipt_dispute' row.receipt.pk %}" class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
                                 {% csrf_token %}

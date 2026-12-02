@@ -13,6 +13,14 @@ def _inbound_confirm_url(receipt):
     return inbound_confirm_settlements_url(receipt=receipt)
 
 
+def _user_can_confirm_inbound(user, receipt) -> bool:
+    if not user or not receipt:
+        return False
+    from remittance.inbound_receipt import can_confirm_inbound_receipt
+
+    return can_confirm_inbound_receipt(user, receipt)
+
+
 def build_month_close_checklist(church, user, *, month_start, desk: dict) -> list[dict]:
     """
     Ordered steps for closing remittance for a calendar month at the church.
@@ -112,14 +120,25 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
             confirm_detail = "District disputed — resolve with district treasurer."
         else:
             confirm_state = "active"
-            confirm_detail = "District must confirm funds received."
+            confirm_detail = "District must confirm funds in bank (separate officer)."
+        confirm_url = ""
+        actor_hint = ""
+        if receipt and receipt.status == RemittanceInboundReceipt.STATUS_PENDING:
+            if _user_can_confirm_inbound(user, receipt):
+                confirm_url = _inbound_confirm_url(receipt)
+            else:
+                actor_hint = (
+                    "Sign in as a district treasurer who did not record this payment "
+                    "(demo: board.district)."
+                )
         steps.append(
             {
                 "key": "district_confirm",
                 "label": "District confirms receipt",
                 "detail": confirm_detail,
                 "state": confirm_state,
-                "url": _inbound_confirm_url(receipt) if desk.get("can_settle") and receipt else "",
+                "url": confirm_url,
+                "actor_hint": actor_hint,
             }
         )
 

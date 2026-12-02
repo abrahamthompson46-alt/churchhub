@@ -107,6 +107,14 @@ class Command(BaseCommand):
                 )
             except Church.DoesNotExist as exc:
                 raise CommandError(f"No church with code {code!r}.") from exc
+        demo = (
+            Church.objects.select_related("district")
+            .filter(name__icontains="DEMO")
+            .order_by("code")
+            .first()
+        )
+        if demo:
+            return demo
         church = Church.objects.select_related("district").order_by("code").first()
         if not church:
             raise CommandError("No churches in database.")

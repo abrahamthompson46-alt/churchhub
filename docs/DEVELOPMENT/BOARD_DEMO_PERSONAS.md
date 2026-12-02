@@ -7,6 +7,8 @@ Idempotent management command for **maker–checker** remittance demos.
 ```bash
 python manage.py seed_board_demo_personas
 python manage.py seed_board_demo_personas --church-code TC01
+
+With no `--church-code`, prefers a church whose name contains **DEMO**, else the first church by code.
 ```
 
 Creates (if missing):

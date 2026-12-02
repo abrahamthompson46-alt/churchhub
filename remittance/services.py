@@ -1,5 +1,6 @@
 """Remittance policy resolution and offering split posting."""
 
+from datetime import date
 from decimal import Decimal
 
 from django.db.models import Sum
@@ -185,6 +186,7 @@ def ensure_default_settlement_policies(unit_type, unit_id, user=None):
             application_scope=row["application_scope"],
             retain_percent=Decimal(row["retain_percent"]),
             remit_percent=Decimal(row["remit_percent"]),
+            effective_from=date(1990, 1, 1),
             created_by=user,
             notes=f"Default {unit_type.lower()} settlement policy",
         )

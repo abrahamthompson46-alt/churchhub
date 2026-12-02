@@ -18,6 +18,7 @@ def build_remittance_controls_posture(user, *, request=None, days=30) -> dict:
     from church_system.denomination_scope import get_user_denomination
     from remittance.hierarchy_posting import upward_confirm_gate_enabled
     from remittance.inbound_receipt import (
+        inbound_confirm_settlements_url,
         inbound_receipt_source_label,
         pending_inbound_confirmations_count,
     )
@@ -92,7 +93,7 @@ def build_remittance_controls_posture(user, *, request=None, days=30) -> dict:
         "desk_count": len(desks),
         "recent_disputed": recent_disputed,
         "recent_overrides": recent_overrides,
-        "settlements_incoming_url": reverse("remittance:settlements") + "?incoming=1",
+        "settlements_incoming_url": inbound_confirm_settlements_url(user, church=church),
         "system_settings_url": reverse("accounts:system_settings"),
     }
 

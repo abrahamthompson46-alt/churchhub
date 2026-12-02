@@ -12,6 +12,7 @@ from permissions.services import ensure_permission_matrix
 from remittance.cross_path import (
     bank_remit_blocked_months,
     default_church_settlement_period,
+    month_end,
 )
 from remittance.forms import SettlementDraftForm
 from sitecontrol.models import Denomination
@@ -49,6 +50,14 @@ class SettlementPeriodSmartTests(TestCase):
             church=cls.church,
         )
 
+    def test_default_period_is_full_calendar_month(self):
+        today = timezone.localdate()
+        start, end = default_church_settlement_period(self.church, today)
+        month = today.replace(day=1)
+        expected_end = month_end(month)
+        self.assertEqual(start, month)
+        self.assertEqual(end, expected_end)
+
     def test_default_period_shifts_when_current_month_bank_remitted(self):
         today = timezone.localdate()
         open_working_day(self.church, today, self.treasurer)
@@ -84,10 +93,19 @@ class SettlementPeriodSmartTests(TestCase):
         form = SettlementDraftForm(
             data={
                 "offering_type": "TITHE",
-                "period_start": date(today.year, today.month, 1),
-                "period_end": today,
+                "settlement_month": today.strftime("%Y-%m"),
             },
             church=self.church,
         )
         self.assertFalse(form.is_valid())
         self.assertIn("bank remittance", str(form.errors).lower())
+
+    def test_draft_form_expands_month_to_full_period(self):
+        today = timezone.localdate()
+        form = SettlementDraftForm(
+            data={"offering_type": "TITHE", "settlement_month": "2026-05"},
+            church=self.church,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["period_start"], date(2026, 5, 1))
+        self.assertEqual(form.cleaned_data["period_end"], date(2026, 5, 31))

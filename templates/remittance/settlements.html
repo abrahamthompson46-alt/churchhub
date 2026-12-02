@@ -93,12 +93,8 @@
                 </select>
             </div>
             <div>
-                <label class="form-label small text-muted mb-1">Period from</label>
-                <input type="date" name="period_from" class="form-control form-control-sm" style="max-width:9.5rem;" value="{% if period_from %}{{ period_from|date:'Y-m-d' }}{% endif %}">
-            </div>
-            <div>
-                <label class="form-label small text-muted mb-1">Period to</label>
-                <input type="date" name="period_to" class="form-control form-control-sm" style="max-width:9.5rem;" value="{% if period_to %}{{ period_to|date:'Y-m-d' }}{% endif %}">
+                <label class="form-label small text-muted mb-1">Month</label>
+                <input type="month" name="period_month" class="form-control form-control-sm" style="max-width:10rem;" value="{{ period_month|default:pack_month }}" title="Show batches for a full calendar month">
             </div>
             <div>
                 <button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button>
@@ -114,7 +110,7 @@
             {% if draft_blocked_months %}
             <div class="alert alert-info py-2 small mb-3" role="status">
                 <strong>Bank remittance already recorded</strong> for {{ draft_blocked_months|join:", " }}.
-                Settlement drafts cannot include those months — use a shorter period (e.g. one open month) or record cash only on the <a href="{% url 'dashboard:cutoff' %}">Remittance desk</a>.
+                Choose an earlier <strong>month</strong> for settlement, or record cash only on the <a href="{% url 'dashboard:cutoff' %}">Remittance desk</a>.
             </div>
             {% endif %}
             {% if can_hierarchy_edit and hierarchy_draft_units %}
@@ -131,12 +127,8 @@
                     {{ hierarchy_draft_form.offering_type }}
                 </div>
                 <div>
-                    <label class="form-label small text-muted mb-1">Start</label>
-                    {{ hierarchy_draft_form.period_start }}
-                </div>
-                <div>
-                    <label class="form-label small text-muted mb-1">End</label>
-                    {{ hierarchy_draft_form.period_end }}
+                    <label class="form-label small text-muted mb-1">Month</label>
+                    {{ hierarchy_draft_form.settlement_month }}
                 </div>
                 <div class="pb-1">
                     <button type="submit" class="btn btn-primary btn-sm">Create hierarchy draft</button>
@@ -154,12 +146,8 @@
                     {{ draft_form.offering_type }}
                 </div>
                 <div>
-                    <label class="form-label small text-muted mb-1">Start</label>
-                    {{ draft_form.period_start }}
-                </div>
-                <div>
-                    <label class="form-label small text-muted mb-1">End</label>
-                    {{ draft_form.period_end }}
+                    <label class="form-label small text-muted mb-1">Month</label>
+                    {{ draft_form.settlement_month }}
                 </div>
                 <div class="pb-1">
                     <button type="submit" class="btn btn-outline-primary btn-sm">Create church draft</button>
@@ -177,12 +165,8 @@
             <input type="hidden" name="desk" value="{{ desk.unit_type }}:{{ desk.unit_id }}">
             {% endif %}
             <div class="col-auto">
-                <label class="form-label small text-muted mb-1" for="desk-pack-start">From</label>
-                <input id="desk-pack-start" type="date" name="start" class="form-control form-control-sm" value="{{ pack_start|date:'Y-m-d' }}">
-            </div>
-            <div class="col-auto">
-                <label class="form-label small text-muted mb-1" for="desk-pack-end">To</label>
-                <input id="desk-pack-end" type="date" name="end" class="form-control form-control-sm" value="{{ pack_end|date:'Y-m-d' }}">
+                <label class="form-label small text-muted mb-1" for="desk-pack-month">Month</label>
+                <input id="desk-pack-month" type="month" name="month" class="form-control form-control-sm" value="{{ pack_month }}">
             </div>
             <div class="col-auto">
                 <label class="form-label small text-muted mb-1" for="desk-pack-offering">Offering</label>
@@ -215,7 +199,7 @@
                 </thead>
                 <tbody>
                     {% for row in pending_inbound_rows %}
-                    <tr>
+                    <tr id="inbound-receipt-{{ row.receipt.pk }}"{% if focus_inbound_id == row.receipt.pk|stringformat:"s" %} class="table-warning"{% endif %}>
                         <td class="fw-medium">{{ row.from_label }}</td>
                         <td>{{ row.receipt.remittance_month|date:"F Y" }}</td>
                         <td class="text-end">{{ row.receipt.amount|floatformat:2 }}</td>
@@ -341,4 +325,14 @@
         {% include "includes/table_close.html" %}
     </div>
 </div>
+{% if focus_inbound_id %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var row = document.getElementById("inbound-receipt-{{ focus_inbound_id }}");
+  if (row) {
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+});
+</script>
+{% endif %}
 {% endblock %}

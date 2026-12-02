@@ -591,11 +591,7 @@ class RemittancePolicyTests(TestCase):
         self.assertEqual(receipt.status, RemittanceInboundReceipt.STATUS_PENDING)
         self.assertFalse(can_confirm_inbound_receipt(self.treasurer, receipt))
 
-        with self.captureOnCommitCallbacks(execute=True):
-            confirm_inbound_receipt(receipt, district_checker, notes="Bank ref 123")
-        receipt.refresh_from_db()
-        self.assertEqual(receipt.status, RemittanceInboundReceipt.STATUS_CONFIRMED)
-        self.assertEqual(receipt.confirmed_by_id, district_checker.pk)
+        from remittance.inbound_receipt import inbound_confirm_settlements_url
 
         client = Client()
         self.assertTrue(client.login(username="district_checker", password="pass12345"))
@@ -603,7 +599,19 @@ class RemittancePolicyTests(TestCase):
         session["current_church_id"] = str(self.church.id)
         session[SESSION_MFA_VERIFIED] = True
         session.save()
-        response = client.get(reverse("remittance:settlements") + "?incoming=1")
+        deep_link = inbound_confirm_settlements_url(receipt=receipt)
+        response = client.get(deep_link)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Confirm received")
+        self.assertContains(response, f'id="inbound-receipt-{receipt.pk}"')
+
+        with self.captureOnCommitCallbacks(execute=True):
+            confirm_inbound_receipt(receipt, district_checker, notes="Bank ref 123")
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.status, RemittanceInboundReceipt.STATUS_CONFIRMED)
+        self.assertEqual(receipt.confirmed_by_id, district_checker.pk)
+
+        response = client.get(deep_link)
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Confirm received")
 

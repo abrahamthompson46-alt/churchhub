@@ -237,7 +237,30 @@ def policy_edit(request, pk):
 @_settlement_access
 def settlement_list(request):
     church = get_active_church(request)
+    inbound_focus = (request.GET.get("inbound") or "").strip()
+    focus_receipt = None
+    if inbound_focus:
+        from django.http import Http404
+
+        try:
+            focus_receipt = selectors.get_inbound_receipt_for_user(
+                request.user, inbound_focus, church=church
+            )
+        except Http404:
+            inbound_focus = ""
+            focus_receipt = None
+
     desk = resolve_settlement_desk(request.user, request, church=church)
+    if focus_receipt:
+        from remittance.settlement_desk import list_settlement_desks
+
+        for candidate in list_settlement_desks(request.user, church=church):
+            if (
+                candidate.unit_type == focus_receipt.recipient_unit_type
+                and str(candidate.unit_id) == str(focus_receipt.recipient_unit_id)
+            ):
+                desk = candidate
+                break
     hierarchy_mode = desk is not None and (
         can_manage_settlements(request.user)
         or infer_scope_above_church(request.user)
@@ -259,10 +282,22 @@ def settlement_list(request):
     if status_filter and status_filter not in ("DRAFT", "POSTED", "VOID"):
         status_filter = None
     offering_filter = (request.GET.get("offering") or "").upper() or None
-    period_from = _parse_filter_date(request.GET.get("period_from"))
-    period_to = _parse_filter_date(request.GET.get("period_to"))
-    if period_from and period_to and period_to < period_from:
-        period_from, period_to = period_to, period_from
+    from remittance.cross_path import parse_settlement_month, settlement_month_bounds
+
+    period_month = (request.GET.get("period_month") or "").strip()
+    period_from = period_to = None
+    if period_month:
+        try:
+            period_from, period_to = settlement_month_bounds(
+                parse_settlement_month(period_month)
+            )
+        except ValueError:
+            period_month = ""
+    if not period_from:
+        period_from = _parse_filter_date(request.GET.get("period_from"))
+        period_to = _parse_filter_date(request.GET.get("period_to"))
+        if period_from and period_to and period_to < period_from:
+            period_from, period_to = period_to, period_from
 
     manageable_ids = list(
         get_manageable_churches(request.user).values_list("pk", flat=True)
@@ -376,10 +411,9 @@ def settlement_list(request):
     if church:
         draft_start, draft_end = default_church_settlement_period(church, as_of)
     else:
-        draft_start, draft_end = month_start(as_of), as_of
+        draft_start, draft_end = settlement_month_bounds(month_start(as_of))
     period_defaults = {
-        "period_start": draft_start,
-        "period_end": draft_end,
+        "settlement_month": draft_start.strftime("%Y-%m"),
     }
     draft_blocked_months = []
     if church:
@@ -510,11 +544,15 @@ def settlement_list(request):
         "offering_filter": offering_filter or "",
         "show_local_church": show_local_church,
         "can_manage_remittance_policy": can_manage_remittance_policy(request.user),
-        "pack_start": period_defaults["period_start"],
-        "pack_end": period_defaults["period_end"],
+        "pack_month": period_defaults["settlement_month"],
+        "pack_start": draft_start,
+        "pack_end": draft_end,
+        "period_month": period_month
+        or (period_from.strftime("%Y-%m") if period_from else ""),
         "period_from": period_from,
         "period_to": period_to,
         "draft_blocked_months": draft_blocked_months,
+        "focus_inbound_id": inbound_focus,
     })
 
 
@@ -554,13 +592,30 @@ def settlement_period_pack(request):
         if not church_has_feature(church, "remittance"):
             raise PermissionDenied
 
-    today = timezone.now().date()
+    from dashboard.services import _church_finance_as_of
+    from remittance.cross_path import (
+        default_church_settlement_period,
+        parse_settlement_month,
+        settlement_month_bounds,
+    )
     from remittance.period_pack import build_settlement_period_pack, parse_pack_date
 
-    start = parse_pack_date(request.GET.get("start"), today.replace(day=1))
-    end = parse_pack_date(request.GET.get("end"), today)
-    if end < start:
-        start, end = end, start
+    today = _church_finance_as_of(church) if church else timezone.localdate()
+    if church:
+        start, end = default_church_settlement_period(church, today)
+    else:
+        start, end = settlement_month_bounds(today.replace(day=1))
+    month_raw = (request.GET.get("month") or "").strip()
+    if month_raw:
+        try:
+            start, end = settlement_month_bounds(parse_settlement_month(month_raw))
+        except ValueError:
+            pass
+    elif request.GET.get("start") or request.GET.get("end"):
+        start = parse_pack_date(request.GET.get("start"), start)
+        end = parse_pack_date(request.GET.get("end"), end)
+        if end < start:
+            start, end = end, start
     offering = (request.GET.get("offering") or "").upper() or None
     if offering not in ("TITHE", "COMBINED"):
         offering = None
@@ -584,11 +639,10 @@ def settlement_period_pack(request):
         offering_type=offering,
         desk=pack_desk,
     )
-    data["period_label"] = "Custom range"
+    data["period_label"] = start.strftime("%B %Y")
     export_fmt = request.GET.get("export")
     params = {
-        "start": str(start),
-        "end": str(end),
+        "month": start.strftime("%Y-%m"),
         "offering": offering or "",
         "desk": f"{desk.unit_type}:{desk.unit_id}" if desk else "",
     }
@@ -634,6 +688,7 @@ def settlement_period_pack(request):
         export_links[fmt] = f"?{export_query.urlencode()}"
     return render(request, "remittance/settlement_pack.html", {
         "data": data,
+        "pack_month": start.strftime("%Y-%m"),
         "start": start,
         "end": end,
         "offering": offering or "",
@@ -649,9 +704,12 @@ def infer_scope_above_church(user):
     return infer_scope_level(user) != OrgScopeLevel.CHURCH
 
 
-def _settlements_redirect(desk, tab="all"):
+def _settlements_redirect(desk, tab="all", *, receipt=None):
     from django.urls import reverse
+    from remittance.inbound_receipt import inbound_confirm_settlements_url
 
+    if receipt is not None:
+        return inbound_confirm_settlements_url(receipt=receipt)
     url = reverse("remittance:settlements")
     params = []
     if desk:
@@ -733,8 +791,9 @@ def inbound_receipt_confirm(request, pk):
         flash_success(request, "Remittance receipt confirmed.")
     except RemittancePolicyError as exc:
         flash_exception(request, exc)
-    desk = resolve_settlement_desk(request.user, request, church=church)
-    return redirect(_settlements_redirect(desk, tab="incoming"))
+    from remittance.inbound_receipt import inbound_confirm_settlements_url
+
+    return redirect(inbound_confirm_settlements_url(request.user, church=church))
 
 
 @_settlement_access
@@ -756,8 +815,9 @@ def inbound_receipt_dispute(request, pk):
         flash_success(request, "Remittance receipt marked as disputed.")
     except RemittancePolicyError as exc:
         flash_exception(request, exc)
-    desk = resolve_settlement_desk(request.user, request, church=church)
-    return redirect(_settlements_redirect(desk, tab="incoming"))
+    from remittance.inbound_receipt import inbound_confirm_settlements_url
+
+    return redirect(inbound_confirm_settlements_url(request.user, church=church))
 
 
 @_finance_or_policy

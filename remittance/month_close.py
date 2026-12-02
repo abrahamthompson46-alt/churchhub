@@ -7,6 +7,12 @@ from django.urls import reverse
 from remittance.models import RemittanceInboundReceipt, SettlementBatch
 
 
+def _inbound_confirm_url(receipt):
+    from remittance.inbound_receipt import inbound_confirm_settlements_url
+
+    return inbound_confirm_settlements_url(receipt=receipt)
+
+
 def build_month_close_checklist(church, user, *, month_start, desk: dict) -> list[dict]:
     """
     Ordered steps for closing remittance for a calendar month at the church.
@@ -113,7 +119,7 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
                 "label": "District confirms receipt",
                 "detail": confirm_detail,
                 "state": confirm_state,
-                "url": (desk.get("settlement_url") or "") + "?incoming=1" if desk.get("can_settle") else "",
+                "url": _inbound_confirm_url(receipt) if desk.get("can_settle") and receipt else "",
             }
         )
 

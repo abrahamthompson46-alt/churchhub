@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from church_system.widgets import input_attrs, select_attrs, textarea_attrs
+from remittance.cross_path import parse_settlement_month, settlement_month_bounds
 from remittance.models import RemittancePolicy, WelfareAssistanceCase
 from remittance.services import get_unit_choices
 
@@ -95,16 +96,34 @@ class SettlementDraftForm(forms.Form):
         choices=RemittancePolicy.OFFERING_TYPES,
         widget=forms.Select(attrs=select_attrs(style="max-width:9.5rem;")),
     )
-    period_start = forms.DateField(
-        widget=forms.DateInput(attrs=input_attrs(type="date", style="max-width:9.5rem;")),
-    )
-    period_end = forms.DateField(
-        widget=forms.DateInput(attrs=input_attrs(type="date", style="max-width:9.5rem;")),
+    settlement_month = forms.CharField(
+        label="Month",
+        widget=forms.DateInput(
+            attrs=input_attrs(type="month", style="max-width:10rem;"),
+        ),
+        help_text="Full calendar month — matches business-month remittance.",
     )
 
     def __init__(self, *args, church=None, **kwargs):
         self.church = church
         super().__init__(*args, **kwargs)
+        if not self.data and self.initial.get("settlement_month") is None:
+            for key in ("settlement_month", "period_start"):
+                if key in self.initial:
+                    raw = self.initial[key]
+                    try:
+                        anchor = parse_settlement_month(raw)
+                        self.initial["settlement_month"] = anchor.strftime("%Y-%m")
+                    except ValueError:
+                        pass
+                    break
+
+    def clean_settlement_month(self):
+        raw = self.cleaned_data.get("settlement_month")
+        try:
+            return parse_settlement_month(raw)
+        except ValueError as exc:
+            raise ValidationError("Select a valid month.") from exc
 
     def _validate_bank_remit_window(self, church, start, end, offering_type=None):
         if not church or not start or not end:
@@ -125,10 +144,12 @@ class SettlementDraftForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        start = cleaned.get("period_start")
-        end = cleaned.get("period_end")
-        if start and end and end < start:
-            raise ValidationError("Period end must be on or after period start.")
+        month_anchor = cleaned.get("settlement_month")
+        if not month_anchor:
+            return cleaned
+        start, end = settlement_month_bounds(month_anchor)
+        cleaned["period_start"] = start
+        cleaned["period_end"] = end
         if self.church:
             self._validate_bank_remit_window(
                 self.church,

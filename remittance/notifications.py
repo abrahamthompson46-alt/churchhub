@@ -83,7 +83,15 @@ def notify_district_remittance_payment_approved(transaction, *, approved_by):
     if not recipients:
         return []
 
-    url = reverse("remittance:settlements") + "?incoming=1"
+    from remittance.inbound_receipt import inbound_confirm_settlements_url
+    from remittance.models import RemittanceInboundReceipt
+
+    receipt = (
+        RemittanceInboundReceipt.objects.filter(transaction=transaction).first()
+        if hasattr(transaction, "pk")
+        else None
+    )
+    url = inbound_confirm_settlements_url(receipt=receipt) if receipt else inbound_confirm_settlements_url()
     month_label = transaction.date.strftime("%B %Y")
     notify_users(
         recipients,
@@ -147,7 +155,7 @@ def notify_district_settlement_posted(batch, *, church):
     if not recipients:
         return []
 
-    url = reverse("remittance:settlements") + "?incoming=1"
+    url = reverse("remittance:settlements") + f"?desk=DISTRICT:{district.pk}"
     notify_users(
         recipients,
         f"Settlement posted — {church.name}",
@@ -213,8 +221,21 @@ def notify_hierarchy_settlement_posted(batch):
     recipients = recipients_for_hierarchy_unit(batch.to_unit_type, batch.to_unit_id)
     if not recipients:
         return []
+    from remittance.inbound_receipt import inbound_confirm_settlements_url
+    from remittance.models import RemittanceInboundReceipt
+
     to_label = resolve_unit_label(batch.to_unit_type, batch.to_unit_id)
-    url = reverse("remittance:settlements") + "?incoming=1"
+    receipt = (
+        RemittanceInboundReceipt.objects.filter(settlement_batch=batch).first()
+        if batch.pk
+        else None
+    )
+    url = (
+        inbound_confirm_settlements_url(receipt=receipt)
+        if receipt and receipt.status == RemittanceInboundReceipt.STATUS_PENDING
+        else reverse("remittance:settlements")
+        + f"?desk={batch.to_unit_type}:{batch.to_unit_id}"
+    )
     notify_users(
         recipients,
         f"Settlement posted — {to_label}",

@@ -90,10 +90,34 @@ def bank_remit_blocked_months(church, period_start, period_end):
     return blocked
 
 
+def parse_settlement_month(raw) -> date:
+    """Parse HTML month input (`YYYY-MM`) or ISO date to first of month."""
+    if isinstance(raw, date):
+        return month_start(raw)
+    text = str(raw or "").strip()
+    if not text:
+        raise ValueError("empty month")
+    if len(text) >= 7 and text[4] == "-":
+        try:
+            year = int(text[0:4])
+            month = int(text[5:7])
+            return date(year, month, 1)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(text) from exc
+    parsed = date.fromisoformat(text[:10])
+    return month_start(parsed)
+
+
+def settlement_month_bounds(month_anchor: date) -> tuple[date, date]:
+    """Full calendar month for settlement drafts and filters."""
+    start = month_start(month_anchor)
+    return start, month_end(start)
+
+
 def default_church_settlement_period(church, as_of):
     """
-    Suggested draft period: working month, or the prior full month if this
-    month is already closed via bank remittance.
+    Suggested draft period: full working calendar month, or the prior full
+    month if this month is already closed via bank remittance.
     """
     month = month_start(as_of)
     if bank_cutoff_remittance_active(church, month):
@@ -101,8 +125,8 @@ def default_church_settlement_period(church, as_of):
             prev = date(month.year - 1, 12, 1)
         else:
             prev = date(month.year, month.month - 1, 1)
-        return prev, month_end(prev)
-    return month, as_of
+        return settlement_month_bounds(prev)
+    return settlement_month_bounds(month)
 
 
 def assert_settlement_not_blocked_by_bank_remit(

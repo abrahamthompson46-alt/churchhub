@@ -816,8 +816,10 @@ def get_alerts(request, user):
         from remittance.inbound_receipt import pending_inbound_confirmations_count
 
         denom = get_user_denomination(user)
+        from remittance.inbound_receipt import inbound_confirm_settlements_url
+
         pending_confirm = pending_inbound_confirmations_count(user)
-        settlements_incoming = reverse("remittance:settlements") + "?incoming=1"
+        confirm_url = inbound_confirm_settlements_url(user, church=church)
         if pending_confirm and denom and not upward_confirm_gate_enabled(denom):
             alerts.append({
                 "level": "warning",
@@ -825,7 +827,7 @@ def get_alerts(request, user):
                     f"{pending_confirm} inbound remittance(s) unconfirmed — "
                     "upward posting is allowed (confirm gate off)."
                 ),
-                "url": settlements_incoming,
+                "url": confirm_url,
             })
         elif pending_confirm and (denom is None or upward_confirm_gate_enabled(denom)):
             alerts.append({
@@ -834,7 +836,7 @@ def get_alerts(request, user):
                     f"{pending_confirm} inbound remittance(s) await confirmation "
                     "before upward settlement posting."
                 ),
-                "url": settlements_incoming,
+                "url": confirm_url,
             })
 
     if can_view_risk_alerts(user):
@@ -1067,10 +1069,22 @@ def get_action_queue(request, user):
     from permissions.checks import can_post_settlements
 
     if can_post_settlements(user):
-        from remittance.inbound_receipt import pending_inbound_confirmations_count
+        from remittance.inbound_receipt import (
+            inbound_confirm_settlements_url,
+            pending_inbound_confirmations_count,
+        )
 
         pending_confirm = pending_inbound_confirmations_count(user)
         if pending_confirm:
+            settlements_base = reverse("remittance:settlements")
+            confirm_path = inbound_confirm_settlements_url(
+                user, church=get_active_church(request)
+            )
+            confirm_suffix = (
+                confirm_path[len(settlements_base) :]
+                if confirm_path.startswith(settlements_base)
+                else ""
+            )
             _add(
                 "high",
                 "Confirm remittances",
@@ -1078,7 +1092,7 @@ def get_action_queue(request, user):
                 kind="remittance_confirm",
                 count=pending_confirm,
                 url_name="remittance:settlements",
-                url_suffix="?incoming=1",
+                url_suffix=confirm_suffix,
                 icon="bi-bank",
             )
 

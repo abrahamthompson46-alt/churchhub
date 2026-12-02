@@ -182,18 +182,64 @@ def assert_district_ready_for_upward_post(batch) -> None:
 
 
 def pending_inbound_confirmations_count(user) -> int:
+    return pending_inbound_receipts_for_user(user, limit=None).count()
+
+
+def pending_inbound_receipts_for_user(user, *, church=None, limit=50):
+    """Pending inbound receipts across all settlement desks the user may operate."""
+    from django.db.models import Q
+
     from permissions.checks import can_post_settlements
     from remittance.settlement_desk import list_settlement_desks
 
     if not user or not user.is_authenticated or not can_post_settlements(user):
-        return 0
-    church = getattr(user, "church", None)
-    total = 0
-    for desk in list_settlement_desks(user, church=church):
-        total += selectors.pending_inbound_receipts_for_unit(
-            desk.unit_type, desk.unit_id, limit=None
-        ).count()
-    return total
+        return RemittanceInboundReceipt.objects.none()
+    church = church or getattr(user, "church", None)
+    desks = list_settlement_desks(user, church=church)
+    if not desks:
+        return RemittanceInboundReceipt.objects.none()
+    scope = Q()
+    for desk in desks:
+        scope |= Q(
+            recipient_unit_type=desk.unit_type,
+            recipient_unit_id=desk.unit_id,
+        )
+    qs = (
+        RemittanceInboundReceipt.objects.filter(
+            scope,
+            status=RemittanceInboundReceipt.STATUS_PENDING,
+        )
+        .select_related(
+            "source_church",
+            "transaction",
+            "settlement_batch",
+        )
+        .order_by("created_at")
+    )
+    if limit is None:
+        return qs
+    return qs[:limit]
+
+
+def inbound_confirm_settlements_url(user=None, *, receipt=None, church=None) -> str:
+    """
+    Deep link to Settlement desk → Confirm church remittances (specific row).
+
+    Uses `?desk=` + `inbound=` and a fragment anchor so officers land on the
+    pending confirmation row, not the Incoming settlements tab.
+    """
+    from django.urls import reverse
+
+    if receipt is None and user is not None:
+        receipt = pending_inbound_receipts_for_user(user, church=church, limit=1).first()
+    if receipt is None:
+        return reverse("remittance:settlements")
+    base = reverse("remittance:settlements")
+    query = (
+        f"desk={receipt.recipient_unit_type}:{receipt.recipient_unit_id}"
+        f"&inbound={receipt.pk}"
+    )
+    return f"{base}?{query}#inbound-receipt-{receipt.pk}"
 
 
 def inbound_receipt_source_label(receipt) -> str:

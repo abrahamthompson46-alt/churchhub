@@ -27,12 +27,8 @@
         <input type="hidden" name="desk" value="{{ desk.unit_type }}:{{ desk.unit_id }}">
         {% endif %}
         <div class="col-auto">
-            <label class="form-label small text-muted mb-1" for="pack-start">From</label>
-            <input id="pack-start" type="date" name="start" class="form-control form-control-sm" value="{{ start|date:'Y-m-d' }}">
-        </div>
-        <div class="col-auto">
-            <label class="form-label small text-muted mb-1" for="pack-end">To</label>
-            <input id="pack-end" type="date" name="end" class="form-control form-control-sm" value="{{ end|date:'Y-m-d' }}">
+            <label class="form-label small text-muted mb-1" for="pack-month">Month</label>
+            <input id="pack-month" type="month" name="month" class="form-control form-control-sm" value="{{ pack_month }}">
         </div>
         <div class="col-auto">
             <label class="form-label small text-muted mb-1" for="pack-offering">Offering</label>

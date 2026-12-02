@@ -107,6 +107,10 @@ Views no longer call remittance model managers / `filter_by_church` directly; jo
 
 **Dashboard MTD (Current):** congregation KPIs use the **open working day’s calendar month** (`dashboard/finance_period.py`), not the server clock. Mission Control rollup sums each church’s business month when “All churches” is selected.
 
+**Settlement draft dates (Current):** church and hierarchy drafts use a single **Month** control (`settlement_month`, HTML `type=month`). The server expands to the **full calendar month** (1st through last day), aligned with the open working month default (`default_church_settlement_period`). Settlement Register / period pack accept `?month=YYYY-MM` the same way.
+
+**Inbound confirm deep links (Current):** dashboard alerts, action queue, notifications, and controls posture use `inbound_confirm_settlements_url` → Settlement desk with `?desk=<recipient>&inbound=<receipt_id>#inbound-receipt-<receipt_id>` so officers land on **Confirm church remittances** (not the Incoming batches tab).
+
 **`remittance/welfare_services.py`:** contribution/ledger, case lifecycle (create, review, approve, reject, cancel, disburse), manual contribution, statements, dashboard KPIs, `can_view_member_welfare`.
 
 Note: thin wrappers of some welfare functions also exist on `services.py` for convenience.

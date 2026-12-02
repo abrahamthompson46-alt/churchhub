@@ -148,6 +148,7 @@ def transaction_list_qs(
     date_to,
     status="",
     txn_type="",
+    line_account_types=(),
     include_voided=False,
 ):
     qs = (
@@ -165,6 +166,8 @@ def transaction_list_qs(
             include_voided = True
     if txn_type:
         qs = qs.filter(transaction_type=txn_type)
+    if line_account_types:
+        qs = qs.filter(lines__account__account_type__in=line_account_types).distinct()
     if not include_voided:
         qs = qs.filter(is_voided=False)
         qs = qs.exclude(reversal_of__isnull=False)

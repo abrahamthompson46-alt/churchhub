@@ -38,6 +38,9 @@
                     <option value="CAPITAL" {% if type_filter == 'CAPITAL' %}selected{% endif %}>Capital</option>
                 </select>
             </div>
+            {% if mtd_filter %}
+            <input type="hidden" name="mtd" value="{{ mtd_filter }}">
+            {% endif %}
             <div class="filter-field">
                 <div class="form-check mt-4">
                     <input class="form-check-input" type="checkbox" name="voided" value="1" id="show-voided" {% if show_voided %}checked{% endif %}>
@@ -65,6 +68,7 @@
     <p class="small text-muted mb-2 no-print">
         Business date: <strong>{{ business_date|date:"j M Y" }}</strong>
         · Showing {{ date_from|date:"j M Y" }}{% if date_from != date_to %} – {{ date_to|date:"j M Y" }}{% endif %}
+        {% if mtd_filter_label %}· <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ mtd_filter_label }} MTD</span>{% endif %}
     </p>
 
     <div class="data-card printable-table">

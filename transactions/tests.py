@@ -472,6 +472,37 @@ class TransactionViewTests(FinancialServicesTests):
         self.assertEqual(response["Content-Type"], "text/csv")
         self.assertIn("Reference,Date,Type,Status", response.content.decode("utf-8"))
 
+    def test_transaction_list_mtd_tithe_drill(self):
+        from transactions.services import approve_transaction, record_expense, record_receipt
+
+        tithe_txn = record_receipt(
+            church=self.church,
+            created_by=self.treasurer,
+            tithe_amount=Decimal("50.00"),
+        )
+        approve_transaction(tithe_txn, self.pastor)
+        expense_txn = record_expense(
+            church=self.church,
+            created_by=self.treasurer,
+            amount=Decimal("10.00"),
+            description="Supplies",
+        )
+        approve_transaction(expense_txn, self.pastor)
+        month = timezone.localdate().replace(day=1)
+        response = self.client.get(
+            reverse("transactions:transaction_list"),
+            {
+                "mtd": "tithe",
+                "date_from": month.isoformat(),
+                "date_to": timezone.localdate().isoformat(),
+                "status": "APPROVED",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        ids = {t.pk for t in response.context["page_obj"]}
+        self.assertIn(tithe_txn.pk, ids)
+        self.assertNotIn(expense_txn.pk, ids)
+
     def test_reconciliation_list_accessible(self):
         response = self.client.get(reverse("transactions:reconciliation_list"))
         self.assertEqual(response.status_code, 200)

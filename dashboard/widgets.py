@@ -161,14 +161,24 @@ def _count_widget(
     }
 
 
-def _mtd_receipt_records_query(finance_bundle) -> str:
-    """Month-to-date receipt journal, not the record-receipt form."""
+def _mtd_period_query(finance_bundle) -> str:
+    """Business-month bounds + approved-only, matching dashboard KPI period."""
     start = finance_bundle.get("month_start_date") if finance_bundle else None
     if not isinstance(start, date):
-        return "?type=RECEIPT"
+        return "?status=APPROVED"
     last = monthrange(start.year, start.month)[1]
     end = date(start.year, start.month, last)
-    return f"?type=RECEIPT&date_from={start.isoformat()}&date_to={end.isoformat()}"
+    return (
+        f"?date_from={start.isoformat()}&date_to={end.isoformat()}&status=APPROVED"
+    )
+
+
+def _mtd_drill_query(finance_bundle, mtd_key: str) -> str:
+    """Transaction list drill-down for a dashboard MTD KPI (`mtd=tithe`, etc.)."""
+    base = _mtd_period_query(finance_bundle)
+    if not mtd_key:
+        return base
+    return f"{base}&mtd={mtd_key}"
 
 
 def _zero_receipt_cta(value) -> str:
@@ -276,10 +286,8 @@ def build_kpi_widgets(
         def _delta(key):
             return finance_bundle.get(f"{key}_delta_pct")
 
-        receipts_query = _mtd_receipt_records_query(finance_bundle)
+        period_query = _mtd_period_query(finance_bundle)
         hover_hint = f"{hint_scope} · {period}" if hint_scope else period
-        figures_report = "financial_summary"
-        figures_query = "?period=monthly"
 
         widgets["mtd_net"] = _money_widget(
             "mtd_net",
@@ -288,8 +296,7 @@ def build_kpi_widgets(
             hover_hint,
             "transactions:transaction_list",
             card_class="cc-kpi-card--success",
-            report_key=figures_report,
-            url_query=figures_query,
+            url_query=period_query,
             delta_pct=_delta("mtd_net"),
             compare_label=compare,
         )
@@ -300,7 +307,7 @@ def build_kpi_widgets(
             hover_hint,
             "transactions:transaction_list",
             card_class="cc-kpi-card--accent",
-            url_query=receipts_query,
+            url_query=_mtd_drill_query(finance_bundle, "combined"),
             delta_pct=_delta("mtd_combined"),
             compare_label=compare,
             empty_cta=_zero_receipt_cta(finance_bundle["mtd_combined"]),
@@ -312,7 +319,7 @@ def build_kpi_widgets(
             hover_hint,
             "transactions:transaction_list",
             card_class="cc-kpi-card--primary",
-            url_query=receipts_query,
+            url_query=_mtd_drill_query(finance_bundle, "tithe"),
             delta_pct=_delta("mtd_tithe"),
             compare_label=compare,
             empty_cta=_zero_receipt_cta(finance_bundle["mtd_tithe"]),
@@ -326,7 +333,7 @@ def build_kpi_widgets(
                 hover_hint,
                 "transactions:transaction_list",
                 card_class="cc-kpi-card--success",
-                url_query=receipts_query,
+                url_query=_mtd_drill_query(finance_bundle, "income"),
                 delta_pct=_delta("mtd_income"),
                 compare_label=compare,
                 empty_cta=_zero_receipt_cta(finance_bundle["mtd_income"]),
@@ -338,8 +345,7 @@ def build_kpi_widgets(
             hover_hint,
             "transactions:transaction_list",
             card_class="cc-kpi-card--danger",
-            report_key=figures_report,
-            url_query=figures_query,
+            url_query=_mtd_drill_query(finance_bundle, "expense"),
             delta_pct=_delta("mtd_expense"),
             compare_label=compare,
         )

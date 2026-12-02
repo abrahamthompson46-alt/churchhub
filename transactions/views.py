@@ -556,6 +556,19 @@ def transaction_list(request):
     status = request.GET.get("status", "")
     txn_type = request.GET.get("type", "")
     show_voided = request.GET.get("voided", "")
+    from transactions.drill_filters import (
+        mtd_drill_account_types,
+        mtd_drill_txn_type,
+        parse_account_types_param,
+    )
+
+    mtd_key = (request.GET.get("mtd") or "").strip().lower()
+    line_account_types = parse_account_types_param(request.GET.get("accounts") or "")
+    if not line_account_types and mtd_key:
+        line_account_types = mtd_drill_account_types(mtd_key)
+    if mtd_key and not txn_type:
+        txn_type = mtd_drill_txn_type(mtd_key) or txn_type
+    mtd_label = mtd_key.replace("_", " ").title() if mtd_key else ""
 
     transactions = selectors.transaction_list_qs(
         request,
@@ -563,6 +576,7 @@ def transaction_list(request):
         date_to=date_to,
         status=status,
         txn_type=txn_type,
+        line_account_types=line_account_types,
         include_voided=(show_voided == "1"),
     )
 
@@ -619,6 +633,8 @@ def transaction_list(request):
         "business_date": business_date,
         "show_voided": show_voided == "1",
         "filter_query": query.urlencode(),
+        "mtd_filter": mtd_key,
+        "mtd_filter_label": mtd_label,
         "can_void": can_void_transactions(request.user),
     })
 

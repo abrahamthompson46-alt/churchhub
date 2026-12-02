@@ -212,23 +212,26 @@
                             {% endif %}
                         </td>
                         <td class="text-end">
+                            <div class="d-inline-flex flex-column gap-1 align-items-end" style="max-width: 18rem;">
                             {% if row.can_confirm %}
-                            <form method="post" action="{% url 'remittance:inbound_receipt_confirm' row.receipt.pk %}" class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
+                            <form method="post" action="{% url 'remittance:inbound_receipt_confirm' row.receipt.pk %}" class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end w-100">
                                 {% csrf_token %}
                                 <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional note" maxlength="200" style="max-width: 10rem;">
                                 <button type="submit" class="btn btn-sm btn-primary">Confirm received</button>
                             </form>
                             {% elif row.viewer_is_maker %}
-                            <span class="text-muted small text-end d-inline-block" style="max-width: 16rem;">You recorded this payment. A different district officer must confirm (demo: <strong>board.district</strong>).</span>
-                            {% elif row.can_dispute %}
-                            <form method="post" action="{% url 'remittance:inbound_receipt_dispute' row.receipt.pk %}" class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
+                            <span class="text-muted small text-end d-inline-block">You recorded this payment. A different district officer must confirm (demo: <strong>board.district</strong>).</span>
+                            {% endif %}
+                            {% if row.can_dispute %}
+                            <form method="post" action="{% url 'remittance:inbound_receipt_dispute' row.receipt.pk %}" class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end w-100" onsubmit="return confirm('Mark this remittance as not received? The church may need to correct the payment.');">
                                 {% csrf_token %}
-                                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Dispute reason" maxlength="200" style="max-width: 10rem;" required minlength="5">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Dispute</button>
+                                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason (required)" maxlength="200" style="max-width: 10rem;" required minlength="5" aria-label="Rejection reason">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
                             </form>
-                            {% else %}
+                            {% elif not row.can_confirm and not row.viewer_is_maker %}
                             <span class="text-muted small">Awaiting another officer</span>
                             {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}

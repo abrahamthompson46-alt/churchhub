@@ -816,7 +816,7 @@ def inbound_receipt_dispute(request, pk):
             request.user,
             reason=request.POST.get("reason", ""),
         )
-        flash_success(request, "Remittance receipt marked as disputed.")
+        flash_success(request, "Remittance marked as rejected — church will be notified to resolve.")
     except RemittancePolicyError as exc:
         flash_exception(request, exc)
     from remittance.inbound_receipt import inbound_confirm_settlements_url

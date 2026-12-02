@@ -603,6 +603,7 @@ class RemittancePolicyTests(TestCase):
         response = client.get(deep_link)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Confirm received")
+        self.assertContains(response, "Reject")
         self.assertContains(response, f'id="inbound-receipt-{receipt.pk}"')
 
         with self.captureOnCommitCallbacks(execute=True):

@@ -2009,6 +2009,16 @@ def build_home_context(request):
     else:
         context["member_portal_banner"] = None
 
+    from permissions.checks import can_manage_settlements, can_post_settlements
+
+    context["show_treasury_flow_strip"] = show_treasury_ops and role not in (
+        "member",
+        "members",
+    )
+    context["show_settlement_link"] = can_manage_settlements(user) or can_post_settlements(
+        user
+    )
+
     if is_control_center and context.get("org_health") is not None:
         from portal.spiritual_services import count_new_submissions_scope
 

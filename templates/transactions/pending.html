@@ -57,7 +57,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="8">{% include "includes/empty_state.html" with icon="bi-check-circle" message="All caught up — no pending transactions." compact=True %}</td>
+                            <td colspan="8">{% include "includes/empty_state_finance.html" with icon="bi-check-circle" message="No journals waiting for approval." actor="Checker (e.g. board.checker or local pastor)" next_step="When a treasurer records remittance or expense, it appears here for sign-off." compact=True %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

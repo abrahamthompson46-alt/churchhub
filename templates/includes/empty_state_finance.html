@@ -1,0 +1,20 @@
+{% comment %}
+Finance empty state — who should act next.
+  icon, message (required), actor (role name), next_step (plain instruction)
+  action_url + action_label optional
+{% endcomment %}
+<div class="ch-empty-state ch-empty-state--finance{% if compact %} ch-empty-state--compact{% endif %}">
+    {% if icon %}<i class="bi {{ icon }} ch-empty-state__icon" aria-hidden="true"></i>{% endif %}
+    {% if message %}<p class="ch-empty-state__message text-muted mb-1">{{ message }}</p>{% endif %}
+    {% if actor or next_step %}
+    <dl class="ch-empty-state__who mb-0 small">
+        {% if actor %}<dt class="d-inline text-muted">Who:</dt> <dd class="d-inline me-3">{{ actor }}</dd>{% endif %}
+        {% if next_step %}<dt class="d-inline text-muted">Next:</dt> <dd class="d-inline">{{ next_step }}</dd>{% endif %}
+    </dl>
+    {% endif %}
+    {% if action_url and action_label %}
+    <div class="ch-empty-state__actions mt-2">
+        <a href="{{ action_url }}" class="btn btn-outline-primary btn-sm">{{ action_label }}</a>
+    </div>
+    {% endif %}
+</div>

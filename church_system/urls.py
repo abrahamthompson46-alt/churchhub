@@ -18,6 +18,7 @@ from sitecontrol.views_registration import (
 from sitecontrol.views_marketing import marketing_inquiry, marketing_inquiry_success
 
 urlpatterns = [
+    path("i18n/", include("django.conf.urls.i18n")),
     path("health/", health_check, name="health_check"),
     path("health/live/", live_check, name="health_live"),
     path("health/ready/", ready_check, name="health_ready"),

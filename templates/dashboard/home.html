@@ -122,11 +122,15 @@
 
     {% include "dashboard/includes/exception_board.html" %}
 
+    {% if show_treasury_flow_strip %}
+    {% include "dashboard/includes/treasury_flow_strip.html" %}
+    {% endif %}
+
     {% if dashboard_kpi_widgets %}
     <section class="cc-insight-band" aria-label="Key figures">
         <div class="cc-kpi-grid" aria-label="Dashboard KPIs">
             {% for widget in dashboard_kpi_widgets %}
-            <a href="{% if widget.report_key %}{% url 'reports:run' widget.report_key %}{{ widget.url_query }}{% else %}{% url widget.url_name %}{{ widget.url_query }}{% endif %}" class="cc-kpi-card{% if widget.card_class %} {{ widget.card_class }}{% endif %}" title="{% if widget.hint %}{{ widget.hint }}{% endif %}{% if widget.hint and widget.empty_cta %} — {% endif %}{{ widget.empty_cta }}">
+            <a href="{% if widget.url %}{{ widget.url }}{% elif widget.report_key %}{% url 'reports:run' widget.report_key %}{{ widget.url_query }}{% elif widget.url_name %}{% url widget.url_name %}{{ widget.url_query }}{% else %}#{% endif %}" class="cc-kpi-card{% if widget.card_class %} {{ widget.card_class }}{% endif %}" title="{% if widget.hint %}{{ widget.hint }}{% endif %}{% if widget.hint and widget.empty_cta %} — {% endif %}{{ widget.empty_cta }}">
                 <span class="cc-kpi-card__label">{{ widget.label }}</span>
                 {% if widget.value_is_money %}
                 <span class="cc-kpi-card__value text-currency">{% if is_control_center %}{% money widget.value 0 %}{% else %}{% money widget.value 2 %}{% endif %}</span>

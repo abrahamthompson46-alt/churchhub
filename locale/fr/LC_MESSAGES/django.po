@@ -1,0 +1,63 @@
+# French pilot — month close & treasury strip (extend via makemessages).
+msgid ""
+msgstr ""
+"Project-Id-Version: ChurchHub\n"
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Open working day"
+msgstr "Ouvrir la journée ouvrable"
+
+msgid "Required before recording bank remittance."
+msgstr "Requis avant d’enregistrer un versement bancaire."
+
+msgid "Confirm amounts due"
+msgstr "Confirmer les montants dus"
+
+msgid "Post settlement (ledger reclass)"
+msgstr "Publier le règlement (reclassement comptable)"
+
+msgid "Optional — moves payable to district clearing; not cash."
+msgstr "Facultatif — déplace les dettes vers la compensation du district ; pas de trésorerie."
+
+msgid "Record bank remittance"
+msgstr "Enregistrer le versement bancaire"
+
+msgid "Checker approves journal — cash leaves church."
+msgstr "Le vérificateur approuve l’écriture — la trésorerie quitte l’église."
+
+msgid "Approve remittance journal"
+msgstr "Approuver l’écriture de versement"
+
+msgid "Awaiting checker sign-off."
+msgstr "En attente de signature du vérificateur."
+
+msgid "District confirms receipt"
+msgstr "Le district confirme la réception"
+
+msgid "District confirmed bank receipt."
+msgstr "Le district a confirmé la réception bancaire."
+
+msgid "District disputed — resolve with district treasurer."
+msgstr "Litige du district — à résoudre avec le trésorier de district."
+
+msgid "District must confirm funds in bank (separate officer)."
+msgstr "Le district doit confirmer les fonds en banque (autre officier)."
+
+msgid "Sign in as a district treasurer who did not record this payment (demo: board.district)."
+msgstr "Connectez-vous en tant que trésorier de district qui n’a pas enregistré ce paiement (démo : board.district)."
+
+msgid "Treasury shortcuts"
+msgstr "Raccourcis trésorerie"
+
+msgid "Treasury"
+msgstr "Trésorerie"
+
+msgid "Remittance desk"
+msgstr "Bureau des versements"
+
+msgid "Pending approvals"
+msgstr "Approbations en attente"
+
+msgid "Settlement desk"
+msgstr "Bureau des règlements"

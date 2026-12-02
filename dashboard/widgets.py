@@ -13,6 +13,7 @@ from permissions.checks import (
     can_manage_finances,
     can_manage_members,
     can_manage_receipts,
+    can_post_settlements,
     can_run_cutoff,
     can_view_dashboard_finance,
     can_view_members,
@@ -36,6 +37,8 @@ WIDGET_ORDER = {
     "executive": (
         "churches",
         "action_items",
+        "pending_approvals",
+        "inbound_confirm",
         "active_members",
         "care_groups",
         "mtd_net",
@@ -58,6 +61,8 @@ WIDGET_ORDER = {
     "district_treasury": (
         "churches",
         "action_items",
+        "inbound_confirm",
+        "pending_approvals",
         "mtd_net",
         "expense_mtd",
         "mtd_tithe",
@@ -77,6 +82,7 @@ WIDGET_ORDER = {
         "remittance_payable",
     ),
     "treasury": (
+        "pending_approvals",
         "income_mtd",
         "mtd_net",
         "expense_mtd",
@@ -144,7 +150,15 @@ def _money_widget(
 
 
 def _count_widget(
-    widget_id, label, value, hint, url_name, card_class="", report_key="", url_query=""
+    widget_id,
+    label,
+    value,
+    hint,
+    url_name,
+    card_class="",
+    report_key="",
+    url_query="",
+    url="",
 ):
     return {
         "id": widget_id,
@@ -154,6 +168,7 @@ def _count_widget(
         "value_is_money": False,
         "hint": hint,
         "url_name": url_name,
+        "url": url,
         "report_key": report_key,
         "url_query": url_query,
         "card_class": card_class,
@@ -271,6 +286,25 @@ def build_kpi_widgets(
             "transactions:pending_approvals",
             card_class="cc-kpi-card--warning",
         )
+
+    if can_post_settlements(user):
+        from remittance.inbound_receipt import (
+            inbound_confirm_settlements_url,
+            pending_inbound_confirmations_count,
+        )
+
+        inbound_n = pending_inbound_confirmations_count(user)
+        if inbound_n:
+            confirm_url = inbound_confirm_settlements_url(user)
+            widgets["inbound_confirm"] = _count_widget(
+                "inbound_confirm",
+                "Awaiting bank confirm",
+                inbound_n,
+                "District confirms church remittance received",
+                "",
+                card_class="cc-kpi-card--warning",
+                url=confirm_url or "",
+            )
 
     finance_ready = (
         can_money

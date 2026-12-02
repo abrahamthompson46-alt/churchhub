@@ -37,6 +37,8 @@
 | VPS deploy + smoke | [`VPS_RELEASE_WAVE.md`](../VPS_RELEASE_WAVE.md), [`OPERATIONS/VPS_RUNBOOK.md`](../OPERATIONS/VPS_RUNBOOK.md) — pull, migrate, restart, smoke (Current) |
 | Setup / test / deploy | [`DEVELOPMENT/SETUP_GUIDE.md`](../DEVELOPMENT/SETUP_GUIDE.md), [`TESTING_GUIDE.md`](../DEVELOPMENT/TESTING_GUIDE.md), [`DEPLOYMENT_NOTES.md`](../DEVELOPMENT/DEPLOYMENT_NOTES.md), [`DEVELOPMENT_RULES.md`](../DEVELOPMENT/DEVELOPMENT_RULES.md) |
 | Board / remittance demo | [`DEVELOPMENT/BOARD_DEMO_PERSONAS.md`](../DEVELOPMENT/BOARD_DEMO_PERSONAS.md) — `seed_board_demo_personas` (Current) |
+| Board security packet | [`BOARD_SECURITY_COMPLIANCE_SUMMARY.md`](../BOARD_SECURITY_COMPLIANCE_SUMMARY.md) (Current) |
+| i18n pilot | [`DEVELOPMENT/I18N_PILOT.md`](../DEVELOPMENT/I18N_PILOT.md) (Current) |
 | Residual risks | [`CURSOR_AUDIT_REPORT.md`](CURSOR_AUDIT_REPORT.md) |
 
 ### Cursor project rules

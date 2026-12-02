@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 from remittance.models import RemittanceInboundReceipt, SettlementBatch
 
@@ -33,8 +34,8 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
     steps.append(
         {
             "key": "working_day",
-            "label": "Open working day",
-            "detail": "Required before recording bank remittance.",
+            "label": _("Open working day"),
+            "detail": _("Required before recording bank remittance."),
             "state": "done" if wd_open else "active",
             "url": reverse("transactions:period_list")
             if user and desk.get("can_open_working_day")
@@ -45,7 +46,7 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
     steps.append(
         {
             "key": "amounts",
-            "label": "Confirm amounts due",
+            "label": _("Confirm amounts due"),
             "detail": desk.get("period_label", ""),
             "state": "done",
             "url": "",
@@ -63,8 +64,8 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
     steps.append(
         {
             "key": "settlement",
-            "label": "Post settlement (ledger reclass)",
-            "detail": "Optional — moves payable to district clearing; not cash.",
+            "label": _("Post settlement (ledger reclass)"),
+            "detail": _("Optional — moves payable to district clearing; not cash."),
             "state": "done" if settlement_posted else "optional",
             "url": settle_url,
         }
@@ -81,8 +82,8 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
     steps.append(
         {
             "key": "bank_remit",
-            "label": "Record bank remittance",
-            "detail": "Checker approves journal — cash leaves church.",
+            "label": _("Record bank remittance"),
+            "detail": _("Checker approves journal — cash leaves church."),
             "state": remit_state,
             "url": (
                 reverse("transactions:record_remittance")
@@ -96,8 +97,8 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
         steps.append(
             {
                 "key": "approve_remit",
-                "label": "Approve remittance journal",
-                "detail": "Awaiting checker sign-off.",
+                "label": _("Approve remittance journal"),
+                "detail": _("Awaiting checker sign-off."),
                 "state": "active",
                 "url": desk.get("approvals_url") or "",
             }
@@ -114,27 +115,27 @@ def build_month_close_checklist(church, user, *, month_start, desk: dict) -> lis
     if receipt:
         if receipt.status == RemittanceInboundReceipt.STATUS_CONFIRMED:
             confirm_state = "done"
-            confirm_detail = "District confirmed bank receipt."
+            confirm_detail = _("District confirmed bank receipt.")
         elif receipt.status == RemittanceInboundReceipt.STATUS_DISPUTED:
             confirm_state = "active"
-            confirm_detail = "District disputed — resolve with district treasurer."
+            confirm_detail = _("District disputed — resolve with district treasurer.")
         else:
             confirm_state = "active"
-            confirm_detail = "District must confirm funds in bank (separate officer)."
+            confirm_detail = _("District must confirm funds in bank (separate officer).")
         confirm_url = ""
         actor_hint = ""
         if receipt and receipt.status == RemittanceInboundReceipt.STATUS_PENDING:
             if _user_can_confirm_inbound(user, receipt):
                 confirm_url = _inbound_confirm_url(receipt)
             else:
-                actor_hint = (
+                actor_hint = _(
                     "Sign in as a district treasurer who did not record this payment "
                     "(demo: board.district)."
                 )
         steps.append(
             {
                 "key": "district_confirm",
-                "label": "District confirms receipt",
+                "label": _("District confirms receipt"),
                 "detail": confirm_detail,
                 "state": confirm_state,
                 "url": confirm_url,

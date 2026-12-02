@@ -1,0 +1,9 @@
+{% load i18n %}
+<nav class="dashboard-treasury-strip" aria-label="{% trans 'Treasury shortcuts' %}">
+    <span class="dashboard-treasury-strip__label">{% trans "Treasury" %}</span>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'dashboard:cutoff' %}">{% trans "Remittance desk" %}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'transactions:pending_approvals' %}">{% trans "Pending approvals" %}</a>
+  {% if show_settlement_link %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'remittance:settlements' %}">{% trans "Settlement desk" %}</a>
+  {% endif %}
+</nav>

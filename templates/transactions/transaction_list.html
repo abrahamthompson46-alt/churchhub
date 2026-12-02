@@ -104,7 +104,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7">{% include "includes/empty_state.html" with icon="bi-receipt" message="No transactions for this date range." %}</td>
+                        <td colspan="7">{% url 'transactions:record_receipt' as record_receipt_url %}{% include "includes/empty_state_finance.html" with icon="bi-receipt" message="No posted journals in this period." actor="Church treasurer" next_step="Open the working day, then record receipts or expenses." action_url=record_receipt_url action_label="Record receipt" %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

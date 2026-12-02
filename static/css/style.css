@@ -5041,6 +5041,38 @@ main .page-container,
     padding-top: 0.4rem !important;
     padding-bottom: 0.4rem !important;
 }
+.ch-empty-state--finance {
+    text-align: left;
+    max-width: 28rem;
+}
+.ch-empty-state--finance .ch-empty-state__who dt {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.ch-empty-state--finance .ch-empty-state__who dd {
+    font-size: 0.82rem;
+}
+.dashboard-treasury-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    align-items: center;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--ch-border);
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-bg-subtle, #f8f9fa);
+    margin-bottom: 0.5rem;
+}
+.dashboard-treasury-strip__label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ch-muted);
+    margin-right: 0.25rem;
+}
 
 .remittance-close-steps {
   display: flex;

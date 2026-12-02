@@ -318,7 +318,7 @@
                     {% empty %}
                     <tr>
                         <td colspan="{% if show_post_actions %}9{% else %}8{% endif %}">
-                            {% include "includes/empty_state.html" with icon="bi-arrow-up-right-circle" message="No batches in this view." compact=True %}
+                            {% include "includes/empty_state_finance.html" with icon="bi-arrow-up-right-circle" message="No settlement batches match these filters." actor="District or church treasurer" next_step="Open New draft above to create a ledger reclass for the month, or widen the month filter." compact=True %}
                         </td>
                     </tr>
                     {% endfor %}

@@ -167,7 +167,7 @@ class HierarchySettlementDraftForm(SettlementDraftForm):
     """Draft from a hierarchy unit (district, conference, union, GC)."""
 
     from_unit = forms.ChoiceField(
-        widget=forms.Select(attrs=select_attrs()),
+        widget=forms.Select(attrs=select_attrs(style="max-width:14rem;")),
         label="From unit",
     )
 

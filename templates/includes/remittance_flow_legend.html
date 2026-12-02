@@ -1,25 +1,36 @@
 {# Two-lane legend: settlement = ledger reclass; remittance payment = cash movement. #}
+{% if compact %}
+<details class="finance-details remittance-legend-details mb-0">
+    <summary>Settlement vs remittance (reference)</summary>
+    <div class="remittance-flow-legend remittance-flow-legend--compact mt-1">
+{% else %}
 <div class="remittance-flow-legend mb-3" role="note" aria-label="Settlement versus remittance payment">
+{% endif %}
     <div class="remittance-flow-legend__lane remittance-flow-legend__lane--reclass{% if active_lane == 'reclass' %} is-active{% endif %}">
         <div class="remittance-flow-legend__head">
-            <span class="badge rounded-pill text-bg-secondary">Ledger · no cash movement</span>
+            <span class="badge rounded-pill text-bg-secondary">Ledger · no cash</span>
             {% if active_lane == 'reclass' %}<span class="remittance-flow-legend__you-here small text-muted">You are here</span>{% endif %}
         </div>
         <p class="remittance-flow-legend__title mb-1">Settlement batch</p>
-        <p class="remittance-flow-legend__body mb-2">Moves obligations on the chart of accounts (payable → district clearing). <strong>Does not</strong> pay the bank or reduce cash.</p>
+        <p class="remittance-flow-legend__body mb-2">Reclass on the chart of accounts only — does not move bank or cash.</p>
         {% if can_open_settlement_desk %}
         <a class="small fw-medium" href="{% url 'remittance:settlements' %}">Settlement desk →</a>
         {% endif %}
     </div>
     <div class="remittance-flow-legend__lane remittance-flow-legend__lane--cash{% if active_lane == 'cash' %} is-active{% endif %}">
         <div class="remittance-flow-legend__head">
-            <span class="badge rounded-pill text-bg-primary">Cash · bank payment</span>
+            <span class="badge rounded-pill text-bg-primary">Cash · bank</span>
             {% if active_lane == 'cash' %}<span class="remittance-flow-legend__you-here small text-muted">You are here</span>{% endif %}
         </div>
         <p class="remittance-flow-legend__title mb-1">Remittance payment</p>
-        <p class="remittance-flow-legend__body mb-2">Journal debits bank or cash and clears payable/clearing. Requires open working day and checker approval.</p>
+        <p class="remittance-flow-legend__body mb-2">Bank/cash journal with checker approval on an open working day.</p>
         {% if can_open_remittance_desk %}
         <a class="small fw-medium" href="{% url 'dashboard:cutoff' %}">Remittance desk →</a>
         {% endif %}
     </div>
+{% if compact %}
+    </div>
+</details>
+{% else %}
 </div>
+{% endif %}

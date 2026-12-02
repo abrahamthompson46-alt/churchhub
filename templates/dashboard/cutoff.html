@@ -4,10 +4,10 @@
 {% block title %}Remittance desk — {{ institution_display_name|default:site_name }}{% endblock %}
 
 {% block content %}
-<div class="page-container page-shell">
+<div class="page-container page-shell page-shell--finance-desk">
     {% include "includes/page_header.html" with page_subtitle="Treasury" page_title="Remittance desk" %}
 
-    {% include "includes/remittance_flow_legend.html" with active_lane="cash" %}
+    {% include "includes/remittance_flow_legend.html" with active_lane="cash" compact=True %}
 
     {% if desk %}
     <p class="text-muted small mb-3">
@@ -27,7 +27,7 @@
     </p>
     {% endif %}
 
-    <div class="metrics-row mb-3">
+    <div class="metrics-row metrics-row--compact">
         <div class="metric-card">
             <span class="metric-label">Payable (MTD)</span>
             <span class="metric-value text-currency">{{ monthly_total|floatformat:money_decimal_places|intcomma }}</span>

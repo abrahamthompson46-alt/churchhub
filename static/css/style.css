@@ -4891,9 +4891,136 @@ main .page-container,
   font-size: 0.95rem;
 }
 .remittance-flow-legend__body {
-  font-size: 0.82rem;
-  color: var(--ch-text-muted, #6c757d);
-  line-height: 1.45;
+    font-size: 0.82rem;
+    color: var(--ch-text-muted, #6c757d);
+    line-height: 1.45;
+}
+.remittance-flow-legend--compact {
+    gap: 0.5rem;
+}
+.remittance-flow-legend--compact .remittance-flow-legend__lane {
+    padding: 0.55rem 0.75rem;
+}
+.remittance-flow-legend--compact .remittance-flow-legend__title {
+    font-size: 0.85rem;
+    margin-bottom: 0.15rem !important;
+}
+.remittance-flow-legend--compact .remittance-flow-legend__body {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    margin-bottom: 0.35rem !important;
+}
+
+/* Finance desk — dense header/toolbar (settlement + remittance) */
+.page-shell--finance-desk {
+    --ch-content-gap: 0.55rem;
+}
+.page-shell--finance-desk .page-header-block--standard {
+    padding: 0.2rem 0 0.45rem;
+    margin-bottom: 0;
+}
+.page-shell--finance-desk .metrics-row {
+    margin-bottom: 0.35rem;
+}
+.finance-details {
+    margin-bottom: 0.25rem;
+}
+.finance-details > summary {
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--ch-muted);
+    cursor: pointer;
+    padding: 0.1rem 0;
+    list-style: none;
+    user-select: none;
+}
+.finance-details > summary::-webkit-details-marker {
+    display: none;
+}
+.finance-details > summary::before {
+    content: "▸";
+    display: inline-block;
+    width: 0.85rem;
+    font-size: 0.65rem;
+    color: var(--ch-muted);
+}
+.finance-details[open] > summary::before {
+    content: "▾";
+}
+.finance-details[open] > summary {
+    margin-bottom: 0.3rem;
+}
+.finance-details__body {
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--ch-border);
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-bg-subtle, #f8f9fa);
+}
+.finance-details__body .alert {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    padding: 0.35rem 0.55rem;
+    margin-bottom: 0.45rem;
+}
+.finance-draft-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.45rem 0.6rem;
+}
+.finance-draft-toolbar__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.45rem 0.55rem;
+    padding: 0.35rem 0;
+}
+.finance-draft-toolbar__group + .finance-draft-toolbar__group {
+    border-top: 1px dashed var(--ch-border);
+    margin-top: 0.15rem;
+    padding-top: 0.5rem;
+    width: 100%;
+}
+.finance-draft-toolbar__label {
+    flex: 0 0 100%;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ch-muted);
+    margin: 0 0 -0.2rem;
+}
+.finance-draft-toolbar .form-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ch-muted);
+    margin-bottom: 0.1rem;
+}
+.finance-draft-toolbar .form-control-sm,
+.finance-draft-toolbar .form-select-sm {
+    min-height: calc(1.5em + 0.45rem + 2px);
+    font-size: 0.82rem;
+}
+.nav-pills--compact {
+    gap: 0.25rem !important;
+    margin-bottom: 0.35rem !important;
+}
+.nav-pills--compact .nav-link {
+    font-size: 0.8rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: var(--ch-radius-xs, 0.25rem);
+}
+.page-shell--finance-desk .table-wrap {
+    margin-bottom: 0.65rem !important;
+}
+.page-shell--finance-desk .table-wrap .small.text-muted.px-3 {
+    font-size: 0.76rem !important;
+    margin-bottom: 0.35rem !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
 }
 
 .remittance-close-steps {

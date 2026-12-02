@@ -215,5 +215,5 @@ class SettlementDeskTests(TestCase):
         session.save()
         resp = self.client.get(reverse("remittance:settlements"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Create hierarchy draft")
+        self.assertContains(resp, "Hierarchy draft")
         self.assertContains(resp, self.district.name)

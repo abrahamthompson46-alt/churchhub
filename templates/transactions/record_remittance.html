@@ -6,7 +6,7 @@
 {% block content %}
 {% include "includes/form_open.html" with form_subtitle="Finance" form_title="Remittance Payment" form_description="Pay the district from bank or cash. Clears remittance payable and, if you posted a settlement batch, district clearing balances." wide=True %}
 
-{% include "includes/remittance_flow_legend.html" with active_lane="cash" %}
+{% include "includes/remittance_flow_legend.html" with active_lane="cash" compact=True %}
 
 <form method="get" class="row g-3 align-items-end mb-4">
     <div class="col-md-6">

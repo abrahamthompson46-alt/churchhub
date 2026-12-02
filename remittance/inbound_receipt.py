@@ -252,6 +252,15 @@ def inbound_receipt_source_label(receipt) -> str:
     return "—"
 
 
+def inbound_receipt_maker_id(receipt) -> int | None:
+    """User who recorded the church payment or posted the settlement batch."""
+    if receipt.transaction_id:
+        return receipt.transaction.created_by_id
+    if receipt.settlement_batch_id:
+        return receipt.settlement_batch.created_by_id
+    return None
+
+
 def can_confirm_inbound_receipt(user, receipt) -> bool:
     from permissions.checks import can_post_settlements
 
@@ -268,11 +277,7 @@ def can_confirm_inbound_receipt(user, receipt) -> bool:
         church=receipt.source_church,
     ):
         return False
-    maker_id = None
-    if receipt.transaction_id:
-        maker_id = receipt.transaction.created_by_id
-    elif receipt.settlement_batch_id:
-        maker_id = receipt.settlement_batch.created_by_id
+    maker_id = inbound_receipt_maker_id(receipt)
     if maker_id and user.pk == maker_id:
         return False
     return True

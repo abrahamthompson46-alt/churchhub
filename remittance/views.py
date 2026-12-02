@@ -358,18 +358,23 @@ def settlement_list(request):
         from remittance.inbound_receipt import (
             can_confirm_inbound_receipt,
             can_dispute_inbound_receipt,
+            inbound_receipt_maker_id,
             inbound_receipt_source_label,
         )
 
         for receipt in selectors.pending_inbound_receipts_for_unit(
             desk.unit_type, desk.unit_id
         ):
+            maker_id = inbound_receipt_maker_id(receipt)
             pending_inbound_rows.append(
                 {
                     "receipt": receipt,
                     "from_label": inbound_receipt_source_label(receipt),
                     "can_confirm": can_confirm_inbound_receipt(request.user, receipt),
                     "can_dispute": can_dispute_inbound_receipt(request.user, receipt),
+                    "viewer_is_maker": bool(
+                        maker_id and request.user.pk == maker_id
+                    ),
                 }
             )
     elif church:

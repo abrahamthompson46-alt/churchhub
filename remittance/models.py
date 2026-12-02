@@ -162,6 +162,63 @@ class SettlementLine(models.Model):
     notes = models.CharField(max_length=200, blank=True)
 
 
+class RemittanceInboundReceipt(models.Model):
+    """
+    Recipient acknowledgment after a church district remittance journal is approved.
+
+    Church cash has left the local books; district (or higher) officers confirm bank receipt
+    before rolling funds into hierarchy settlement / upward policy.
+    """
+
+    STATUS_PENDING = "PENDING"
+    STATUS_CONFIRMED = "CONFIRMED"
+    STATUS_DISPUTED = "DISPUTED"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending confirmation"),
+        (STATUS_CONFIRMED, "Confirmed received"),
+        (STATUS_DISPUTED, "Disputed"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    source_church = models.ForeignKey(
+        "organization.Church",
+        on_delete=models.PROTECT,
+        related_name="remittance_outbound_receipts",
+    )
+    recipient_unit_type = models.CharField(max_length=30, choices=RemittancePolicy.UNIT_TYPES)
+    recipient_unit_id = models.UUIDField(db_index=True)
+    transaction = models.OneToOneField(
+        "transactions.Transaction",
+        on_delete=models.PROTECT,
+        related_name="remittance_inbound_receipt",
+    )
+    remittance_month = models.DateField(help_text="First day of the remitted calendar month")
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING,
+        db_index=True,
+    )
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="remittance_receipts_confirmed",
+    )
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmation_notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["recipient_unit_type", "recipient_unit_id", "status"]),
+            models.Index(fields=["source_church", "remittance_month"]),
+        ]
+
+
 class WelfareContribution(models.Model):
     """Per-member welfare pool contribution at church level."""
 

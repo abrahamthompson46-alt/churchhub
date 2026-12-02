@@ -544,6 +544,69 @@ class RemittancePolicyTests(TestCase):
             ).exists()
         )
 
+    def test_inbound_receipt_created_and_district_confirms(self):
+        from accounts.mfa import SESSION_MFA_VERIFIED
+        from django.test import Client
+        from permissions.checks import can_post_settlements
+        from permissions.org_scope import OrgScopeLevel, apply_org_scope
+        from permissions.services import ensure_permission_matrix
+        from remittance.inbound_receipt import can_confirm_inbound_receipt, confirm_inbound_receipt
+        from remittance.models import RemittanceInboundReceipt
+
+        ensure_permission_matrix()
+        district_checker = User.objects.create_user(
+            username="district_checker",
+            password="pass12345",
+            role=UserRole.DISTRICT_TREASURY,
+            church=self.church,
+        )
+        apply_org_scope(
+            district_checker,
+            role=UserRole.DISTRICT_TREASURY,
+            scope_level=OrgScopeLevel.DISTRICT,
+            church=self.church,
+            district=self.church.district,
+        )
+        district_checker.save()
+        self.assertTrue(can_post_settlements(district_checker))
+
+        txn = record_receipt(
+            church=self.church,
+            created_by=self.treasurer,
+            tithe_amount=Decimal("40.00"),
+            payment_account_type="BANK",
+        )
+        approve_transaction(txn, self.pastor)
+        today = timezone.now().date()
+        remit = record_district_remittance(
+            church=self.church,
+            created_by=self.treasurer,
+            amount=Decimal("0.00"),
+            payment_account_type="BANK",
+            month_date=today,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            approve_transaction(remit, self.pastor)
+        receipt = RemittanceInboundReceipt.objects.get(transaction=remit)
+        self.assertEqual(receipt.status, RemittanceInboundReceipt.STATUS_PENDING)
+        self.assertFalse(can_confirm_inbound_receipt(self.treasurer, receipt))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            confirm_inbound_receipt(receipt, district_checker, notes="Bank ref 123")
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.status, RemittanceInboundReceipt.STATUS_CONFIRMED)
+        self.assertEqual(receipt.confirmed_by_id, district_checker.pk)
+
+        client = Client()
+        self.assertTrue(client.login(username="district_checker", password="pass12345"))
+        session = client.session
+        session["current_church_id"] = str(self.church.id)
+        session[SESSION_MFA_VERIFIED] = True
+        session.save()
+        response = client.get(reverse("remittance:settlements") + "?incoming=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Confirm received")
+
     def test_draft_settlement_does_not_block_bank_remittance(self):
         txn = record_receipt(
             church=self.church,

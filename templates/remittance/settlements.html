@@ -194,6 +194,48 @@
         </form>
     </details>
 
+    {% if pending_inbound_rows %}
+    <div class="table-wrap table-wrap--center table-wrap--compact mb-4" id="pending-remittance-confirm">
+        {% include "includes/table_open.html" with table_title="Confirm church remittances" table_icon="bi-bank" %}
+        <p class="small text-muted px-3 mb-2">After a church remittance payment is approved, confirm when the district has received the funds in bank.</p>
+        <div class="table-responsive table-in-card">
+            <table class="table table-hover table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Church</th>
+                        <th>Month</th>
+                        <th class="text-end">Amount</th>
+                        <th>Approved</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in pending_inbound_rows %}
+                    <tr>
+                        <td class="fw-medium">{{ row.receipt.source_church.name }}</td>
+                        <td>{{ row.receipt.remittance_month|date:"F Y" }}</td>
+                        <td class="text-end">{{ row.receipt.amount|floatformat:2 }}</td>
+                        <td>{{ row.receipt.transaction.approved_at|date:"j M Y" }}</td>
+                        <td class="text-end">
+                            {% if row.can_confirm %}
+                            <form method="post" action="{% url 'remittance:inbound_receipt_confirm' row.receipt.pk %}" class="d-inline-flex gap-1 align-items-center">
+                                {% csrf_token %}
+                                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional note" maxlength="200" style="max-width: 10rem;">
+                                <button type="submit" class="btn btn-sm btn-primary">Confirm received</button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted small">Awaiting another officer</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "includes/table_close.html" %}
+    </div>
+    {% endif %}
+
     {% if incoming_rows %}
     <div class="table-wrap table-wrap--center table-wrap--compact mb-4" id="incoming-settlements">
         {% include "includes/table_open.html" with table_title="Incoming" table_icon="bi-inbox" %}

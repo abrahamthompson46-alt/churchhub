@@ -17,6 +17,7 @@ from church_system.church_scope import filter_by_church
 from members.models import Member
 
 from .models import (
+    RemittanceInboundReceipt,
     RemittancePolicy,
     SettlementBatch,
     WelfareAssistanceCase,
@@ -659,3 +660,52 @@ def all_welfare_cases_iterator():
 
 def cases_by_status_counts(cases_qs):
     return dict(cases_qs.values("status").annotate(c=Count("id")).values_list("status", "c"))
+
+
+def pending_inbound_receipts_for_unit(unit_type, unit_id, *, limit=50):
+    if not unit_id or unit_type != "DISTRICT":
+        return RemittanceInboundReceipt.objects.none()
+    return (
+        RemittanceInboundReceipt.objects.filter(
+            recipient_unit_type=unit_type,
+            recipient_unit_id=unit_id,
+            status=RemittanceInboundReceipt.STATUS_PENDING,
+        )
+        .select_related(
+            "source_church",
+            "transaction",
+            "transaction__created_by",
+        )
+        .order_by("-created_at")[:limit]
+    )
+
+
+def inbound_receipt_for_update(pk):
+    return (
+        RemittanceInboundReceipt.objects.select_for_update()
+        .select_related(
+            "source_church",
+            "transaction",
+            "transaction__created_by",
+        )
+        .get(pk=pk)
+    )
+
+
+def get_inbound_receipt_for_user(user, pk, *, church=None):
+    from remittance.services import unit_in_user_scope
+
+    receipt = get_object_or_404(
+        RemittanceInboundReceipt.objects.select_related(
+            "source_church", "transaction", "transaction__created_by"
+        ),
+        pk=pk,
+    )
+    if not unit_in_user_scope(
+        user,
+        receipt.recipient_unit_type,
+        receipt.recipient_unit_id,
+        church=church or receipt.source_church,
+    ):
+        raise Http404
+    return receipt

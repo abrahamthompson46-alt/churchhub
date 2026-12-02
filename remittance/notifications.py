@@ -89,12 +89,30 @@ def notify_district_remittance_payment_approved(transaction, *, approved_by):
         recipients,
         f"Remittance received — {church.name}",
         f"{church.name} completed a district remittance payment of {amount:.2f} "
-        f"for {month_label} (approved by {approved_by.get_full_name() or approved_by.username}).",
+        f"for {month_label} (approved by {approved_by.get_full_name() or approved_by.username}). "
+        f"Confirm receipt on the settlement desk once funds are in the district account.",
         category="FINANCE",
         action_url=url,
         event_key=f"remittance.payment.{transaction.pk}",
     )
     return recipients
+
+
+def notify_inbound_receipt_confirmed(receipt):
+    """Notify the sending church treasurer that the district confirmed bank receipt."""
+    maker = receipt.transaction.created_by
+    if not maker or not maker.is_active:
+        return None
+    url = reverse("transactions:transaction_detail", args=[receipt.transaction_id])
+    month_label = receipt.remittance_month.strftime("%B %Y")
+    return notify_user(
+        maker,
+        f"Remittance confirmed — {receipt.source_church.name}",
+        f"District confirmed receipt of {receipt.amount:.2f} for {month_label}.",
+        category="FINANCE",
+        action_url=url,
+        event_key=f"remittance.confirm.{receipt.pk}",
+    )
 
 
 def notify_district_settlement_posted(batch, *, church):

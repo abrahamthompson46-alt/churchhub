@@ -420,8 +420,8 @@ PERMISSION_REGISTRY = {
     "post_settlements": {
         "name": "Post Settlements",
         "category": "Remittance",
-        "description": "Post settlement batches to the ledger.",
-        "default_roles": _ROLE_TREASURY_OPS | {"LOCAL_PASTOR"},
+        "description": "Post settlement batches to the ledger and confirm district inbound remittances.",
+        "default_roles": _ROLE_TREASURY_OPS | {"LOCAL_PASTOR", "DISTRICT_TREASURY"},
         "implies": ["manage_settlements"],
     },
     "view_welfare": {

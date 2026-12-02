@@ -11,6 +11,11 @@ urlpatterns = [
     path("settlements/", views.settlement_list, name="settlements"),
     path("settlements/pack/", views.settlement_period_pack, name="settlement_pack"),
     path("settlements/<uuid:pk>/post/", views.settlement_post, name="settlement_post"),
+    path(
+        "inbound-receipts/<uuid:pk>/confirm/",
+        views.inbound_receipt_confirm,
+        name="inbound_receipt_confirm",
+    ),
     path("welfare/", views.welfare_index, name="welfare"),
     path("welfare/member/<uuid:member_id>/", views.member_welfare_statement, name="member_welfare"),
     path("welfare/cases/<uuid:pk>/", views.welfare_case_detail, name="welfare_case_detail"),

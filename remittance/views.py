@@ -270,6 +270,7 @@ def settlement_list(request):
 
     batches = []
     incoming_rows = []
+    pending_inbound_rows = []
     desk_summary = None
     desk_choices = []
     show_local_church = bool(church) and can_manage_finances(request.user)
@@ -320,6 +321,18 @@ def settlement_list(request):
         desk_summary = selectors.settlement_desk_summary(
             desk.unit_type, desk.unit_id, manageable_ids
         )
+        if desk.unit_type == "DISTRICT":
+            from remittance.inbound_receipt import can_confirm_inbound_receipt
+
+            for receipt in selectors.pending_inbound_receipts_for_unit(
+                desk.unit_type, desk.unit_id
+            ):
+                pending_inbound_rows.append(
+                    {
+                        "receipt": receipt,
+                        "can_confirm": can_confirm_inbound_receipt(request.user, receipt),
+                    }
+                )
     elif church:
         batches = list(
             selectors.settlements_for_church(
@@ -472,7 +485,10 @@ def settlement_list(request):
         "batch_rows": batch_rows,
         "incoming_batches": incoming_rows and [r["batch"] for r in incoming_rows] or [],
         "incoming_rows": incoming_rows,
-        "show_incoming": request.GET.get("incoming") == "1" or bool(incoming_rows),
+        "pending_inbound_rows": pending_inbound_rows,
+        "show_incoming": request.GET.get("incoming") == "1"
+        or bool(incoming_rows)
+        or bool(pending_inbound_rows),
         "active_church": church,
         "can_edit": can_create_church,
         "show_post_actions": show_post_actions,
@@ -688,6 +704,29 @@ def settlement_post(request, pk):
             flash_exception(request, exc)
     desk = resolve_settlement_desk(request.user, request, church=church)
     return redirect(_settlements_redirect(desk))
+
+
+@_settlement_access
+def inbound_receipt_confirm(request, pk):
+    from remittance.inbound_receipt import confirm_inbound_receipt
+
+    church = get_active_church(request)
+    if request.method != "POST":
+        raise PermissionDenied
+    if not can_post_settlements(request.user):
+        raise PermissionDenied
+    receipt = selectors.get_inbound_receipt_for_user(request.user, pk, church=church)
+    try:
+        confirm_inbound_receipt(
+            receipt,
+            request.user,
+            notes=request.POST.get("notes", ""),
+        )
+        flash_success(request, "Remittance receipt confirmed.")
+    except RemittancePolicyError as exc:
+        flash_exception(request, exc)
+    desk = resolve_settlement_desk(request.user, request, church=church)
+    return redirect(_settlements_redirect(desk, tab="incoming"))
 
 
 @_finance_or_policy

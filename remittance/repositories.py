@@ -8,6 +8,7 @@ Selectors own read querysets. Do not put authorization or workflow rules here.
 from __future__ import annotations
 
 from .models import (
+    RemittanceInboundReceipt,
     RemittancePolicy,
     RemittancePolicyAuditLog,
     SettlementBatch,
@@ -52,6 +53,18 @@ def save_settlement_batch(batch, *, update_fields=None):
 
 def create_settlement_line(**fields):
     return SettlementLine.objects.create(**fields)
+
+
+def create_inbound_receipt(**fields):
+    return RemittanceInboundReceipt.objects.create(**fields)
+
+
+def save_inbound_receipt(receipt, *, update_fields=None):
+    if update_fields is not None:
+        receipt.save(update_fields=update_fields)
+    else:
+        receipt.save()
+    return receipt
 
 
 def create_welfare_contribution(**fields):

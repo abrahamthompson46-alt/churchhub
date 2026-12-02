@@ -1201,8 +1201,10 @@ def _apply_journal_approval(locked, user):
 
     def _notify_after_commit():
         try:
+            from remittance.inbound_receipt import create_inbound_receipt_for_approved_remittance
             from remittance.notifications import notify_district_remittance_payment_approved
 
+            create_inbound_receipt_for_approved_remittance(approved_trx)
             notify_district_remittance_payment_approved(
                 approved_trx, approved_by=approved_actor
             )

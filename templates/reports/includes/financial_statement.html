@@ -4,7 +4,11 @@
         {% include "reports/includes/report_document_head.html" %}
         <p class="stmt__kicker">ChurchHub · Reports</p>
         <h2 class="stmt__title">{{ data.title }}</h2>
+        {% if data.statement.as_of %}
+        <p class="stmt__period">As of {{ data.end_date }}</p>
+        {% else %}
         <p class="stmt__period">{{ data.period_label }} · {{ data.start_date }} to {{ data.end_date }}</p>
+        {% endif %}
         {% if data.statement.balanced == True %}
         <p class="stmt__badge stmt__badge--ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In balance</p>
         {% elif data.statement.balanced == False %}
@@ -37,7 +41,7 @@
 
     {% include "reports/includes/profit_loss_grid.html" %}
 
-    <div class="stmt__toolbar no-print">
+    <div class="stmt__toolbar no-print{% if data.statement.layout == 'balance_sheet' %} d-none{% endif %}">
         <div class="btn-group btn-group-sm">
             {% if report_key == 'trial_balance' and zeros_toggle_qs %}
             <a href="?{{ zeros_toggle_qs }}" class="btn {% if show_zeros %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{% if show_zeros %}Hide zeros{% else %}Show zeros{% endif %}</a>
@@ -48,7 +52,7 @@
     </div>
 
     {% for section in data.statement.sections %}
-    <details class="stmt__section"{% if document_mode or forloop.first %} open{% endif %}>
+    <details class="stmt__section"{% if document_mode or forloop.first or section.layout == "balance_sheet" %} open{% endif %}>
         <summary class="stmt__summary">
             <span class="stmt__summary-title">
                 <i class="bi bi-chevron-right stmt__chevron" aria-hidden="true"></i>
@@ -89,7 +93,7 @@
                     </thead>
                     <tbody>
                         {% for line in section.lines %}
-                        <tr>
+                        <tr class="{% if line.kind == 'group' %}stmt__group{% elif line.kind == 'subtotal' %}stmt__subtotal{% endif %}">
                             <td>
                                 {% if line.account_id %}
                                 <a href="{% url 'reports:account_activity' line.account_id %}?{{ data.drill_query }}&return_to={{ request.get_full_path|urlencode }}">{{ line.label }}</a>
@@ -104,7 +108,9 @@
                             {% else %}
                             {% if data.document.multi_church %}<td class="text-muted">{{ line.church|default:"—" }}</td>{% endif %}
                             <td class="text-end{% if section.layout != 'integer' %} text-currency{% endif %}">
-                                {% if section.layout == "integer" %}{{ line.amount|intcomma }}{% else %}{{ line.amount|floatformat:2|intcomma }}{% endif %}
+                                {% if line.amount == None %}
+                                {% elif section.layout == "integer" %}{{ line.amount|intcomma }}
+                                {% else %}{{ line.amount|floatformat:2|intcomma }}{% endif %}
                             </td>
                             {% endif %}
                         </tr>

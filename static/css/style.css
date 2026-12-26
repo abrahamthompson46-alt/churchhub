@@ -7236,6 +7236,20 @@ a.alert-banner:hover {
 .stmt__table tbody tr:nth-child(even) {
     background: rgba(248, 250, 252, 0.65);
 }
+.stmt__group td {
+    padding-top: 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ch-muted);
+    background: #f8fafc;
+}
+.stmt__table tbody tr.stmt__subtotal td,
+.stmt__table tbody tr.stmt__subtotal th {
+    font-weight: 700;
+    border-top: 1px solid var(--ch-border);
+}
 .stmt__grand-totals {
     padding: 0.75rem 1.5rem 1rem;
     border-top: 2px solid var(--ch-border);

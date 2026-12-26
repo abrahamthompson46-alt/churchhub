@@ -220,7 +220,7 @@ def build_end_of_year_detailed(services, request, start, end, *, eoy_sections=No
             [
                 ["Balance sheet", "Assets", bs_summary.get("Assets", Decimal("0"))],
                 ["Balance sheet", "Liabilities", bs_summary.get("Liabilities", Decimal("0"))],
-                ["Balance sheet", "Funds & equity", bs_summary.get("Funds & Equity", Decimal("0"))],
+                ["Balance sheet", "Net assets", bs_summary.get("Net assets", Decimal("0"))],
             ]
         )
     if flags.get("cash"):

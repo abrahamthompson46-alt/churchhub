@@ -25,21 +25,27 @@ from sitecontrol.services import church_has_feature
 from . import repositories as repo
 from . import selectors
 from .registry import PERIOD_CHOICES, REPORT_CATALOG
+from .statement_classification import (
+    BALANCE_SHEET_GROUPS,
+    ROLE_ASSET,
+    ROLE_CONTRA_ASSET,
+    ROLE_FUND,
+    ROLE_LIABILITY,
+    ROLE_OPERATING_EXPENSE,
+    ROLE_OPERATING_INCOME,
+    balance_sheet_amount,
+    statement_role,
+    types_for_roles,
+)
 
-ASSET_TYPES = {"CASH", "BANK", "REMITTANCE_RECEIVABLE", "FIXED_ASSET", "ACCUMULATED_DEPRECIATION"}
-LIABILITY_TYPES = {
-    "DISTRICT_PAYABLE",
-    "TITHE_REMIT_PAYABLE",
-    "COMBINED_REMIT_PAYABLE",
-    "SALARIES_PAYABLE",
-    "PAYE_PAYABLE",
-    "SSNIT_PAYABLE",
-    "PENSION_PAYABLE",
-}
-# Equity / fund balances (credit-normal). COMBINED_RETENTION is retention income held as fund equity.
-FUND_TYPES = {"WELFARE_FUND", "COMBINED_RETENTION"}
-INCOME_TYPES = {"TITHE", "COMBINED", "INCOME", "COMBINED_RETENTION"}
-EXPENSE_TYPES = {"EXPENSE", "SALARY_EXPENSE", "EMPLOYER_SSNIT_EXPENSE", "DEPRECIATION_EXPENSE"}
+ASSET_TYPES = types_for_roles(ROLE_ASSET, ROLE_CONTRA_ASSET)
+LIABILITY_TYPES = types_for_roles(ROLE_LIABILITY)
+# Restricted funds. Combined retention is a fund balance, not operating surplus.
+FUND_TYPES = types_for_roles(ROLE_FUND)
+OPERATING_INCOME_TYPES = types_for_roles(ROLE_OPERATING_INCOME)
+# Income Statement still lists combined retention with operating receipts.
+INCOME_TYPES = OPERATING_INCOME_TYPES | {"COMBINED_RETENTION"}
+EXPENSE_TYPES = types_for_roles(ROLE_OPERATING_EXPENSE)
 
 # Soft cap for detail rows in register-style reports (exports include note when truncated).
 REPORT_ROW_LIMIT = 500
@@ -945,95 +951,166 @@ def _trial_balance(request, start, end, show_zeros=False, **hierarchy):
     }
 
 
+def _operating_surplus(balances):
+    """Unclosed operating surplus as of the same balances used by the Balance Sheet.
+
+    Restricted funds stay on the Balance Sheet and are excluded here.
+    """
+    signed = Decimal("0")
+    for entry in balances.values():
+        if statement_role(entry["account"].account_type) in {
+            ROLE_OPERATING_INCOME,
+            ROLE_OPERATING_EXPENSE,
+        }:
+            signed += _quantize(entry["balance"])
+    return _quantize(-signed)
+
+
+def _balance_sheet_account_lines(balances, account_types):
+    lines = []
+    total = Decimal("0")
+    for entry in sorted(balances.values(), key=lambda x: (x["account"].name, x["church_name"])):
+        account = entry["account"]
+        if account.account_type not in account_types:
+            continue
+        display = balance_sheet_amount(account.account_type, _quantize(entry["balance"]))
+        if display == 0:
+            continue
+        label = account.name
+        if statement_role(account.account_type) == ROLE_CONTRA_ASSET and not label.lower().startswith("less:"):
+            label = f"Less: {label}"
+        total += display
+        lines.append(
+            {
+                "label": label,
+                "church": entry["church_name"],
+                "amount": display,
+                "account_id": str(account.pk),
+                "kind": "account",
+            }
+        )
+    return lines, _quantize(total)
+
+
 def _balance_sheet(request, start, end, **hierarchy):
     churches = _churches_in_scope(request, **hierarchy)
     balances = _account_balances(churches, end)
-    section_defs = [
-        ("Assets", ASSET_TYPES),
-        ("Liabilities", LIABILITY_TYPES),
-        ("Funds & Equity", FUND_TYPES),
-    ]
     headers = ["Section", "Account", "Church", "Balance"]
     rows = []
-    section_totals = {}
-    for section_name, types in section_defs:
-        section_total = Decimal("0")
-        for entry in sorted(balances.values(), key=lambda x: x["account"].name):
-            if entry["account"].account_type not in types:
-                continue
-            bal = _quantize(entry["balance"])
-            # Present liability/fund credit balances as positive for readability.
-            if section_name != "Assets":
-                display = abs(bal) if bal < 0 else bal
-            else:
-                display = bal
-            section_total += display
-            rows.append([section_name, entry["account"].name, entry["church_name"], display])
-        section_totals[section_name] = section_total
-        rows.append([section_name, f"Total {section_name}", "", section_total])
     sections = []
-    for index, (section_name, _types) in enumerate(section_defs):
-        detail_lines = [
-            {
-                "label": row[1],
-                "church": row[2],
-                "amount": row[3],
-            }
-            for row in rows
-            if row[0] == section_name and not str(row[1]).startswith("Total ")
-        ]
+    section_totals = {}
+    unclassified = []
+    for entry in balances.values():
+        if statement_role(entry["account"].account_type) is None and _quantize(entry["balance"]) != 0:
+            unclassified.append(entry["account"].name)
+
+    for index, (section_name, groups) in enumerate(BALANCE_SHEET_GROUPS):
+        section_lines = []
+        section_total = Decimal("0")
+        for group_name, account_types in groups:
+            group_lines, group_total = _balance_sheet_account_lines(balances, account_types)
+            if not group_lines:
+                continue
+            section_lines.append({"label": group_name, "church": "", "amount": None, "kind": "group"})
+            rows.append([section_name, group_name, "", ""])
+            for line in group_lines:
+                section_lines.append(line)
+                rows.append([section_name, line["label"], line["church"], line["amount"]])
+            section_lines.append(
+                {
+                    "label": f"Total {group_name.lower()}",
+                    "church": "",
+                    "amount": group_total,
+                    "kind": "subtotal",
+                }
+            )
+            rows.append([section_name, f"Total {group_name.lower()}", "", group_total])
+            section_total += group_total
+        section_totals[section_name] = _quantize(section_total)
         sections.append(
             {
                 "id": f"bs-{index}",
                 "title": section_name,
-                "total": section_totals.get(section_name, Decimal("0")),
-                "lines": detail_lines,
+                "total": section_totals[section_name],
+                "lines": section_lines,
                 "empty": f"No {section_name.lower()} balances at period end.",
+                "layout": "balance_sheet",
             }
         )
-    assets = section_totals.get("Assets", Decimal("0"))
-    claims = section_totals.get("Liabilities", Decimal("0")) + section_totals.get(
-        "Funds & Equity", Decimal("0")
+        rows.append([section_name, f"Total {section_name}", "", section_totals[section_name]])
+
+    surplus = _operating_surplus(balances)
+    funds = section_totals.get("Net assets", Decimal("0"))
+    net_assets = _quantize(funds + surplus)
+    net_section = sections[-1]
+    net_section["lines"].append(
+        {"label": "Unrestricted", "church": "", "amount": None, "kind": "group"}
     )
+    net_section["lines"].append(
+        {
+            "label": "Current surplus / (deficit)",
+            "church": "",
+            "amount": surplus,
+            "kind": "account",
+        }
+    )
+    net_section["lines"].append(
+        {
+            "label": "Total unrestricted",
+            "church": "",
+            "amount": surplus,
+            "kind": "subtotal",
+        }
+    )
+    net_section["total"] = net_assets
+    rows.append(["Net assets", "Unrestricted", "", ""])
+    rows.append(["Net assets", "Current surplus / (deficit)", "", surplus])
+    rows.append(["Net assets", "Total unrestricted", "", surplus])
+    rows.append(["Net assets", "Total net assets", "", net_assets])
+
+    assets = section_totals.get("Assets", Decimal("0"))
+    liabilities = section_totals.get("Liabilities", Decimal("0"))
+    claims = _quantize(liabilities + net_assets)
+    difference = _quantize(assets - claims)
+    notes = [
+        "Figures are as of the period end date. Current surplus / (deficit) is "
+        "unclosed operating income minus expense. Restricted funds are held for "
+        "their purpose and are not included in surplus.",
+    ]
+    if unclassified:
+        notes.append(
+            "Unclassified accounts with a balance: " + ", ".join(sorted(set(unclassified))) + "."
+        )
     statement = _statement(
         kpis=[
             {"label": "Assets", "value": assets, "tone": "primary"},
-            {
-                "label": "Liabilities",
-                "value": section_totals.get("Liabilities", Decimal("0")),
-                "tone": "warning",
-            },
-            {
-                "label": "Funds & equity",
-                "value": section_totals.get("Funds & Equity", Decimal("0")),
-                "tone": "accent",
-            },
+            {"label": "Liabilities", "value": liabilities, "tone": "warning"},
+            {"label": "Net assets", "value": net_assets, "tone": "accent"},
         ],
         sections=sections,
-        notes=[
-            "Liability and fund balances are shown as positive amounts. "
-            "Click a section to view account and church detail as of period end.",
-            f"Assets {assets} versus liabilities plus funds {claims}.",
-        ],
+        notes=notes,
+        balanced=difference == 0 and not unclassified,
+        layout="balance_sheet",
     )
+    statement["as_of"] = True
     statement["footer_totals"] = [
         {"label": "Total assets", "amount": assets},
-        {"label": "Total liabilities", "amount": section_totals.get("Liabilities", Decimal("0"))},
-        {
-            "label": "Total funds & equity",
-            "amount": section_totals.get("Funds & Equity", Decimal("0")),
-        },
-        {
-            "label": "Liabilities + funds & equity",
-            "amount": claims,
-            "emphasis": True,
-        },
+        {"label": "Total liabilities and net assets", "amount": claims, "emphasis": True},
+        {"label": "Difference", "amount": difference},
     ]
+    summary = {
+        "Assets": assets,
+        "Liabilities": liabilities,
+        "Net assets": net_assets,
+        "Funds": funds,
+        "Surplus": surplus,
+        "Difference": difference,
+    }
     return {
-        "title": "Balance Sheet",
+        "title": "Statement of Financial Position",
         "headers": headers,
         "rows": rows,
-        "summary": section_totals,
+        "summary": summary,
         "statement": statement,
     }
 

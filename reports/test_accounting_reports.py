@@ -10,6 +10,7 @@ from django.utils import timezone
 from organization.models import Church, Conference, District, Zone
 from permissions.roles import UserRole
 from reports.services import build_report
+from reports.statement_classification import unclassified_chart_types
 from transactions.models import Account, Transaction, TransactionLine
 from transactions.services import validate_transaction_balance
 
@@ -106,12 +107,133 @@ class AccountingReportTests(TestCase):
         self.assertEqual(shown["summary"]["total_debit"], Decimal("100.00"))
         self.assertTrue(shown["show_zeros"])
 
+    def test_every_account_type_has_a_statement_role(self):
+        self.assertEqual(unclassified_chart_types(), [])
+
     def test_balance_sheet_builds(self):
         data = build_report("balance_sheet", self._request(), period="monthly")
-        self.assertEqual(data["title"], "Balance Sheet")
+        self.assertEqual(data["title"], "Statement of Financial Position")
+        self.assertTrue(data["statement"]["as_of"])
+        self.assertEqual(data["statement"]["layout"], "balance_sheet")
         self.assertTrue(len(data["rows"]) >= 1)
         titles = [section["title"] for section in data["statement"]["sections"]]
-        self.assertEqual(titles, ["Assets", "Liabilities", "Funds & Equity"])
+        self.assertEqual(titles, ["Assets", "Liabilities", "Net assets"])
+        asset_labels = [line["label"] for line in data["statement"]["sections"][0]["lines"]]
+        self.assertIn("Current assets", asset_labels)
+        self.assertIn("Total current assets", asset_labels)
+        self.assertTrue(data["statement"]["balanced"])
+        self.assertEqual(data["summary"]["Assets"], Decimal("100.00"))
+        self.assertEqual(data["summary"]["Surplus"], Decimal("100.00"))
+        self.assertEqual(data["summary"]["Net assets"], Decimal("100.00"))
+        self.assertEqual(data["summary"]["Difference"], Decimal("0"))
+
+    def test_balance_sheet_equation_includes_current_surplus(self):
+        cash = Account.objects.filter(church=self.church, account_type="CASH").first()
+        expense = Account.objects.filter(church=self.church, account_type="EXPENSE").first()
+        if not expense:
+            expense = Account.objects.create(
+                name="General Expense",
+                account_type="EXPENSE",
+                church=self.church,
+            )
+        welfare = Account.objects.filter(church=self.church, account_type="WELFARE_FUND").first()
+        if not welfare:
+            welfare = Account.objects.create(
+                name="Welfare Fund",
+                account_type="WELFARE_FUND",
+                church=self.church,
+            )
+        payable = Account.objects.filter(
+            church=self.church, account_type="TITHE_REMIT_PAYABLE"
+        ).first()
+        if not payable:
+            payable = Account.objects.create(
+                name="Tithe Remittance Payable",
+                account_type="TITHE_REMIT_PAYABLE",
+                church=self.church,
+            )
+        spend = Transaction.objects.create(
+            transaction_type="EXPENSE",
+            church=self.church,
+            created_by=self.treasury,
+            description="Seed expense",
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(transaction=spend, account=expense, amount=Decimal("30.00"))
+        TransactionLine.objects.create(transaction=spend, account=cash, amount=Decimal("-30.00"))
+        validate_transaction_balance(spend)
+        gift = Transaction.objects.create(
+            transaction_type="RECEIPT",
+            church=self.church,
+            created_by=self.treasury,
+            description="Welfare gift",
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(transaction=gift, account=cash, amount=Decimal("40.00"))
+        TransactionLine.objects.create(transaction=gift, account=welfare, amount=Decimal("-40.00"))
+        validate_transaction_balance(gift)
+        tithe = Transaction.objects.create(
+            transaction_type="RECEIPT",
+            church=self.church,
+            created_by=self.treasury,
+            description="Tithe payable",
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(transaction=tithe, account=cash, amount=Decimal("25.00"))
+        TransactionLine.objects.create(transaction=tithe, account=payable, amount=Decimal("-25.00"))
+        validate_transaction_balance(tithe)
+
+        trial = build_report("trial_balance", self._request(), period="monthly")
+        sheet = build_report("balance_sheet", self._request(), period="monthly")
+        income = build_report("income_statement", self._request(), period="annual")
+        self.assertEqual(trial["summary"]["total_debit"], trial["summary"]["total_credit"])
+        self.assertTrue(sheet["statement"]["balanced"])
+        self.assertEqual(sheet["summary"]["Assets"], Decimal("135.00"))
+        self.assertEqual(sheet["summary"]["Liabilities"], Decimal("25.00"))
+        self.assertEqual(sheet["summary"]["Funds"], Decimal("40.00"))
+        self.assertEqual(sheet["summary"]["Surplus"], Decimal("70.00"))
+        self.assertEqual(sheet["summary"]["Net assets"], Decimal("110.00"))
+        self.assertEqual(
+            sheet["summary"]["Assets"],
+            sheet["summary"]["Liabilities"] + sheet["summary"]["Net assets"],
+        )
+        self.assertEqual(income["summary"]["net"], sheet["summary"]["Surplus"])
+        labels = [
+            line["label"]
+            for section in sheet["statement"]["sections"]
+            for line in section["lines"]
+        ]
+        self.assertIn("Current surplus / (deficit)", labels)
+        self.assertIn(welfare.name, labels)
+
+    def test_balance_sheet_keeps_debit_balance_sign_on_liability(self):
+        cash = Account.objects.filter(church=self.church, account_type="CASH").first()
+        payable = Account.objects.filter(
+            church=self.church, account_type="DISTRICT_PAYABLE"
+        ).first()
+        if not payable:
+            payable = Account.objects.create(
+                name="District Payable",
+                account_type="DISTRICT_PAYABLE",
+                church=self.church,
+            )
+        overpay = Transaction.objects.create(
+            transaction_type="TRANSFER",
+            church=self.church,
+            created_by=self.treasury,
+            description="Payable debit balance",
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(transaction=overpay, account=payable, amount=Decimal("15.00"))
+        TransactionLine.objects.create(transaction=overpay, account=cash, amount=Decimal("-15.00"))
+        validate_transaction_balance(overpay)
+
+        sheet = build_report("balance_sheet", self._request(), period="monthly")
+        liability_lines = sheet["statement"]["sections"][1]["lines"]
+        payable_line = next(line for line in liability_lines if line["label"] == payable.name)
+        self.assertEqual(payable_line["amount"], Decimal("-15.00"))
+        self.assertEqual(sheet["summary"]["Liabilities"], Decimal("-15.00"))
+        self.assertTrue(sheet["statement"]["balanced"])
 
     def test_income_statement_builds(self):
         data = build_report("income_statement", self._request(), period="monthly")

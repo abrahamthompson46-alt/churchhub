@@ -77,11 +77,14 @@ def statement_pdf_bytes(data):
     styles = getSampleStyleSheet()
     document = data.get("document") or {}
     stmt = data.get("statement") or {}
-    subtitle = (
-        f"{document.get('scope_label', '')} · "
-        f"{data.get('period_label', '')} · "
-        f"{data.get('start_date', '')} to {data.get('end_date', '')}"
-    )
+    if stmt.get("as_of"):
+        period_text = f"As of {data.get('end_date', '')}"
+    else:
+        period_text = (
+            f"{data.get('period_label', '')} · "
+            f"{data.get('start_date', '')} to {data.get('end_date', '')}"
+        )
+    subtitle = f"{document.get('scope_label', '')} · {period_text}"
     story = [
         Paragraph(data.get("title", "Financial report"), styles["Title"]),
         Paragraph(subtitle, styles["Normal"]),
@@ -125,7 +128,8 @@ def statement_pdf_bytes(data):
                 row = [line.get("label", "")]
                 if multi:
                     row.append(line.get("church", ""))
-                row.append(_cell_value(line.get("amount")))
+                amount = line.get("amount")
+                row.append("" if amount is None else _cell_value(amount))
                 table_data.append(row)
             total_row = ["Total"]
             if multi:
@@ -254,8 +258,11 @@ def statement_excel_bytes(data):
     summary.append(["Report", data.get("title", "")])
     summary.append(["Scope", document.get("scope_label", "")])
     summary.append(["Period", data.get("period_label", "")])
-    summary.append(["From", str(data.get("start_date", ""))])
-    summary.append(["To", str(data.get("end_date", ""))])
+    if (data.get("statement") or {}).get("as_of"):
+        summary.append(["As of", str(data.get("end_date", ""))])
+    else:
+        summary.append(["From", str(data.get("start_date", ""))])
+        summary.append(["To", str(data.get("end_date", ""))])
     summary.append(["Prepared by", document.get("prepared_by", "")])
     summary.append([])
     summary.append(["KPI", "Value"])
@@ -286,7 +293,8 @@ def statement_excel_bytes(data):
                 row = [section.get("title", ""), line.get("label", "")]
                 if multi:
                     row.append(line.get("church", ""))
-                row.append(_cell_value(line.get("amount")))
+                amount = line.get("amount")
+                row.append("" if amount is None else _cell_value(amount))
                 detail.append(row)
 
     buffer = BytesIO()

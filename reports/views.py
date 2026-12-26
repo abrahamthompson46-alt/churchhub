@@ -331,6 +331,7 @@ def run_report(request, report_key):
         "period_presets": REPORT_PERIOD_PRESETS if meta.get("permission") == "finance" else [],
         "eoy_sections": eoy_sections,
         "filter_open": bool(request.GET),
+        "scope_open": any(request.GET.get(key) for key in ("conference", "zone", "district", "church")),
         "breadcrumbs": [
             {"label": "Reports", "url": "/reports/"},
             {"label": meta["label"]},

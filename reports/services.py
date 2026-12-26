@@ -1077,6 +1077,7 @@ def _balance_sheet(request, start, end, **hierarchy):
         rows.append([section["title"], section["total_label"], "", section["total"]])
 
     claims = _quantize(liabilities + net_assets)
+    rows.append(["", "Total liabilities and equity", "", claims])
     difference = _quantize(assets - claims)
     notes = [
         "Figures are as of the period end date. Current Year Earnings is unclosed "
@@ -1102,6 +1103,8 @@ def _balance_sheet(request, start, end, **hierarchy):
     statement["columns"] = {
         "left": sections[0],
         "right": [sections[1], sections[2]],
+        "left_total": {"label": "Total assets", "amount": assets},
+        "right_total": {"label": "Total liabilities and equity", "amount": claims},
     }
     statement["footer_totals"] = [
         {"label": "Total assets", "amount": assets},

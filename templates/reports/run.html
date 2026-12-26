@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="page-container page-shell page-container--report-run">
-    {% include "includes/page_header.html" with breadcrumbs=breadcrumbs page_subtitle="Analytics" page_title=meta.label page_description=meta.description %}
+    {% include "includes/page_header.html" with breadcrumbs=breadcrumbs page_title=meta.label %}
 
     {% include "includes/filter_disclosure_start.html" with filter_open=filter_open %}
         <form method="get" class="filter-form filter-form--report filter-form--compact" id="report-filter-form">
@@ -45,7 +45,7 @@
             </div>
 
             {% if show_hierarchy or eoy_sections %}
-            <details class="filter-form__more"{% if show_hierarchy or eoy_sections %} open{% endif %}>
+            <details class="filter-form__more"{% if scope_open or eoy_sections %} open{% endif %}>
                 <summary class="filter-form__more-summary">Scope &amp; sections</summary>
                 {% if show_hierarchy %}
                 <div class="filter-form__grid filter-form__grid--scope">

@@ -1,19 +1,23 @@
 {% load humanize %}
-<article class="stmt{% if document_mode %} stmt--document{% endif %}" aria-label="{{ data.title }}">
+<article class="stmt{% if document_mode %} stmt--document{% endif %}{% if data.statement.layout == 'balance_sheet' %} stmt--balance-sheet{% endif %}" aria-label="{{ data.title }}">
     <header class="stmt__masthead">
         {% include "reports/includes/report_document_head.html" %}
-        <p class="stmt__kicker">ChurchHub · Reports</p>
-        <h2 class="stmt__title">{{ data.title }}</h2>
-        {% if data.statement.as_of %}
-        <p class="stmt__period">As of {{ data.end_date }}</p>
-        {% else %}
-        <p class="stmt__period">{{ data.period_label }} · {{ data.start_date }} to {{ data.end_date }}</p>
-        {% endif %}
-        {% if data.statement.balanced == True %}
-        <p class="stmt__badge stmt__badge--ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In balance</p>
-        {% elif data.statement.balanced == False %}
-        <p class="stmt__badge stmt__badge--warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Out of balance</p>
-        {% endif %}
+        <div class="stmt__heading">
+            <div>
+                <p class="stmt__kicker">ChurchHub · Reports</p>
+                <h2 class="stmt__title">{{ data.title }}</h2>
+                {% if data.statement.as_of %}
+                <p class="stmt__period">As of {{ data.end_date }}</p>
+                {% else %}
+                <p class="stmt__period">{{ data.period_label }} · {{ data.start_date }} to {{ data.end_date }}</p>
+                {% endif %}
+            </div>
+            {% if data.statement.balanced == True %}
+            <p class="stmt__badge stmt__badge--ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In balance</p>
+            {% elif data.statement.balanced == False %}
+            <p class="stmt__badge stmt__badge--warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Out of balance</p>
+            {% endif %}
+        </div>
     </header>
 
     {% if data.statement.kpis and data.statement.layout != "balance_sheet" %}

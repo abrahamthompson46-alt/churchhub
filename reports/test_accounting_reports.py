@@ -123,6 +123,15 @@ class AccountingReportTests(TestCase):
             [block["title"] for block in data["statement"]["columns"]["right"]],
             ["Liabilities", "Equity"],
         )
+        self.assertEqual(data["statement"]["columns"]["left_total"]["label"], "Total assets")
+        self.assertEqual(
+            data["statement"]["columns"]["right_total"]["label"],
+            "Total liabilities and equity",
+        )
+        self.assertEqual(
+            data["statement"]["columns"]["left_total"]["amount"],
+            data["statement"]["columns"]["right_total"]["amount"],
+        )
         asset_labels = [line["label"] for line in data["statement"]["sections"][0]["lines"]]
         self.assertTrue(any(label for label in asset_labels))
         self.assertTrue(data["statement"]["balanced"])
@@ -212,6 +221,8 @@ class AccountingReportTests(TestCase):
         equity = sheet["statement"]["columns"]["right"][1]
         self.assertEqual(equity["total"], Decimal("110.00"))
         self.assertEqual(equity["total_label"], "Total Equity")
+        self.assertEqual(sheet["statement"]["columns"]["left_total"]["amount"], Decimal("135.00"))
+        self.assertEqual(sheet["statement"]["columns"]["right_total"]["amount"], Decimal("135.00"))
 
     def test_balance_sheet_keeps_debit_balance_sign_on_liability(self):
         cash = Account.objects.filter(church=self.church, account_type="CASH").first()

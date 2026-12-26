@@ -221,6 +221,29 @@ def _balance_sheet_pdf_block(block, multi):
     return table
 
 
+def _balance_sheet_pdf_grand_total(total, multi):
+    row = [total.get("label") or ""]
+    if multi:
+        row.append("")
+    row.append(_cell_value(total.get("amount")))
+    table = Table([row])
+    table.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#1e3a5f")),
+            ("TEXTCOLOR", (0, 0), (-1, -1), colors.white),
+            ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("ALIGN", (-1, 0), (-1, -1), "RIGHT"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ])
+    )
+    return table
+
+
 def _balance_sheet_pdf_table(stmt, multi, styles):
     columns = stmt.get("columns") or {}
     left = columns.get("left") or {}
@@ -229,11 +252,18 @@ def _balance_sheet_pdf_table(stmt, multi, styles):
         Paragraph(left.get("title", "Assets").upper(), styles["Heading3"]),
         _balance_sheet_pdf_block(left, multi),
     ]
+    left_total = columns.get("left_total") or {}
+    if left_total:
+        left_story.append(Spacer(1, 8))
+        left_story.append(_balance_sheet_pdf_grand_total(left_total, multi))
     right_story = []
     for block in right_blocks:
         right_story.append(Paragraph(block.get("title", "").upper(), styles["Heading3"]))
         right_story.append(_balance_sheet_pdf_block(block, multi))
         right_story.append(Spacer(1, 8))
+    right_total = columns.get("right_total") or {}
+    if right_total:
+        right_story.append(_balance_sheet_pdf_grand_total(right_total, multi))
     board = Table([[left_story, right_story]], colWidths=[230, 230])
     board.setStyle(
         TableStyle([

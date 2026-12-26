@@ -2,6 +2,12 @@
 <div class="bs-board">
     <section class="bs-col" aria-label="Assets">
         {% include "reports/includes/balance_sheet_block.html" with block=data.statement.columns.left %}
+        {% if data.statement.columns.left_total %}
+        <div class="bs-grand">
+            <span>{{ data.statement.columns.left_total.label }}</span>
+            <span class="text-currency">{{ data.statement.columns.left_total.amount|floatformat:2|intcomma }}</span>
+        </div>
+        {% endif %}
     </section>
     <div class="bs-col">
         {% for block in data.statement.columns.right %}
@@ -9,5 +15,11 @@
             {% include "reports/includes/balance_sheet_block.html" with block=block %}
         </section>
         {% endfor %}
+        {% if data.statement.columns.right_total %}
+        <div class="bs-grand">
+            <span>{{ data.statement.columns.right_total.label }}</span>
+            <span class="text-currency">{{ data.statement.columns.right_total.amount|floatformat:2|intcomma }}</span>
+        </div>
+        {% endif %}
     </div>
 </div>

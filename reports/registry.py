@@ -59,7 +59,7 @@ REPORT_CATALOG = {
     },
     "balance_sheet": {
         "label": "Balance Sheet",
-        "description": "Statement of financial position: assets, liabilities, restricted funds, and current surplus as of period end.",
+        "description": "Statement of financial position as of period end: assets beside liabilities and equity.",
         "icon": "bi-file-earmark-spreadsheet",
         "permission": "finance",
         "requires_advanced": True,

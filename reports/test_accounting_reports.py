@@ -117,10 +117,14 @@ class AccountingReportTests(TestCase):
         self.assertEqual(data["statement"]["layout"], "balance_sheet")
         self.assertTrue(len(data["rows"]) >= 1)
         titles = [section["title"] for section in data["statement"]["sections"]]
-        self.assertEqual(titles, ["Assets", "Liabilities", "Net assets"])
+        self.assertEqual(titles, ["Assets", "Liabilities", "Equity"])
+        self.assertEqual(data["statement"]["columns"]["left"]["title"], "Assets")
+        self.assertEqual(
+            [block["title"] for block in data["statement"]["columns"]["right"]],
+            ["Liabilities", "Equity"],
+        )
         asset_labels = [line["label"] for line in data["statement"]["sections"][0]["lines"]]
-        self.assertIn("Current assets", asset_labels)
-        self.assertIn("Total current assets", asset_labels)
+        self.assertTrue(any(label for label in asset_labels))
         self.assertTrue(data["statement"]["balanced"])
         self.assertEqual(data["summary"]["Assets"], Decimal("100.00"))
         self.assertEqual(data["summary"]["Surplus"], Decimal("100.00"))
@@ -203,8 +207,11 @@ class AccountingReportTests(TestCase):
             for section in sheet["statement"]["sections"]
             for line in section["lines"]
         ]
-        self.assertIn("Current surplus / (deficit)", labels)
+        self.assertIn("Current Year Earnings (Net Income)", labels)
         self.assertIn(welfare.name, labels)
+        equity = sheet["statement"]["columns"]["right"][1]
+        self.assertEqual(equity["total"], Decimal("110.00"))
+        self.assertEqual(equity["total_label"], "Total Equity")
 
     def test_balance_sheet_keeps_debit_balance_sign_on_liability(self):
         cash = Account.objects.filter(church=self.church, account_type="CASH").first()

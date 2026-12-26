@@ -7315,6 +7315,60 @@ a.alert-banner:hover {
 }
 .stmt__badge--ok { background: #ecfdf5; color: var(--ch-success); }
 .stmt__badge--warn { background: #fef3c7; color: var(--ch-warning); }
+.bs-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1.15rem 1.25rem 1.35rem;
+    align-items: start;
+}
+.bs-col {
+    display: grid;
+    gap: 1.15rem;
+    min-width: 0;
+}
+.bs-block__title {
+    margin: 0 0 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1e3a5f;
+}
+.bs-table {
+    border: 1px solid #d6dee8;
+}
+.bs-table thead th {
+    background: #1e3a5f;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-color: #1e3a5f;
+    white-space: nowrap;
+}
+.bs-table tbody td {
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+.bs-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+.bs-table tfoot th {
+    background: #dbeafe;
+    color: #1e3a5f;
+    font-weight: 700;
+    border-top: 1px solid #bfdbfe;
+}
+.bs-earnings td {
+    font-style: italic;
+}
+@media (max-width: 900px) {
+    .bs-board {
+        grid-template-columns: 1fr;
+    }
+}
 .stmt__kpis {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
@@ -7489,6 +7543,7 @@ a.alert-banner:hover {
 }
 @media print {
     .stmt__toolbar, .filter-panel, .export-toolbar, .stmt__chart-wrap { display: none !important; }
+    .bs-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .stmt__section { break-inside: avoid; }
     .stmt__section .stmt__body { display: block !important; }
     details.stmt__section > summary { display: none; }

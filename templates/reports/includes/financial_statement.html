@@ -16,7 +16,7 @@
         {% endif %}
     </header>
 
-    {% if data.statement.kpis %}
+    {% if data.statement.kpis and data.statement.layout != "balance_sheet" %}
     <div class="stmt__kpis" role="list">
         {% for kpi in data.statement.kpis %}
         <div class="stmt__kpi stmt__kpi--{{ kpi.tone|default:'primary' }}" role="listitem">
@@ -51,6 +51,9 @@
         </div>
     </div>
 
+    {% if data.statement.layout == "balance_sheet" and data.statement.columns %}
+    {% include "reports/includes/balance_sheet_columns.html" %}
+    {% else %}
     {% for section in data.statement.sections %}
     <details class="stmt__section"{% if document_mode or forloop.first or section.layout == "balance_sheet" %} open{% endif %}>
         <summary class="stmt__summary">
@@ -142,8 +145,9 @@
     {% empty %}
     <p class="text-muted">No statement sections for this period.</p>
     {% endfor %}
+    {% endif %}
 
-    {% if data.statement.footer_totals %}
+    {% if data.statement.footer_totals and data.statement.layout != "balance_sheet" %}
     <footer class="stmt__grand-totals">
         <table class="table table-sm stmt__table mb-0">
             <tbody>

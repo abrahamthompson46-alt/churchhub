@@ -100,6 +100,15 @@ def statement_pdf_bytes(data):
     story.append(Spacer(1, 8))
 
     multi = document.get("multi_church", False)
+    if stmt.get("layout") == "balance_sheet" and stmt.get("columns"):
+        story.append(_balance_sheet_pdf_table(stmt, multi, styles))
+        for note in stmt.get("notes") or []:
+            story.append(Spacer(1, 4))
+            story.append(Paragraph(str(note), styles["Italic"]))
+        doc.build(story)
+        buffer.seek(0)
+        return buffer.getvalue(), "application/pdf"
+
     for section in stmt.get("sections") or []:
         story.append(Paragraph(section.get("title", "Section"), styles["Heading2"]))
         layout = section.get("layout") or stmt.get("layout")
@@ -163,6 +172,79 @@ def statement_pdf_bytes(data):
     doc.build(story)
     buffer.seek(0)
     return buffer.getvalue(), "application/pdf"
+
+
+def _balance_sheet_pdf_block(block, multi):
+    headers = ["Account"]
+    if multi:
+        headers.append("Church")
+    headers.append("Amount")
+    table_data = [headers]
+    for line in block.get("lines") or []:
+        label = line.get("label", "")
+        if line.get("code"):
+            label = f"{line['code']} — {label}"
+        row = [label]
+        if multi:
+            row.append(line.get("church") or "")
+        row.append(_cell_value(line.get("amount")))
+        table_data.append(row)
+    if len(table_data) == 1:
+        empty = [block.get("empty") or ""]
+        if multi:
+            empty.append("")
+        empty.append("")
+        table_data.append(empty)
+    total_row = [block.get("total_label") or f"Total {block.get('title', '')}"]
+    if multi:
+        total_row.append("")
+    total_row.append(_cell_value(block.get("total")))
+    table_data.append(total_row)
+    table = Table(table_data, repeatRows=1)
+    table.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e3a5f")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#dbeafe")),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#d6dee8")),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("ALIGN", (-1, 1), (-1, -1), "RIGHT"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ])
+    )
+    return table
+
+
+def _balance_sheet_pdf_table(stmt, multi, styles):
+    columns = stmt.get("columns") or {}
+    left = columns.get("left") or {}
+    right_blocks = columns.get("right") or []
+    left_story = [
+        Paragraph(left.get("title", "Assets").upper(), styles["Heading3"]),
+        _balance_sheet_pdf_block(left, multi),
+    ]
+    right_story = []
+    for block in right_blocks:
+        right_story.append(Paragraph(block.get("title", "").upper(), styles["Heading3"]))
+        right_story.append(_balance_sheet_pdf_block(block, multi))
+        right_story.append(Spacer(1, 8))
+    board = Table([[left_story, right_story]], colWidths=[230, 230])
+    board.setStyle(
+        TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ])
+    )
+    return board
 
 
 def export_statement_pdf(data, filename="report.pdf"):

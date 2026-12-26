@@ -1,0 +1,13 @@
+{% load humanize %}
+<div class="bs-board">
+    <section class="bs-col" aria-label="Assets">
+        {% include "reports/includes/balance_sheet_block.html" with block=data.statement.columns.left %}
+    </section>
+    <div class="bs-col">
+        {% for block in data.statement.columns.right %}
+        <section aria-label="{{ block.title }}">
+            {% include "reports/includes/balance_sheet_block.html" with block=block %}
+        </section>
+        {% endfor %}
+    </div>
+</div>

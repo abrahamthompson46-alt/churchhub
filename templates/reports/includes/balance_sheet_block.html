@@ -1,0 +1,38 @@
+{% load humanize %}
+<h3 class="bs-block__title">{{ block.title }}</h3>
+<div class="table-responsive">
+    <table class="table table-sm bs-table mb-0">
+        <thead>
+            <tr>
+                <th>Account</th>
+                {% if data.document.multi_church %}<th>Church</th>{% endif %}
+                <th class="text-end">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in block.lines %}
+            <tr class="{% if line.kind == 'earnings' %}bs-earnings{% endif %}">
+                <td>
+                    {% if line.account_id %}
+                    <a href="{% url 'reports:account_activity' line.account_id %}?{{ data.drill_query }}&return_to={{ request.get_full_path|urlencode }}">{% if line.code %}{{ line.code }} — {% endif %}{{ line.label }}</a>
+                    {% else %}
+                    {{ line.label }}
+                    {% endif %}
+                </td>
+                {% if data.document.multi_church %}<td class="text-muted">{{ line.church|default:"—" }}</td>{% endif %}
+                <td class="text-end text-currency">{{ line.amount|floatformat:2|intcomma }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="{% if data.document.multi_church %}3{% else %}2{% endif %}" class="text-muted">{{ block.empty }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="{% if data.document.multi_church %}2{% else %}1{% endif %}">{{ block.total_label }}</th>
+                <th class="text-end text-currency">{{ block.total|floatformat:2|intcomma }}</th>
+            </tr>
+        </tfoot>
+    </table>
+</div>

@@ -8,6 +8,7 @@ from .eoy_sections import EOY_SECTION_KEYS, EOY_SECTION_SPECS, default_eoy_secti
 from .period_presets import (
     CURRENT_YEAR_DEFAULT_REPORTS,
     REPORT_PERIOD_PRESETS,
+    calendar_year_range,
     resolve_period_preset,
 )
 
@@ -80,6 +81,19 @@ def prepare_report_querydict(request, report_key: str) -> QueryDict:
         if end:
             data["end_date"] = end.isoformat()
         data.pop("preset", None)
+        data.pop("calendar_year", None)
+    else:
+        year_raw = (data.get("calendar_year") or "").strip()
+        if year_raw:
+            try:
+                year = int(year_raw)
+            except (TypeError, ValueError):
+                year = None
+            if year and 1990 <= year <= 2100:
+                period, start, end = calendar_year_range(year)
+                data["period"] = period
+                data["start_date"] = start.isoformat()
+                data["end_date"] = end.isoformat()
 
     return data
 

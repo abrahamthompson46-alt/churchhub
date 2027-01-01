@@ -139,6 +139,8 @@ class AccountingReportTests(TestCase):
         self.assertEqual(data["summary"]["Surplus"], Decimal("100.00"))
         self.assertEqual(data["summary"]["Net assets"], Decimal("100.00"))
         self.assertEqual(data["summary"]["Difference"], Decimal("0"))
+        self.assertEqual(data["statement"]["prior_as_of"].year, data["end_date"].year - 1)
+        self.assertEqual(data["statement"]["columns"]["left_total"]["prior_amount"], Decimal("0"))
 
     def test_balance_sheet_equation_includes_current_surplus(self):
         cash = Account.objects.filter(church=self.church, account_type="CASH").first()
@@ -211,6 +213,16 @@ class AccountingReportTests(TestCase):
             sheet["summary"]["Liabilities"] + sheet["summary"]["Net assets"],
         )
         self.assertEqual(income["summary"]["net"], sheet["summary"]["Surplus"])
+        self.assertEqual(income["summary"]["fund_receipts"], Decimal("40.00"))
+        fund_labels = [
+            line["label"]
+            for section in income["statement"]["sections"]
+            if section["title"] == "Fund receipts"
+            for line in section["lines"]
+        ]
+        self.assertIn(welfare.name, fund_labels)
+        equity_labels = [line["label"] for line in sheet["statement"]["sections"][2]["lines"]]
+        self.assertIn("Restricted funds", equity_labels)
         labels = [
             line["label"]
             for section in sheet["statement"]["sections"]
@@ -253,11 +265,48 @@ class AccountingReportTests(TestCase):
         self.assertEqual(sheet["summary"]["Liabilities"], Decimal("-15.00"))
         self.assertTrue(sheet["statement"]["balanced"])
 
+    def test_income_statement_excludes_combined_retention_from_surplus(self):
+        cash = Account.objects.filter(church=self.church, account_type="CASH").first()
+        retention = Account.objects.filter(
+            church=self.church, account_type="COMBINED_RETENTION"
+        ).first()
+        if not retention:
+            retention = Account.objects.create(
+                name="Combined Retention Income",
+                account_type="COMBINED_RETENTION",
+                church=self.church,
+            )
+        receipt = Transaction.objects.create(
+            transaction_type="RECEIPT",
+            church=self.church,
+            created_by=self.treasury,
+            description="Combined retention",
+            approval_status="APPROVED",
+        )
+        TransactionLine.objects.create(transaction=receipt, account=cash, amount=Decimal("25.00"))
+        TransactionLine.objects.create(
+            transaction=receipt, account=retention, amount=Decimal("-25.00")
+        )
+        validate_transaction_balance(receipt)
+
+        income = build_report("income_statement", self._request(), period="monthly")
+        sheet = build_report("balance_sheet", self._request(), period="monthly")
+        self.assertEqual(income["summary"]["income"], Decimal("100.00"))
+        self.assertEqual(income["summary"]["fund_receipts"], Decimal("25.00"))
+        self.assertEqual(income["summary"]["net"], Decimal("100.00"))
+        self.assertEqual(sheet["summary"]["Funds"], Decimal("25.00"))
+        self.assertEqual(sheet["summary"]["Surplus"], Decimal("100.00"))
+        self.assertEqual(income["summary"]["net"], sheet["summary"]["Surplus"])
+
     def test_income_statement_builds(self):
         data = build_report("income_statement", self._request(), period="monthly")
         self.assertEqual(data["title"], "Income Statement")
         self.assertIn("income", data["summary"])
-        self.assertEqual(len(data["statement"]["sections"]), 2)
+        self.assertEqual(len(data["statement"]["sections"]), 3)
+        self.assertEqual(
+            [section["title"] for section in data["statement"]["sections"]],
+            ["Income", "Fund receipts", "Expenses"],
+        )
         self.assertEqual(data["statement"]["kpis"][0]["value"], data["summary"]["income"])
         pl = data.get("profit_loss_grid") or {}
         self.assertEqual(pl.get("title"), "Monthly receipts and expense (posted books)")

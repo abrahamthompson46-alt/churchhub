@@ -94,10 +94,11 @@ def statement_pdf_bytes(data):
         ),
         Spacer(1, 10),
     ]
-    for kpi in stmt.get("kpis") or []:
-        val = _cell_value(kpi.get("value"))
-        story.append(Paragraph(f"<b>{kpi.get('label', '')}:</b> {val}", styles["Normal"]))
-    story.append(Spacer(1, 8))
+    if stmt.get("layout") != "balance_sheet":
+        for kpi in stmt.get("kpis") or []:
+            val = _cell_value(kpi.get("value"))
+            story.append(Paragraph(f"<b>{kpi.get('label', '')}:</b> {val}", styles["Normal"]))
+        story.append(Spacer(1, 8))
 
     multi = document.get("multi_church", False)
     if stmt.get("layout") == "balance_sheet" and stmt.get("columns"):
@@ -174,31 +175,48 @@ def statement_pdf_bytes(data):
     return buffer.getvalue(), "application/pdf"
 
 
-def _balance_sheet_pdf_block(block, multi):
+def _balance_sheet_pdf_block(block, multi, prior_label=""):
     headers = ["Account"]
     if multi:
         headers.append("Church")
     headers.append("Amount")
+    if prior_label:
+        headers.append(prior_label)
     table_data = [headers]
     for line in block.get("lines") or []:
         label = line.get("label", "")
         if line.get("code"):
             label = f"{line['code']} — {label}"
+        if line.get("kind") == "group":
+            row = [label]
+            if multi:
+                row.append("")
+            row.append("")
+            if prior_label:
+                row.append("")
+            table_data.append(row)
+            continue
         row = [label]
         if multi:
             row.append(line.get("church") or "")
         row.append(_cell_value(line.get("amount")))
+        if prior_label:
+            row.append(_cell_value(line.get("prior_amount")))
         table_data.append(row)
     if len(table_data) == 1:
         empty = [block.get("empty") or ""]
         if multi:
             empty.append("")
         empty.append("")
+        if prior_label:
+            empty.append("")
         table_data.append(empty)
     total_row = [block.get("total_label") or f"Total {block.get('title', '')}"]
     if multi:
         total_row.append("")
     total_row.append(_cell_value(block.get("total")))
+    if prior_label:
+        total_row.append(_cell_value(block.get("prior_total")))
     table_data.append(total_row)
     table = Table(table_data, repeatRows=1)
     table.setStyle(
@@ -221,11 +239,13 @@ def _balance_sheet_pdf_block(block, multi):
     return table
 
 
-def _balance_sheet_pdf_grand_total(total, multi):
+def _balance_sheet_pdf_grand_total(total, multi, prior_label=""):
     row = [total.get("label") or ""]
     if multi:
         row.append("")
     row.append(_cell_value(total.get("amount")))
+    if prior_label:
+        row.append(_cell_value(total.get("prior_amount")))
     table = Table([row])
     table.setStyle(
         TableStyle([
@@ -248,22 +268,24 @@ def _balance_sheet_pdf_table(stmt, multi, styles):
     columns = stmt.get("columns") or {}
     left = columns.get("left") or {}
     right_blocks = columns.get("right") or []
+    prior_as_of = stmt.get("prior_as_of")
+    prior_label = prior_as_of.strftime("%b %d, %Y") if hasattr(prior_as_of, "strftime") else str(prior_as_of or "")
     left_story = [
         Paragraph(left.get("title", "Assets").upper(), styles["Heading3"]),
-        _balance_sheet_pdf_block(left, multi),
+        _balance_sheet_pdf_block(left, multi, prior_label),
     ]
     left_total = columns.get("left_total") or {}
     if left_total:
         left_story.append(Spacer(1, 8))
-        left_story.append(_balance_sheet_pdf_grand_total(left_total, multi))
+        left_story.append(_balance_sheet_pdf_grand_total(left_total, multi, prior_label))
     right_story = []
     for block in right_blocks:
         right_story.append(Paragraph(block.get("title", "").upper(), styles["Heading3"]))
-        right_story.append(_balance_sheet_pdf_block(block, multi))
+        right_story.append(_balance_sheet_pdf_block(block, multi, prior_label))
         right_story.append(Spacer(1, 8))
     right_total = columns.get("right_total") or {}
     if right_total:
-        right_story.append(_balance_sheet_pdf_grand_total(right_total, multi))
+        right_story.append(_balance_sheet_pdf_grand_total(right_total, multi, prior_label))
     board = Table([[left_story, right_story]], colWidths=[230, 230])
     board.setStyle(
         TableStyle([

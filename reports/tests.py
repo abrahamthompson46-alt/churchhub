@@ -231,6 +231,22 @@ class ReportsTests(TestCase):
         response = self.client.get(url, {"period": "monthly", "export": "csv"})
         self.assertEqual(response.status_code, 403)
 
+    def test_income_statement_year_filter_loads_calendar_year(self):
+        self._login("treasury_r")
+        session = self.client.session
+        session["current_church_id"] = str(self.church.pk)
+        session.save()
+        response = self.client.get(
+            reverse("reports:run", args=["income_statement"]),
+            {"calendar_year": "2025"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="id_calendar_year"')
+        self.assertContains(response, "2025")
+        self.assertEqual(response.context["selected_calendar_year"], 2025)
+        self.assertEqual(response.context["data"]["start_date"].year, 2025)
+        self.assertEqual(response.context["data"]["end_date"].isoformat(), "2025-12-31")
+
     def test_run_report_writes_audit_log(self):
         self._login("treasury_r")
         before = ReportAccessAuditLog.objects.count()

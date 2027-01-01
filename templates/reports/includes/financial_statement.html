@@ -1,5 +1,5 @@
 {% load humanize %}
-<article class="stmt{% if document_mode %} stmt--document{% endif %}{% if data.statement.layout == 'balance_sheet' %} stmt--balance-sheet{% endif %}" aria-label="{{ data.title }}">
+<article class="stmt stmt--compact{% if document_mode %} stmt--document{% endif %}{% if data.statement.layout == 'balance_sheet' %} stmt--balance-sheet{% endif %}" aria-label="{{ data.title }}">
     <header class="stmt__masthead">
         {% include "reports/includes/report_document_head.html" %}
         <div class="stmt__heading">
@@ -43,9 +43,7 @@
     {% endif %}
     {% endif %}
 
-    {% include "reports/includes/profit_loss_grid.html" %}
-
-    <div class="stmt__toolbar no-print{% if data.statement.layout == 'balance_sheet' %} d-none{% endif %}">
+    <div class="stmt__toolbar no-print{% if data.statement.layout == 'balance_sheet' or report_key == 'income_statement' %} d-none{% endif %}">
         <div class="btn-group btn-group-sm">
             {% if report_key == 'trial_balance' and zeros_toggle_qs %}
             <a href="?{{ zeros_toggle_qs }}" class="btn {% if show_zeros %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{% if show_zeros %}Hide zeros{% else %}Show zeros{% endif %}</a>
@@ -59,7 +57,7 @@
     {% include "reports/includes/balance_sheet_columns.html" %}
     {% else %}
     {% for section in data.statement.sections %}
-    <details class="stmt__section"{% if document_mode or forloop.first or section.layout == "balance_sheet" %} open{% endif %}>
+    <details class="stmt__section"{% if document_mode or forloop.first or section.layout == "balance_sheet" or report_key == "income_statement" or report_key == "trial_balance" %} open{% endif %}>
         <summary class="stmt__summary">
             <span class="stmt__summary-title">
                 <i class="bi bi-chevron-right stmt__chevron" aria-hidden="true"></i>
@@ -164,6 +162,13 @@
             </tbody>
         </table>
     </footer>
+    {% endif %}
+
+    {% if data.profit_loss_grid and data.profit_loss_grid.columns %}
+    <details class="stmt-pl-wrap"{% if report_key == "end_of_year_detailed" %} open{% endif %}>
+        <summary class="stmt-pl-wrap__summary">Monthly receipts and expense</summary>
+        {% include "reports/includes/profit_loss_grid.html" %}
+    </details>
     {% endif %}
 
     {% if data.statement.notes %}

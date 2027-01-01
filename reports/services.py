@@ -43,8 +43,6 @@ LIABILITY_TYPES = types_for_roles(ROLE_LIABILITY)
 # Restricted funds. Combined retention is a fund balance, not operating surplus.
 FUND_TYPES = types_for_roles(ROLE_FUND)
 OPERATING_INCOME_TYPES = types_for_roles(ROLE_OPERATING_INCOME)
-# Income Statement still lists combined retention with operating receipts.
-INCOME_TYPES = OPERATING_INCOME_TYPES | {"COMBINED_RETENTION"}
 EXPENSE_TYPES = types_for_roles(ROLE_OPERATING_EXPENSE)
 
 # Soft cap for detail rows in register-style reports (exports include note when truncated).
@@ -976,11 +974,25 @@ def _balance_sheet_types(section_name):
     return types
 
 
-def _balance_sheet_account_lines(balances, account_types):
+def _prior_as_of(end):
+    """Same calendar day one year earlier, clamped for 29 February."""
+    try:
+        return date(end.year - 1, end.month, end.day)
+    except ValueError:
+        return date(end.year - 1, end.month, 28)
+
+
+def _balance_sheet_account_lines(balances, prior_balances, account_types):
+    catalog = {}
+    for source in (balances, prior_balances):
+        for entry in source.values():
+            if entry["account"].account_type in account_types:
+                catalog[entry["account"].pk] = entry
     lines = []
     total = Decimal("0")
+    prior_total = Decimal("0")
     ordered = sorted(
-        balances.values(),
+        catalog.values(),
         key=lambda x: (
             x["account"].code or "~~~~",
             x["account"].name,
@@ -989,30 +1001,44 @@ def _balance_sheet_account_lines(balances, account_types):
     )
     for entry in ordered:
         account = entry["account"]
-        if account.account_type not in account_types:
-            continue
-        display = balance_sheet_amount(account.account_type, _quantize(entry["balance"]))
-        if display == 0:
+        current = balances.get(account.pk)
+        prior = prior_balances.get(account.pk)
+        display = (
+            balance_sheet_amount(account.account_type, _quantize(current["balance"]))
+            if current
+            else Decimal("0")
+        )
+        prior_display = (
+            balance_sheet_amount(account.account_type, _quantize(prior["balance"]))
+            if prior
+            else Decimal("0")
+        )
+        display = _quantize(display)
+        prior_display = _quantize(prior_display)
+        if display == 0 and prior_display == 0:
             continue
         total += display
+        prior_total += prior_display
         lines.append(
             {
                 "label": account.name,
                 "code": account.code or "",
                 "church": entry["church_name"],
                 "amount": display,
+                "prior_amount": prior_display,
                 "account_id": str(account.pk),
                 "kind": "account",
             }
         )
-    return lines, _quantize(total)
+    return lines, _quantize(total), _quantize(prior_total)
 
 
-def _balance_sheet_section(section_id, title, lines, total, empty):
+def _balance_sheet_section(section_id, title, lines, total, prior_total, empty):
     return {
         "id": section_id,
         "title": title,
         "total": total,
+        "prior_total": prior_total,
         "total_label": f"Total {title}",
         "lines": lines,
         "empty": empty,
@@ -1023,27 +1049,51 @@ def _balance_sheet_section(section_id, title, lines, total, empty):
 def _balance_sheet(request, start, end, **hierarchy):
     churches = _churches_in_scope(request, **hierarchy)
     balances = _account_balances(churches, end)
-    headers = ["Section", "Account", "Church", "Balance"]
+    prior_end = _prior_as_of(end)
+    prior_balances = _account_balances(churches, prior_end)
+    headers = ["Section", "Account", "Church", "Balance", "Prior balance"]
     rows = []
     unclassified = []
     for entry in balances.values():
         if statement_role(entry["account"].account_type) is None and _quantize(entry["balance"]) != 0:
             unclassified.append(entry["account"].name)
 
-    asset_lines, assets = _balance_sheet_account_lines(balances, _balance_sheet_types("Assets"))
-    liability_lines, liabilities = _balance_sheet_account_lines(
-        balances, _balance_sheet_types("Liabilities")
+    asset_types = _balance_sheet_types("Assets")
+    liability_types = _balance_sheet_types("Liabilities")
+    fund_types = _balance_sheet_types("Net assets")
+    asset_lines, assets, prior_assets = _balance_sheet_account_lines(
+        balances, prior_balances, asset_types
     )
-    fund_lines, funds = _balance_sheet_account_lines(balances, _balance_sheet_types("Net assets"))
+    liability_lines, liabilities, prior_liabilities = _balance_sheet_account_lines(
+        balances, prior_balances, liability_types
+    )
+    fund_lines, funds, prior_funds = _balance_sheet_account_lines(
+        balances, prior_balances, fund_types
+    )
     surplus = _operating_surplus(balances)
+    prior_surplus = _operating_surplus(prior_balances)
     net_assets = _quantize(funds + surplus)
-    equity_lines = list(fund_lines)
+    prior_net_assets = _quantize(prior_funds + prior_surplus)
+    equity_lines = []
+    if fund_lines:
+        equity_lines.append(
+            {
+                "label": "Restricted funds",
+                "code": "",
+                "church": "",
+                "amount": None,
+                "prior_amount": None,
+                "kind": "group",
+            }
+        )
+        equity_lines.extend(fund_lines)
     equity_lines.append(
         {
             "label": "Current Year Earnings (Net Income)",
             "code": "",
             "church": "",
             "amount": surplus,
+            "prior_amount": prior_surplus,
             "kind": "earnings",
         }
     )
@@ -1054,6 +1104,7 @@ def _balance_sheet(request, start, end, **hierarchy):
             "Assets",
             asset_lines,
             assets,
+            prior_assets,
             "No asset balances at period end.",
         ),
         _balance_sheet_section(
@@ -1061,6 +1112,7 @@ def _balance_sheet(request, start, end, **hierarchy):
             "Liabilities",
             liability_lines,
             liabilities,
+            prior_liabilities,
             "No liability balances at period end.",
         ),
         _balance_sheet_section(
@@ -1068,21 +1120,40 @@ def _balance_sheet(request, start, end, **hierarchy):
             "Equity",
             equity_lines,
             net_assets,
+            prior_net_assets,
             "No equity balances at period end.",
         ),
     ]
     for section in sections:
         for line in section["lines"]:
-            rows.append([section["title"], line["label"], line.get("church", ""), line["amount"]])
-        rows.append([section["title"], section["total_label"], "", section["total"]])
+            rows.append(
+                [
+                    section["title"],
+                    line["label"],
+                    line.get("church", ""),
+                    line.get("amount"),
+                    line.get("prior_amount"),
+                ]
+            )
+        rows.append(
+            [
+                section["title"],
+                section["total_label"],
+                "",
+                section["total"],
+                section["prior_total"],
+            ]
+        )
 
     claims = _quantize(liabilities + net_assets)
-    rows.append(["", "Total liabilities and equity", "", claims])
+    prior_claims = _quantize(prior_liabilities + prior_net_assets)
+    rows.append(["", "Total liabilities and equity", "", claims, prior_claims])
     difference = _quantize(assets - claims)
     notes = [
-        "Figures are as of the period end date. Current Year Earnings is unclosed "
-        "operating income minus expense. Restricted funds are held for their purpose "
-        "and are not included in earnings.",
+        "Figures are as of the period end date, with the same date one year earlier "
+        "for comparison. Current Year Earnings is unclosed operating income minus "
+        "expense. Restricted funds are held for their purpose and are not included "
+        "in earnings. Year-end close into a retained-earnings account is not implemented.",
     ]
     if unclassified:
         notes.append(
@@ -1100,11 +1171,20 @@ def _balance_sheet(request, start, end, **hierarchy):
         layout="balance_sheet",
     )
     statement["as_of"] = True
+    statement["prior_as_of"] = prior_end
     statement["columns"] = {
         "left": sections[0],
         "right": [sections[1], sections[2]],
-        "left_total": {"label": "Total assets", "amount": assets},
-        "right_total": {"label": "Total liabilities and equity", "amount": claims},
+        "left_total": {
+            "label": "Total assets",
+            "amount": assets,
+            "prior_amount": prior_assets,
+        },
+        "right_total": {
+            "label": "Total liabilities and equity",
+            "amount": claims,
+            "prior_amount": prior_claims,
+        },
     }
     statement["footer_totals"] = [
         {"label": "Total assets", "amount": assets},
@@ -1130,26 +1210,39 @@ def _balance_sheet(request, start, end, **hierarchy):
 
 def _income_statement(request, start, end, **hierarchy):
     """
-    Period activity for income and expense accounts.
+    Period activity for income, restricted funds, and expense accounts.
 
     Income accounts are credit-normal (negative line sums); expense accounts are
     debit-normal (positive). Amounts are shown as positive activity figures.
+    Restricted funds are listed and excluded from surplus.
     """
     churches = _churches_in_scope(request, **hierarchy)
     balances = _account_balances(churches, end, start=start)
     headers = ["Category", "Account", "Church", "Amount"]
     rows = []
     total_income = Decimal("0")
+    total_fund = Decimal("0")
     total_expense = Decimal("0")
     for entry in sorted(balances.values(), key=lambda x: x["account"].name):
         acc_type = entry["account"].account_type
         bal = _quantize(entry["balance"])
-        if acc_type in INCOME_TYPES:
-            # Credit-normal: activity magnitude is -balance when credits dominate.
+        if acc_type in OPERATING_INCOME_TYPES:
             amount = abs(bal)
             total_income += amount
             rows.append(
                 ["Income", entry["account"].name, entry["church_name"], amount, str(entry["account"].pk)]
+            )
+        elif acc_type in FUND_TYPES:
+            amount = abs(bal)
+            total_fund += amount
+            rows.append(
+                [
+                    "Fund receipts",
+                    entry["account"].name,
+                    entry["church_name"],
+                    amount,
+                    str(entry["account"].pk),
+                ]
             )
         elif acc_type in EXPENSE_TYPES:
             amount = abs(bal)
@@ -1159,28 +1252,22 @@ def _income_statement(request, start, end, **hierarchy):
             )
     net = total_income - total_expense
     rows.append(["", "Total Income", "", total_income])
+    rows.append(["", "Total fund receipts", "", total_fund])
     rows.append(["", "Total Expense", "", total_expense])
     rows.append(["", "Net Surplus / (Deficit)", "", net])
-    income_lines = [
-        {
-            "label": row[1],
-            "church": row[2],
-            "amount": row[3],
-            "account_id": str(row[4]) if len(row) > 4 and row[4] else "",
-        }
-        for row in rows
-        if row[0] == "Income"
-    ]
-    expense_lines = [
-        {
-            "label": row[1],
-            "church": row[2],
-            "amount": row[3],
-            "account_id": str(row[4]) if len(row) > 4 and row[4] else "",
-        }
-        for row in rows
-        if row[0] == "Expense"
-    ]
+
+    def _detail_lines(category):
+        return [
+            {
+                "label": row[1],
+                "church": row[2],
+                "amount": row[3],
+                "account_id": str(row[4]) if len(row) > 4 and row[4] else "",
+            }
+            for row in rows
+            if row[0] == category
+        ]
+
     statement = _statement(
         kpis=[
             {"label": "Total income", "value": total_income, "tone": "success"},
@@ -1196,25 +1283,35 @@ def _income_statement(request, start, end, **hierarchy):
                 "id": "is-income",
                 "title": "Income",
                 "total": total_income,
-                "lines": income_lines,
+                "lines": _detail_lines("Income"),
                 "empty": "No income activity in this period.",
+            },
+            {
+                "id": "is-funds",
+                "title": "Fund receipts",
+                "total": total_fund,
+                "lines": _detail_lines("Fund receipts"),
+                "empty": "No restricted-fund activity in this period.",
             },
             {
                 "id": "is-expense",
                 "title": "Expenses",
                 "total": total_expense,
-                "lines": expense_lines,
+                "lines": _detail_lines("Expense"),
                 "empty": "No expense activity in this period.",
             },
         ],
         notes=[
             "Figures are period activity shown as positive amounts. Income accounts "
-            "are credit-normal; expense accounts are debit-normal. Click an account "
+            "are credit-normal; expense accounts are debit-normal. Fund receipts "
+            "(Welfare Fund and Combined Retention) are excluded from net surplus so "
+            "it matches Current Year Earnings on the Balance Sheet. Click an account "
             "name for posted journal detail.",
         ],
     )
     statement["footer_totals"] = [
         {"label": "Total income", "amount": total_income},
+        {"label": "Total fund receipts", "amount": total_fund},
         {"label": "Total expense", "amount": total_expense},
         {"label": "Net surplus / (deficit)", "amount": net, "emphasis": True},
     ]
@@ -1224,7 +1321,12 @@ def _income_statement(request, start, end, **hierarchy):
         "title": "Income Statement",
         "headers": headers,
         "rows": rows,
-        "summary": {"income": total_income, "expense": total_expense, "net": net},
+        "summary": {
+            "income": total_income,
+            "fund_receipts": total_fund,
+            "expense": total_expense,
+            "net": net,
+        },
         "statement": statement,
         "profit_loss_grid": build_profit_loss_grid(churches, start, end),
     }

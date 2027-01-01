@@ -63,18 +63,19 @@ def _scope_detail_parts(**hierarchy) -> list[str]:
 def build_report_document_context(request, **hierarchy) -> dict:
     """Letterhead metadata shared by statement and ledger templates."""
     parts = _scope_detail_parts(**hierarchy)
-    active = get_active_church(request)
-    if not parts and active:
-        parts.append(active.name)
-    elif not parts:
-        home = get_user_church(request.user)
-        if home:
-            parts.append(home.name)
-        else:
-            parts.append("All churches in your access scope")
-
     churches = selectors.churches_in_scope(request, **hierarchy)
     church_count = churches.count()
+    active = get_active_church(request)
+    if not parts:
+        if church_count > 1:
+            parts.append("All churches in your access scope")
+        elif church_count == 1:
+            parts.append(churches.first().name)
+        elif active:
+            parts.append(active.name)
+        else:
+            home = get_user_church(request.user)
+            parts.append(home.name if home else "All churches in your access scope")
     logo_url = _report_logo_url(request, churches)
 
     scope_label = parts[0] if len(parts) == 1 else " · ".join(parts)

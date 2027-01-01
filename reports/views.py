@@ -29,7 +29,11 @@ from .exporters import (
 from .forms import ReportFilterForm, WelfareStatementForm
 from .models import ReportAccessAuditLog
 from .eoy_sections import eoy_sections_for_export
-from .period_presets import REPORT_PERIOD_PRESETS
+from .period_presets import (
+    REPORT_PERIOD_PRESETS,
+    report_year_choices,
+    selected_calendar_year,
+)
 from .registry import REPORT_CATALOG
 from .run_context import (
     eoy_section_choices_for_template,
@@ -317,6 +321,18 @@ def run_report(request, report_key):
     if report_key == "end_of_year_detailed":
         eoy_sections = eoy_section_choices_for_template(get_params, request, active)
 
+    selected_year = None
+    calendar_years = []
+    if meta.get("permission") == "finance":
+        if form.is_valid():
+            selected_year = selected_calendar_year(
+                form.cleaned_data.get("start_date"),
+                form.cleaned_data.get("end_date"),
+            )
+        elif data:
+            selected_year = selected_calendar_year(data.get("start_date"), data.get("end_date"))
+        calendar_years = report_year_choices(extra_year=selected_year)
+
     return render(request, "reports/run.html", {
         "report_key": report_key,
         "meta": meta,
@@ -329,8 +345,10 @@ def run_report(request, report_key):
         "show_zeros": show_zeros,
         "zeros_toggle_qs": _zeros_toggle_query(request) if report_key == "trial_balance" else "",
         "period_presets": REPORT_PERIOD_PRESETS if meta.get("permission") == "finance" else [],
+        "calendar_years": calendar_years,
+        "selected_calendar_year": selected_year,
         "eoy_sections": eoy_sections,
-        "filter_open": bool(request.GET),
+        "filter_open": True,
         "scope_open": any(request.GET.get(key) for key in ("conference", "zone", "district", "church")),
         "breadcrumbs": [
             {"label": "Reports", "url": "/reports/"},

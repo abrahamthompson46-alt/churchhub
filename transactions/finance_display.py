@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-# Operating receipts: retain + income per remittance policy (not remit payables).
-OPERATING_RECEIPT_TYPES = frozenset(
-    {"TITHE", "COMBINED", "INCOME", "COMBINED_RETENTION"}
-)
-FUND_RECEIPT_TYPES = frozenset({"WELFARE_FUND"})
+# Operating receipts: tithe, combined, and other income. Combined Retention is a
+# restricted fund, matching the Balance Sheet, and is excluded from surplus.
+OPERATING_RECEIPT_TYPES = frozenset({"TITHE", "COMBINED", "INCOME"})
+FUND_RECEIPT_TYPES = frozenset({"WELFARE_FUND", "COMBINED_RETENTION"})
 EXPENSE_TYPES = frozenset(
     {"EXPENSE", "SALARY_EXPENSE", "EMPLOYER_SSNIT_EXPENSE", "DEPRECIATION_EXPENSE"}
 )

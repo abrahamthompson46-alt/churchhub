@@ -2100,49 +2100,88 @@ body.app-body.auth-page {
     margin-bottom: 1rem;
 }
 
-.page-container--report-run .page-header-block--standard {
-    padding: 0.15rem 0 0.45rem;
-    margin-bottom: 0;
+.page-container--report-run {
+    --ch-content-gap: 0.35rem;
+    gap: 0.35rem;
 }
-.page-container--report-run .page-header-block--standard .page-title {
-    font-size: 1.15rem;
+.page-container--report-run .page-header-block--standard {
+    display: none;
 }
 .page-container--report-run .app-breadcrumb {
     display: none;
 }
-.page-container--report-run .filter-disclosure {
-    margin-bottom: 0.45rem;
+.page-container--report-run .report-run-bar {
+    margin: 0;
+    padding: 0.35rem 0 0.15rem;
 }
 .page-container--report-run .filter-form--compact .filter-form__toolbar {
-    margin-bottom: 0.25rem;
-    gap: 0.4rem 0.65rem;
+    margin-bottom: 0.15rem;
+    gap: 0.35rem 0.65rem;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+.page-container--report-run .filter-field--year {
+    min-width: 6.5rem;
 }
 .page-container--report-run .report-period-presets--inline {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    margin: 0;
 }
 .page-container--report-run .report-period-presets .btn {
-    padding: 0.15rem 0.45rem;
-    font-size: 0.72rem;
+    padding: 0.12rem 0.4rem;
+    font-size: 0.7rem;
 }
 .page-container--report-run .filter-form__more {
-    margin-top: 0.15rem;
-    padding-top: 0.25rem;
+    margin-top: 0.1rem;
+    padding-top: 0.2rem;
 }
 .page-container--report-run .filter-form__more-summary {
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.2rem;
 }
 .page-container--report-run .report-export-bar {
-    margin: 0 0 0.45rem;
+    margin: 0;
+    flex: 0 0 auto;
 }
 .page-container--report-run .stmt__letterhead {
-    padding-bottom: 0.55rem;
-    margin-bottom: 0.55rem;
+    padding-bottom: 0.35rem;
+    margin-bottom: 0.35rem;
+}
+.page-container--report-run .stmt__letterhead-logo {
+    max-height: 28px;
 }
 .page-container--report-run .stmt__masthead {
-    padding: 0.85rem 1.1rem 0.7rem;
+    padding: 0.55rem 0.9rem 0.4rem;
 }
 .page-container--report-run .stmt__title {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
+}
+.page-container--report-run .stmt__kicker {
+    display: none;
+}
+.page-container--report-run .stmt__kpis {
+    padding: 0.45rem 0.9rem;
+    gap: 0.45rem;
+}
+.page-container--report-run .stmt__kpi {
+    padding: 0.35rem 0.55rem;
+}
+.page-container--report-run .stmt__toolbar {
+    padding: 0.25rem 0.9rem;
+}
+.page-container--report-run .stmt-pl-wrap {
+    margin: 0.35rem 0.9rem 0.7rem;
+    border-top: 1px dashed var(--ch-border);
+    padding-top: 0.35rem;
+}
+.page-container--report-run .stmt-pl-wrap__summary {
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ch-primary);
+    list-style: none;
+}
+.page-container--report-run .stmt-pl-wrap__summary::-webkit-details-marker {
+    display: none;
 }
 .stmt__heading {
     display: flex;
@@ -7403,6 +7442,15 @@ a.alert-banner:hover {
 }
 .bs-grand .text-currency {
     font-variant-numeric: tabular-nums;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.1rem;
+}
+.bs-grand__prior {
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.85;
 }
 .bs-block__title {
     margin: 0 0 0.4rem;
@@ -7440,6 +7488,13 @@ a.alert-banner:hover {
 }
 .bs-earnings td {
     font-style: italic;
+}
+.bs-group th {
+    background: #f1f5f9;
+    color: #1e3a5f;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 @media (max-width: 900px) {
     .bs-board {
@@ -7619,7 +7674,8 @@ a.alert-banner:hover {
     color: var(--ch-muted);
 }
 @media print {
-    .stmt__toolbar, .filter-panel, .export-toolbar, .stmt__chart-wrap { display: none !important; }
+    .stmt__toolbar, .filter-panel, .export-toolbar, .stmt__chart-wrap, .report-run-bar { display: none !important; }
+    .stmt-pl-wrap > summary { display: none; }
     .bs-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .stmt__section { break-inside: avoid; }
     .stmt__section .stmt__body { display: block !important; }

@@ -5,7 +5,12 @@
         {% if data.statement.columns.left_total %}
         <div class="bs-grand">
             <span>{{ data.statement.columns.left_total.label }}</span>
-            <span class="text-currency">{{ data.statement.columns.left_total.amount|floatformat:2|intcomma }}</span>
+            <span class="text-currency">
+                {{ data.statement.columns.left_total.amount|floatformat:2|intcomma }}
+                {% if data.statement.prior_as_of %}
+                <span class="bs-grand__prior">{{ data.statement.columns.left_total.prior_amount|floatformat:2|intcomma }}</span>
+                {% endif %}
+            </span>
         </div>
         {% endif %}
     </section>
@@ -18,7 +23,12 @@
         {% if data.statement.columns.right_total %}
         <div class="bs-grand">
             <span>{{ data.statement.columns.right_total.label }}</span>
-            <span class="text-currency">{{ data.statement.columns.right_total.amount|floatformat:2|intcomma }}</span>
+            <span class="text-currency">
+                {{ data.statement.columns.right_total.amount|floatformat:2|intcomma }}
+                {% if data.statement.prior_as_of %}
+                <span class="bs-grand__prior">{{ data.statement.columns.right_total.prior_amount|floatformat:2|intcomma }}</span>
+                {% endif %}
+            </span>
         </div>
         {% endif %}
     </div>

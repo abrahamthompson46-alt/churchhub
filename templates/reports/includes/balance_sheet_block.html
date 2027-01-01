@@ -6,11 +6,19 @@
             <tr>
                 <th>Account</th>
                 {% if data.document.multi_church %}<th>Church</th>{% endif %}
-                <th class="text-end">Amount</th>
+                <th class="text-end">{{ data.end_date|date:"M j, Y" }}</th>
+                {% if data.statement.prior_as_of %}
+                <th class="text-end">{{ data.statement.prior_as_of|date:"M j, Y" }}</th>
+                {% endif %}
             </tr>
         </thead>
         <tbody>
             {% for line in block.lines %}
+            {% if line.kind == "group" %}
+            <tr class="bs-group">
+                <th colspan="{% if data.document.multi_church %}4{% else %}3{% endif %}">{{ line.label }}</th>
+            </tr>
+            {% else %}
             <tr class="{% if line.kind == 'earnings' %}bs-earnings{% endif %}">
                 <td>
                     {% if line.account_id %}
@@ -21,10 +29,14 @@
                 </td>
                 {% if data.document.multi_church %}<td class="text-muted">{{ line.church|default:"—" }}</td>{% endif %}
                 <td class="text-end text-currency">{{ line.amount|floatformat:2|intcomma }}</td>
+                {% if data.statement.prior_as_of %}
+                <td class="text-end text-currency">{{ line.prior_amount|floatformat:2|intcomma }}</td>
+                {% endif %}
             </tr>
+            {% endif %}
             {% empty %}
             <tr>
-                <td colspan="{% if data.document.multi_church %}3{% else %}2{% endif %}" class="text-muted">{{ block.empty }}</td>
+                <td colspan="{% if data.document.multi_church %}4{% else %}3{% endif %}" class="text-muted">{{ block.empty }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -32,6 +44,9 @@
             <tr>
                 <th colspan="{% if data.document.multi_church %}2{% else %}1{% endif %}">{{ block.total_label }}</th>
                 <th class="text-end text-currency">{{ block.total|floatformat:2|intcomma }}</th>
+                {% if data.statement.prior_as_of %}
+                <th class="text-end text-currency">{{ block.prior_total|floatformat:2|intcomma }}</th>
+                {% endif %}
             </tr>
         </tfoot>
     </table>

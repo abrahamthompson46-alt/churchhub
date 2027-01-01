@@ -5,7 +5,12 @@ from datetime import date
 from django.test import SimpleTestCase
 
 from reports.eoy_sections import default_eoy_sections, parse_eoy_sections
-from reports.period_presets import resolve_period_preset
+from reports.period_presets import (
+    calendar_year_range,
+    report_year_choices,
+    resolve_period_preset,
+    selected_calendar_year,
+)
 
 
 class PeriodPresetTests(SimpleTestCase):
@@ -29,6 +34,18 @@ class PeriodPresetTests(SimpleTestCase):
         self.assertEqual(start, date(2026, 1, 1))
         self.assertEqual(end, date(2026, 12, 31))
 
+    def test_calendar_year_range_and_selection(self):
+        period, start, end = calendar_year_range(2025)
+        self.assertEqual(period, "custom")
+        self.assertEqual(start, date(2025, 1, 1))
+        self.assertEqual(end, date(2025, 12, 31))
+        self.assertEqual(selected_calendar_year(start, end), 2025)
+        self.assertIsNone(selected_calendar_year(date(2025, 1, 1), date(2025, 6, 30)))
+        years = report_year_choices(today=date(2027, 1, 1), extra_year=2014)
+        self.assertIn(2027, years)
+        self.assertIn(2014, years)
+        self.assertEqual(years[0], 2027)
+
 
 class ReportRunContextTests(SimpleTestCase):
     def test_trial_balance_defaults_to_current_year(self):
@@ -49,6 +66,22 @@ class ReportRunContextTests(SimpleTestCase):
         self.assertEqual(params.get("period"), "custom")
         self.assertEqual(params.get("start_date"), f"{year}-01-01")
         self.assertEqual(params.get("end_date"), f"{year}-12-31")
+
+    def test_calendar_year_expands_to_full_year(self):
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.http import HttpRequest, QueryDict
+        from django.contrib.auth.models import AnonymousUser
+
+        from reports.run_context import prepare_report_querydict
+
+        request = HttpRequest()
+        request.GET = QueryDict("calendar_year=2025")
+        request.session = SessionStore()
+        request.user = AnonymousUser()
+        params = prepare_report_querydict(request, "income_statement")
+        self.assertEqual(params.get("period"), "custom")
+        self.assertEqual(params.get("start_date"), "2025-01-01")
+        self.assertEqual(params.get("end_date"), "2025-12-31")
 
 
 class ProfitLossGridTests(SimpleTestCase):

@@ -56,3 +56,30 @@ REPORT_PERIOD_PRESETS = [
 CURRENT_YEAR_DEFAULT_REPORTS = frozenset(
     {"trial_balance", "balance_sheet", "income_statement"}
 )
+
+REPORT_YEAR_WINDOW = 12
+
+
+def calendar_year_range(year: int) -> tuple[str, date, date]:
+    """Full calendar year as a custom period (1 Jan through 31 Dec)."""
+    year = int(year)
+    return "custom", date(year, 1, 1), date(year, 12, 31)
+
+
+def report_year_choices(*, today: date | None = None, extra_year: int | None = None) -> list[int]:
+    """Years offered on report filters, newest first."""
+    today = today or timezone.now().date()
+    years = list(range(today.year, today.year - REPORT_YEAR_WINDOW, -1))
+    if extra_year and extra_year not in years:
+        years.append(extra_year)
+        years.sort(reverse=True)
+    return years
+
+
+def selected_calendar_year(start: date | None, end: date | None) -> int | None:
+    """Return the year when the range is a full calendar year, else None."""
+    if not start or not end:
+        return None
+    if start.month == 1 and start.day == 1 and end.month == 12 and end.day == 31 and start.year == end.year:
+        return start.year
+    return None

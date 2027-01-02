@@ -5,17 +5,14 @@
 
 {% block content %}
 <div class="page-container page-shell">
-    {% include "includes/page_header.html" with page_subtitle="Analytics" page_title="Report Center" page_description="Generate and export reports by period, church, and department." %}
+    {% include "includes/page_header.html" with page_title="Report Center" %}
 
     {% if report_groups %}
-    <div class="report-center-toolbar card border-0 shadow-sm mb-4">
-        <div class="card-body py-3 d-flex flex-wrap align-items-center gap-3">
+    <div class="report-center-toolbar card border-0 shadow-sm">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
             <div class="report-center-toolbar__lead flex-grow-1">
-                <p class="report-center-toolbar__meta small text-muted mb-1">
-                    <strong class="text-body">{{ report_count }}</strong> report{{ report_count|pluralize }} available for your role
-                </p>
-                <p class="report-center-toolbar__hint small text-muted mb-0">
-                    Finance menu lists frequent reports only — use search below for the full catalog (e.g. End of Year Detailed).
+                <p class="report-center-toolbar__meta small text-muted mb-0">
+                    <strong class="text-body">{{ report_count }}</strong> report{{ report_count|pluralize }}
                 </p>
             </div>
             <label class="visually-hidden" for="report-center-search">Search reports</label>
@@ -28,8 +25,8 @@
 
     <div id="report-center-groups">
         {% for group in report_groups %}
-        <section class="report-center-group mb-4" data-report-group="{{ group.id }}">
-            <header class="report-center-group__head d-flex align-items-center gap-2 mb-3">
+        <section class="report-center-group" data-report-group="{{ group.id }}">
+            <header class="report-center-group__head d-flex align-items-center gap-2 mb-2">
                 <span class="report-center-group__icon"><i class="bi {{ group.icon }}" aria-hidden="true"></i></span>
                 <h2 class="report-center-group__title h6 mb-0">{{ group.title }}</h2>
                 <span class="badge text-bg-light border report-center-group__count">{{ group.reports|length }}</span>

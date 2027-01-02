@@ -5,20 +5,14 @@
 
 {% block content %}
 <div class="page-container page-shell">
-    <nav aria-label="breadcrumb" class="app-breadcrumb">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a href="{% url 'transactions:cash_count_list' %}">Cash counts</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ record.count_date }}</li>
-        </ol>
+    {% url 'transactions:cash_count_create' as cash_count_create_url %}
+    {% include "includes/page_header.html" with page_title="Cash count" action_url=cash_count_create_url action_label="New count" %}
+    <nav class="page-inline-links no-print" aria-label="Count actions">
+        <a href="{% url 'transactions:cash_count_list' %}">All counts</a>
+        <button type="button" class="btn btn-link btn-sm p-0" onclick="window.print()">Print</button>
     </nav>
-    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Cash count" page_description="Physical till versus books. Counts are kept as recorded — enter a new count if you need to recount." %}
 
-    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
-        <a href="{% url 'transactions:cash_count_create' %}" class="btn btn-primary btn-sm">New count</a>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
-    </div>
-
-    <div class="metrics-row mb-3">
+    <div class="metrics-row metrics-row--compact">
         <div class="metric-card">
             <span class="metric-label">Status</span>
             <span class="metric-value">{% if record.is_balanced %}Balanced{% else %}Variance{% endif %}</span>

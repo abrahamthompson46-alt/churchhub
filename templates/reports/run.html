@@ -5,23 +5,18 @@
 
 {% block content %}
 <div class="page-container page-shell page-container--report-run">
-    <div class="report-run-identity no-print">
-        <div>
-            <p class="report-run-identity__kicker">{{ meta.label }}</p>
-            {% if data %}
-            <p class="report-run-identity__period mb-0">
-                {% if data.statement.as_of %}As of {{ data.end_date }}{% else %}{{ data.period_label }} · {{ data.start_date }} to {{ data.end_date }}{% endif %}
-                {% if data.document.scope_label %} · {{ data.document.scope_label }}{% endif %}
-            </p>
-            {% else %}
-            <p class="report-run-identity__period mb-0">Choose a period and generate.</p>
-            {% endif %}
-        </div>
-        <a href="{% url 'reports:index' %}" class="btn btn-link btn-sm px-0">All reports</a>
-    </div>
     <form method="get" class="filter-form filter-form--report filter-form--compact report-run-bar" id="report-filter-form">
             <div class="filter-form__toolbar">
                 <div class="filter-form__primary">
+                    <div class="report-run-identity no-print">
+                        <p class="report-run-identity__kicker">{{ meta.label }}</p>
+                        {% if data %}
+                        <p class="report-run-identity__period mb-0">
+                            {% if data.statement.as_of %}As of {{ data.end_date }}{% else %}{{ data.period_label }} · {{ data.start_date }}–{{ data.end_date }}{% endif %}
+                            {% if data.document.scope_label %} · {{ data.document.scope_label }}{% endif %}
+                        </p>
+                        {% endif %}
+                    </div>
                     {% if calendar_years %}
                     <div class="filter-field filter-field--year">
                         <label class="form-label" for="id_calendar_year">Year</label>
@@ -56,6 +51,7 @@
                     </div>
                     {% endif %}
                     <button type="submit" class="btn btn-primary btn-sm filter-form__submit"><i class="bi bi-play-fill me-1"></i>Generate</button>
+                    <a href="{% url 'reports:index' %}" class="btn btn-link btn-sm px-0">All reports</a>
                 </div>
                 {% if data %}
                 <div class="report-export-bar no-print">

@@ -38,7 +38,7 @@
                     {% endfor %}
                 </tr>
                 {% empty %}
-                <tr><td colspan="{{ data.headers|length }}">{% include "includes/empty_state.html" with icon="bi-inbox" message="No data for this period." %}</td></tr>
+                <tr><td colspan="{{ data.headers|length }}">{% include "includes/empty_state.html" with icon="bi-inbox" compact=True message="No data for this period." %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

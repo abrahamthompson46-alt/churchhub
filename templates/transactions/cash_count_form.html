@@ -7,13 +7,7 @@
 <div class="page-container page-shell">
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <nav aria-label="breadcrumb" class="app-breadcrumb">
-                <ol class="breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="{% url 'transactions:cash_count_list' %}">Cash counts</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">New</li>
-                </ol>
-            </nav>
-            {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Record a cash count" page_description="Count notes and coins in the till. The system snapshots the books as of the count date. This does not change journals." %}
+            {% include "includes/page_header.html" with page_title="Record a cash count" %}
 
             <div class="cash-count-books card border-0 shadow-sm mb-3">
                 <div class="card-body card-body--compact">

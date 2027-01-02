@@ -8356,3 +8356,186 @@ main .page-container {
 .main-content .data-card > .table:first-child thead th:first-child {
     border-top-left-radius: 0;
 }
+
+/* ============================================================
+   Design System v5.2 — reclaim vertical space (tables first)
+   ============================================================ */
+:root {
+    --ch-page-pad-y: 0.4rem;
+    --ch-content-gap: 0.4rem;
+}
+
+.main-content:not(.main-content--auth) {
+    padding: var(--ch-page-pad-y) 0 1.25rem;
+}
+
+/* Module tabs already name the section — drop duplicate location row */
+.app-chrome-secondary .module-tabs + .page-eyebrow {
+    display: none;
+}
+.module-tabs--section {
+    padding: 0.08rem 0 0.22rem;
+}
+
+.page-header-block--standard {
+    padding: 0 0 0.15rem;
+    margin-bottom: 0;
+    border-bottom: none;
+}
+.page-header-block--standard .page-subtitle,
+.page-header-block--standard .page-lead,
+.page-header-block--standard .page-description,
+.page-header-block--standard .app-breadcrumb {
+    display: none;
+}
+.page-header {
+    gap: 0.4rem;
+    align-items: center;
+}
+.page-title {
+    font-size: 1.02rem;
+    line-height: 1.25;
+}
+
+.page-inline-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.85rem;
+    margin: 0 0 0.15rem;
+    font-size: 0.75rem;
+}
+.page-inline-links a,
+.page-inline-links .btn-link {
+    color: var(--ch-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+.page-inline-links a:hover,
+.page-inline-links .btn-link:hover {
+    text-decoration: underline;
+}
+
+/* Bootstrap spacing on staff pages was pushing tables down */
+.main-content .page-container .mb-4 {
+    margin-bottom: 0.5rem !important;
+}
+.main-content .page-container .mb-3 {
+    margin-bottom: 0.4rem !important;
+}
+
+.metrics-row {
+    display: flex;
+    flex-wrap: wrap;
+    grid-template-columns: unset;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+    width: 100%;
+}
+.metric-card {
+    flex: 0 1 9.25rem;
+    padding: 0.35rem 0.55rem;
+}
+.metric-value {
+    font-size: 0.98rem;
+}
+
+.table .ch-empty-state,
+.ch-empty-state--compact {
+    padding: 0.45rem 0.35rem;
+}
+.table .ch-empty-state__icon,
+.ch-empty-state--compact .ch-empty-state__icon {
+    font-size: 1.05rem;
+    margin-bottom: 0.1rem;
+}
+
+.page-container.page-shell .filter-bar--sticky {
+    padding: 0.35rem 0.55rem;
+    margin-bottom: 0.35rem;
+    top: 0.2rem;
+}
+
+.stmt__kpis {
+    display: flex;
+    flex-wrap: wrap;
+    grid-template-columns: unset;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+}
+.stmt__kpi {
+    flex: 0 1 8.5rem;
+    padding: 0.28rem 0.5rem;
+    border-radius: 0.4rem;
+}
+.stmt__kpi-value {
+    font-size: 0.95rem;
+    margin-top: 0.05rem;
+}
+.stmt__toolbar {
+    padding: 0.25rem 0.7rem;
+}
+.stmt__summary {
+    padding: 0.45rem 0.75rem;
+}
+
+@media screen {
+    .page-container--report-run .stmt__letterhead {
+        display: none;
+    }
+    .page-container--report-run .stmt__heading .stmt__period,
+    .page-container--report-run .stmt--table .stmt__period {
+        display: none;
+    }
+    .page-container--report-run .stmt__masthead {
+        padding: 0.3rem 0.75rem 0.2rem;
+    }
+}
+
+.page-container--report-run .report-run-identity {
+    padding: 0;
+    margin-right: 0.35rem;
+    min-width: 8.5rem;
+}
+.page-container--report-run .report-run-identity__kicker {
+    font-size: 0.82rem;
+}
+.page-container--report-run .report-period-presets--inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    margin: 0.1rem 0 0;
+}
+.page-container--report-run .stmt__chart-wrap {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+}
+
+.report-grid {
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    gap: 0.55rem;
+}
+.report-card {
+    padding: 0.7rem 0.8rem;
+    height: auto;
+}
+.report-card-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.9rem;
+    margin-bottom: 0.35rem;
+    border-radius: 6px;
+}
+.report-card p {
+    display: none;
+}
+.report-card .btn {
+    margin-top: 0.35rem;
+}
+.report-center-group {
+    margin-bottom: 0.65rem;
+}
+
+.workspace-status-bar__inner {
+    padding: 0.15rem 0 0.05rem;
+}

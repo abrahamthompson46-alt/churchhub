@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="page-container page-shell page-shell--finance-desk">
-    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="All Transactions" page_description="Defaults to the current business (working) date." %}
+    {% include "includes/page_header.html" with page_title="All Transactions" %}
 
     <div class="filter-bar filter-bar--actions">
         <form method="get" class="filter-form" id="txn-filter-form">
@@ -41,8 +41,8 @@
             {% if mtd_filter %}
             <input type="hidden" name="mtd" value="{{ mtd_filter }}">
             {% endif %}
-            <div class="filter-field">
-                <div class="form-check mt-4">
+            <div class="filter-field filter-field--check">
+                <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="voided" value="1" id="show-voided" {% if show_voided %}checked{% endif %}>
                     <label class="form-check-label small" for="show-voided">Include reversed</label>
                 </div>

@@ -35,7 +35,7 @@
 
     {% if data.chart %}
     {% if report_key == "financial_summary" or report_key == "end_of_year_detailed" %}
-    <div class="stmt__chart-wrap px-3 py-3 border-bottom">
+    <div class="stmt__chart-wrap px-3 py-2 border-bottom">
         <canvas id="financialSummaryChart" height="120" aria-label="Giving and operating totals"></canvas>
     </div>
     {{ data.chart.labels|json_script:"fin-chart-labels" }}
@@ -140,7 +140,7 @@
                 </table>
             </div>
             {% else %}
-            <p class="text-muted small mb-0 px-3 py-3">{{ section.empty|default:"No detail for this section." }}</p>
+            <p class="text-muted small mb-0 px-3 py-1">{{ section.empty|default:"No detail for this section." }}</p>
             {% endif %}
         </div>
     </details>

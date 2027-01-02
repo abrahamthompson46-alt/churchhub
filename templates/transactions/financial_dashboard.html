@@ -5,9 +5,8 @@
 
 {% block content %}
 <div class="page-container page-shell">
-    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Church Financial Overview" page_description="Approved cash and bank movements only. For full general ledger reports, use the Report Center." %}
-
-    <p class="mb-3"><a href="{% url 'reports:index' %}" class="btn btn-outline-secondary btn-sm">Open Report Center</a></p>
+    {% url 'reports:index' as reports_index_url %}
+    {% include "includes/page_header.html" with page_title="Church Financial Overview" action_url=reports_index_url action_label="Report Center" %}
 
     <div class="filter-bar">
         <form method="get" class="filter-form">

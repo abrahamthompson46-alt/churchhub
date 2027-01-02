@@ -38,7 +38,7 @@ Submenu review across staff navigation (Finance, People, Communications, Adminis
 | Reports | Report center, runners | `reports/*` |
 | Administration | Users, permissions, organization, audit | `accounts/*`, `permissions/*`, `organization/*` — UCC nav + tighter v5 type |
 
-Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui8` loads.
+Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20270102r2` loads.
 
 ## Wave 2 roll-out (Current)
 
@@ -78,6 +78,12 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui8` lo
 - **Print slips:** shared `print-document` / `print-document__toolbar` in `style.css?v=20261130ui7`; campaign remit + collection pack; settlement register print hides filters.
 - **Approvals** journal steps policy → compact form + `form_actions`.
 - **Staff password reset** (`registration/*`) → compact auth cards.
+
+## Wave 10 roll-out (Current)
+
+- **Vertical space:** hide duplicate eyebrow when module tabs exist; drop page subtitle/lead/breadcrumbs from the content header (title tooltip keeps the hint); compact page padding and `mb-3`/`mb-4`.
+- **Tiles:** KPI/metric rows use flex (no stretched empty cards); report-center cards drop long descriptions and oversized icons.
+- **Reports run:** identity sits in the filter row; letterhead/period stay print-only so the table starts higher. CSS cache `style.css?v=20270102r2`.
 
 ## Wave 9 roll-out (Current)
 

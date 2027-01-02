@@ -4,16 +4,17 @@
 {% block title %}Cash counts — ChurchHub{% endblock %}
 
 {% block content %}
-<div class="page-container page-shell">
-    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Cash counts" page_description="Compare cash in the till with the books whenever you need — Sabbath close, month-end, or year-end." %}
-
-    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
-        {% if can_record %}
-        <a href="{% url 'transactions:cash_count_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Record a count</a>
-        {% endif %}
-        <a href="{% url 'reports:run' 'cash_position' %}" class="btn btn-outline-secondary btn-sm">Cash &amp; bank report</a>
-        <a href="{% url 'transactions:reconciliation_list' %}" class="btn btn-outline-secondary btn-sm">Bank reconciliation</a>
-    </div>
+<div class="page-container page-shell page-shell--finance-desk">
+    {% url 'transactions:cash_count_create' as cash_count_create_url %}
+    {% if can_record %}
+    {% include "includes/page_header.html" with page_title="Cash counts" action_url=cash_count_create_url action_label="Record a count" action_icon="bi-plus-lg" %}
+    {% else %}
+    {% include "includes/page_header.html" with page_title="Cash counts" %}
+    {% endif %}
+    <nav class="page-inline-links no-print" aria-label="Related">
+        <a href="{% url 'reports:run' 'cash_position' %}">Cash &amp; bank</a>
+        <a href="{% url 'transactions:reconciliation_list' %}">Bank reconciliation</a>
+    </nav>
 
     <div class="data-card">
         <div class="table-responsive">
@@ -48,7 +49,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7">{% include "includes/empty_state.html" with icon="bi-cash-stack" message="No cash counts yet. Count the till and save the first record." %}</td>
+                        <td colspan="7">{% include "includes/empty_state.html" with icon="bi-cash-stack" compact=True message="No cash counts yet. Count the till and save the first record." %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

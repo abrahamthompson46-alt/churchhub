@@ -9,11 +9,12 @@ from transactions.models import Transaction, TransactionLine
 from transactions.services import get_active_working_day, resolve_transaction_date
 
 
-def get_cash_position(church):
+def get_cash_position(church, as_of=None):
     """
     Book balances for liquid accounts (approved, non-voided lines).
     Asset convention: debit-positive → balance = sum(amount).
     Single grouped query instead of four separate aggregates.
+    Optional as_of limits to journals dated on or before that business date.
     """
     empty = {
         "cash": Decimal("0.00"),
@@ -21,20 +22,21 @@ def get_cash_position(church):
         "petty_cash": Decimal("0.00"),
         "total_liquid": Decimal("0.00"),
         "business_date": None,
+        "as_of": as_of,
     }
     if not church:
         return empty
 
-    rows = (
-        TransactionLine.objects.filter(
-            transaction__church=church,
-            transaction__approval_status="APPROVED",
-            transaction__is_voided=False,
-            account__is_active=True,
-        )
-        .filter(Q(account__account_type__in=["CASH", "BANK"]) | Q(account__name="Petty Cash"))
-        .values("account__account_type", "account__name")
-        .annotate(t=Coalesce(Sum("amount"), Decimal("0.00")))
+    lines = TransactionLine.objects.filter(
+        transaction__church=church,
+        transaction__approval_status="APPROVED",
+        transaction__is_voided=False,
+        account__is_active=True,
+    ).filter(Q(account__account_type__in=["CASH", "BANK"]) | Q(account__name="Petty Cash"))
+    if as_of:
+        lines = lines.filter(transaction__date__lte=as_of)
+    rows = lines.values("account__account_type", "account__name").annotate(
+        t=Coalesce(Sum("amount"), Decimal("0.00"))
     )
 
     cash = Decimal("0.00")
@@ -57,6 +59,7 @@ def get_cash_position(church):
         "petty_cash": petty,
         "total_liquid": cash + bank + petty,
         "business_date": resolve_transaction_date(church),
+        "as_of": as_of,
     }
 
 

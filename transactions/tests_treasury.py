@@ -48,6 +48,7 @@ class TreasuryHelpersTests(TestCase):
         TransactionLine.objects.create(transaction=trx, account=tithe, amount=Decimal("-50.00"))
         pos = get_cash_position(self.church)
         self.assertEqual(pos["cash"], Decimal("50.00"))
+        self.assertIsNone(pos["as_of"])
 
     def test_teller_daily_summary(self):
         cash = Account.objects.get(church=self.church, name="Cash")

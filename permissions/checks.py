@@ -70,6 +70,26 @@ def can_reject_transactions(user): return _p(user, "reject_transactions")
 def can_void_transactions(user): return _p(user, "void_transactions")
 def can_view_reconciliation(user): return _p(user, "view_reconciliation")
 def can_manage_reconciliation(user): return _p(user, "manage_reconciliation")
+
+
+def can_view_cash_counts(user):
+    """Till counts reuse existing finance-read gates (no separate permission code)."""
+    return (
+        can_view_transactions(user)
+        or can_view_reconciliation(user)
+        or can_manage_finances(user)
+    )
+
+
+def can_record_cash_counts(user):
+    """Treasurers and receipt clerks may record a physical count."""
+    return (
+        can_manage_receipts(user)
+        or can_manage_reconciliation(user)
+        or can_manage_finances(user)
+    )
+
+
 def can_finalize_reconciliation(user): return _p(user, "finalize_reconciliation")
 def can_view_audit_log(user): return _p(user, "view_audit_log")
 def can_manage_working_day(user): return _p(user, "manage_working_day")

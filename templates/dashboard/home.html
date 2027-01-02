@@ -179,6 +179,16 @@
             {% if cash_position.petty_cash %}
             <span class="small">Petty <strong class="text-currency" data-cash-field="petty_cash">{% money cash_position.petty_cash 2 %}</strong></span>
             {% endif %}
+            {% if last_cash_count %}
+            <span class="small">Last count {{ last_cash_count.count_date }}
+                {% if last_cash_count.is_balanced %}
+                <strong class="text-success">balanced</strong>
+                {% else %}
+                <strong class="text-warning">variance {% money last_cash_count.variance_total 2 %}</strong>
+                {% endif %}
+            </span>
+            {% endif %}
+            <a href="{% url 'transactions:cash_count_list' %}" class="small">Count till</a>
         </div>
         <p class="small text-muted px-3 pt-2 mb-0">
             Approved ledger only. Settlement/ledger remittance reclass does not change cash; district <a href="{% url 'transactions:record_remittance' %}">remittance payment</a> does, once approved.

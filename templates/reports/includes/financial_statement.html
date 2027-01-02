@@ -20,7 +20,7 @@
         </div>
     </header>
 
-    {% if data.statement.kpis and data.statement.layout != "balance_sheet" %}
+    {% if data.statement.kpis %}
     <div class="stmt__kpis" role="list">
         {% for kpi in data.statement.kpis %}
         <div class="stmt__kpi stmt__kpi--{{ kpi.tone|default:'primary' }}" role="listitem">

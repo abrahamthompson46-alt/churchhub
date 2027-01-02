@@ -5,6 +5,20 @@
 
 {% block content %}
 <div class="page-container page-shell page-container--report-run">
+    <div class="report-run-identity no-print">
+        <div>
+            <p class="report-run-identity__kicker">{{ meta.label }}</p>
+            {% if data %}
+            <p class="report-run-identity__period mb-0">
+                {% if data.statement.as_of %}As of {{ data.end_date }}{% else %}{{ data.period_label }} · {{ data.start_date }} to {{ data.end_date }}{% endif %}
+                {% if data.document.scope_label %} · {{ data.document.scope_label }}{% endif %}
+            </p>
+            {% else %}
+            <p class="report-run-identity__period mb-0">Choose a period and generate.</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'reports:index' %}" class="btn btn-link btn-sm px-0">All reports</a>
+    </div>
     <form method="get" class="filter-form filter-form--report filter-form--compact report-run-bar" id="report-filter-form">
             <div class="filter-form__toolbar">
                 <div class="filter-form__primary">
@@ -132,43 +146,9 @@
     {% elif data.statement and document_mode %}
     {% include "reports/includes/financial_statement.html" %}
     {% elif data.statement %}
-    {% include "includes/table_open.html" with table_title="Summary table" table_icon="bi-table" %}
-            <table class="table table-hover mb-0">
-                <thead>
-                    <tr>{% for h in data.headers %}<th{% if forloop.counter > 1 %} class="text-end"{% endif %}>{{ h }}</th>{% endfor %}</tr>
-                </thead>
-                <tbody>
-                    {% for row in data.rows %}
-                    <tr>
-                        {% for cell in row %}
-                        <td{% if not forloop.first %} class="text-end text-currency"{% endif %}>{{ cell }}</td>
-                        {% endfor %}
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="{{ data.headers|length }}">{% include "includes/empty_state.html" with icon="bi-inbox" message="No data for this period." %}</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% include "includes/table_close.html" %}
+    {% include "reports/includes/report_results_table.html" with table_title="Summary table" %}
     {% else %}
-    {% include "includes/table_open.html" with table_title="Results" table_icon="bi-table" %}
-            <table class="table table-hover mb-0">
-                <thead>
-                    <tr>{% for h in data.headers %}<th{% if forloop.counter > 1 %} class="text-end"{% endif %}>{{ h }}</th>{% endfor %}</tr>
-                </thead>
-                <tbody>
-                    {% for row in data.rows %}
-                    <tr>
-                        {% for cell in row %}
-                        <td{% if not forloop.first %} class="text-end text-currency"{% endif %}>{{ cell }}</td>
-                        {% endfor %}
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="{{ data.headers|length }}">{% include "includes/empty_state.html" with icon="bi-inbox" message="No data for this period." %}</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% include "includes/table_close.html" %}
+    {% include "reports/includes/report_results_table.html" with table_title="Results" %}
     {% endif %}
 
     {% if report_key == "member_summary" and data.member_dashboard %}

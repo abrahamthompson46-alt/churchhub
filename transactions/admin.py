@@ -13,6 +13,7 @@ from .models import (
     BankReconciliation,
     BankReconciliationItem,
     Budget,
+    CashCount,
     FinancialAuditLog,
     FinancialIdempotencyKey,
     FinancialPeriod,
@@ -398,6 +399,38 @@ class FinancialPeriodAdmin(admin.ModelAdmin):
         if hasattr(request.user, "church") and request.user.church:
             return qs.filter(church=request.user.church)
         return qs.none()
+
+
+@admin.register(CashCount)
+class CashCountAdmin(ReadOnlyAuditModelAdmin):
+    list_display = (
+        "count_date",
+        "church",
+        "counted_cash",
+        "book_cash",
+        "variance_cash",
+        "counted_by",
+        "created_at",
+    )
+    list_filter = ("count_date", "church")
+    search_fields = ("church__name", "notes", "witness_name")
+    readonly_fields = (
+        "church",
+        "count_date",
+        "counted_cash",
+        "counted_petty_cash",
+        "book_cash",
+        "book_petty_cash",
+        "variance_cash",
+        "variance_petty_cash",
+        "notes",
+        "witness_name",
+        "counted_by",
+        "created_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(TreasuryApprovalPolicy)

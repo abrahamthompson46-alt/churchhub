@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Cash count {{ record.count_date }} — ChurchHub{% endblock %}
+
+{% block content %}
+<div class="page-container page-shell">
+    <nav aria-label="breadcrumb" class="app-breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'transactions:cash_count_list' %}">Cash counts</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ record.count_date }}</li>
+        </ol>
+    </nav>
+    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Cash count" page_description="Physical till versus books. Counts are kept as recorded — enter a new count if you need to recount." %}
+
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        <a href="{% url 'transactions:cash_count_create' %}" class="btn btn-primary btn-sm">New count</a>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+    </div>
+
+    <div class="metrics-row mb-3">
+        <div class="metric-card">
+            <span class="metric-label">Status</span>
+            <span class="metric-value">{% if record.is_balanced %}Balanced{% else %}Variance{% endif %}</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-label">Till variance</span>
+            <span class="metric-value text-currency{% if record.variance_cash %} text-danger{% endif %}">{{ record.variance_cash|floatformat:2|intcomma }}</span>
+        </div>
+        <div class="metric-card">
+            <span class="metric-label">Petty variance</span>
+            <span class="metric-value text-currency{% if record.variance_petty_cash %} text-danger{% endif %}">{{ record.variance_petty_cash|floatformat:2|intcomma }}</span>
+        </div>
+    </div>
+
+    <article class="stmt stmt--compact">
+        <header class="stmt__masthead">
+            <h2 class="stmt__title">{{ record.church.name }}</h2>
+            <p class="stmt__period">Counted {{ record.count_date }} · Saved {{ record.created_at }}</p>
+        </header>
+        <div class="table-responsive">
+            <table class="table table-sm stmt__table mb-0">
+                <thead>
+                    <tr>
+                        <th>Place</th>
+                        <th class="text-end">Counted</th>
+                        <th class="text-end">Books</th>
+                        <th class="text-end">Variance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Cash till</td>
+                        <td class="text-end text-currency">{{ record.counted_cash|floatformat:2|intcomma }}</td>
+                        <td class="text-end text-currency">{{ record.book_cash|floatformat:2|intcomma }}</td>
+                        <td class="text-end text-currency{% if record.variance_cash %} text-danger{% endif %}">{{ record.variance_cash|floatformat:2|intcomma }}</td>
+                    </tr>
+                    <tr>
+                        <td>Petty cash</td>
+                        <td class="text-end text-currency">{{ record.counted_petty_cash|floatformat:2|intcomma }}</td>
+                        <td class="text-end text-currency">{{ record.book_petty_cash|floatformat:2|intcomma }}</td>
+                        <td class="text-end text-currency{% if record.variance_petty_cash %} text-danger{% endif %}">{{ record.variance_petty_cash|floatformat:2|intcomma }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <footer class="stmt__notes">
+            <p>Counted by {{ record.counted_by|default:"—" }}{% if record.witness_name %} · Witness {{ record.witness_name }}{% endif %}.</p>
+            {% if record.notes %}<p>{{ record.notes }}</p>{% endif %}
+            <p>This record does not post or change journals. Bank balances are confirmed with Bank Reconciliation.</p>
+        </footer>
+    </article>
+</div>
+{% endblock %}

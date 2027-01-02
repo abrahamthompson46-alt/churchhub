@@ -805,6 +805,51 @@ class WorkingDay(models.Model):
         return f"{self.church.name} — {self.date} ({self.get_status_display()})"
 
 
+class CashCount(models.Model):
+    """Physical till / petty-cash count versus book balances (control record, not a journal)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    church = models.ForeignKey(
+        "organization.Church",
+        on_delete=models.CASCADE,
+        related_name="cash_counts",
+    )
+    count_date = models.DateField(help_text="Business date of the physical count.")
+    counted_cash = models.DecimalField(max_digits=14, decimal_places=2)
+    counted_petty_cash = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    book_cash = models.DecimalField(max_digits=14, decimal_places=2)
+    book_petty_cash = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    variance_cash = models.DecimalField(max_digits=14, decimal_places=2)
+    variance_petty_cash = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    notes = models.TextField(blank=True)
+    witness_name = models.CharField(max_length=120, blank=True)
+    counted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cash_counts_recorded",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-count_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["church", "-count_date"]),
+        ]
+
+    def __str__(self):
+        return f"{self.church.name} cash count {self.count_date}"
+
+    @property
+    def is_balanced(self):
+        return self.variance_cash == 0 and self.variance_petty_cash == 0
+
+    @property
+    def variance_total(self):
+        return self.variance_cash + self.variance_petty_cash
+
+
 class FinancialIdempotencyKey(models.Model):
     """Prevents duplicate financial submissions from double-clicks or retries."""
 

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Cash counts — ChurchHub{% endblock %}
+
+{% block content %}
+<div class="page-container page-shell">
+    {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Cash counts" page_description="Compare cash in the till with the books whenever you need — Sabbath close, month-end, or year-end." %}
+
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        {% if can_record %}
+        <a href="{% url 'transactions:cash_count_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Record a count</a>
+        {% endif %}
+        <a href="{% url 'reports:run' 'cash_position' %}" class="btn btn-outline-secondary btn-sm">Cash &amp; bank report</a>
+        <a href="{% url 'transactions:reconciliation_list' %}" class="btn btn-outline-secondary btn-sm">Bank reconciliation</a>
+    </div>
+
+    <div class="data-card">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th class="text-end">Till counted</th>
+                        <th class="text-end">Books (cash)</th>
+                        <th class="text-end">Variance</th>
+                        <th>Status</th>
+                        <th>Counted by</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in counts %}
+                    <tr>
+                        <td>{{ rec.count_date }}</td>
+                        <td class="text-end text-currency">{{ rec.counted_cash|floatformat:2|intcomma }}</td>
+                        <td class="text-end text-currency">{{ rec.book_cash|floatformat:2|intcomma }}</td>
+                        <td class="text-end text-currency{% if rec.variance_total %} text-danger{% endif %}">{{ rec.variance_total|floatformat:2|intcomma }}</td>
+                        <td>
+                            {% if rec.is_balanced %}
+                            <span class="badge text-bg-success">Balanced</span>
+                            {% else %}
+                            <span class="badge text-bg-warning">Variance</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ rec.counted_by|default:"—" }}</td>
+                        <td class="text-end"><a href="{% url 'transactions:cash_count_detail' rec.pk %}" class="table-link">Open</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">{% include "includes/empty_state.html" with icon="bi-cash-stack" message="No cash counts yet. Count the till and save the first record." %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.has_other_pages %}
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

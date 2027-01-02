@@ -14,6 +14,7 @@ from church_system.church_scope import filter_by_church
 from .models import (
     Account,
     BankReconciliation,
+    CashCount,
     FinancialAuditLog,
     FinancialPeriod,
     Transaction,
@@ -195,3 +196,31 @@ def reconciliation_items(reconciliation):
     return reconciliation.items.select_related(
         "transaction_line__transaction"
     ).order_by("-transaction_line__transaction__date")
+
+
+def cash_counts_qs(request):
+    return filter_by_church(
+        CashCount.objects.select_related("counted_by", "church"),
+        request,
+    ).order_by("-count_date", "-created_at")
+
+
+def cash_count_for_request(request, pk):
+    return get_object_or_404(
+        filter_by_church(
+            CashCount.objects.select_related("counted_by", "church"),
+            request,
+        ),
+        pk=pk,
+    )
+
+
+def latest_cash_count(church):
+    if not church:
+        return None
+    return (
+        CashCount.objects.filter(church=church)
+        .select_related("counted_by")
+        .order_by("-count_date", "-created_at")
+        .first()
+    )

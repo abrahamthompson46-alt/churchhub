@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 from . import views_adjustment
+from . import views_cash_count
 
 app_name = "transactions"
 
@@ -27,6 +28,9 @@ urlpatterns = [
     path("periods/unlock/", views.period_unlock, name="period_unlock"),
     path("working-day/open/", views.working_day_open, name="working_day_open"),
     path("working-day/close/", views.working_day_close, name="working_day_close"),
+    path("cash-counts/", views_cash_count.cash_count_list, name="cash_count_list"),
+    path("cash-counts/add/", views_cash_count.cash_count_create, name="cash_count_create"),
+    path("cash-counts/<uuid:pk>/", views_cash_count.cash_count_detail, name="cash_count_detail"),
     path("reconciliations/", views.reconciliation_list, name="reconciliation_list"),
     path("reconciliations/add/", views.reconciliation_create, name="reconciliation_create"),
     path("reconciliations/<uuid:pk>/", views.reconciliation_detail, name="reconciliation_detail"),

@@ -74,7 +74,7 @@ FK transaction, account; signed `amount`; optional `fund` (OPERATIONAL, TITHE_TR
 Account church must match transaction; locked txn blocks line edits.
 
 ### Other models
-`MonthlyCutoff`, `OfferingCategory`, `Budget` (levels CHURCH/DEPARTMENT/DISTRICT/CONFERENCE), `FinancialAuditLog`, `BankReconciliation` + `BankReconciliationItem`, `FinancialPeriod`, `WorkingDay` (OPEN/CLOSED), `FinancialIdempotencyKey` (RECEIPT/EXPENSE/REMITTANCE/LEDGER/PAYROLL_POST/PAYROLL_PAY).
+`MonthlyCutoff`, `OfferingCategory`, `Budget` (levels CHURCH/DEPARTMENT/DISTRICT/CONFERENCE), `FinancialAuditLog`, `BankReconciliation` + `BankReconciliationItem`, `CashCount` (till vs books; anytime), `FinancialPeriod`, `WorkingDay` (OPEN/CLOSED), `FinancialIdempotencyKey` (RECEIPT/EXPENSE/REMITTANCE/LEDGER/PAYROLL_POST/PAYROLL_PAY).
 
 ---
 
@@ -121,7 +121,7 @@ erDiagram
 
 ## 9. Forms (Current)
 
-`ReceiptForm` (category-driven teller receipt), `ClassicReceiptForm` (`?classic=1` multi-amount escape hatch), `ExpenseForm`, `PeriodLockForm`, `WorkingDayOpenForm`, `WorkingDayCloseForm`, `VoidTransactionForm`, `BankReconciliationForm`.
+`ReceiptForm` (category-driven teller receipt), `ClassicReceiptForm` (`?classic=1` multi-amount escape hatch), `ExpenseForm`, `PeriodLockForm`, `WorkingDayOpenForm`, `WorkingDayCloseForm`, `VoidTransactionForm`, `BankReconciliationForm`, `CashCountForm`.
 
 **Record Receipt (Current):** select active `ledger.LedgerCategory` (RECEIPT) → debit/credit preview from category defaults → amount + description (kept) → member required when `category.requires_member`. Server re-resolves accounts via `record_receipt_by_category` / `post_ledger_entry` (never trust client account IDs).
 
@@ -129,7 +129,7 @@ erDiagram
 
 ## 10. Views (Current)
 
-Pending approvals; approve/reject/bulk; receipt/expense/remittance record; **adjustment journal** create/confirm (`views_adjustment.py`); **post-record confirmation slip** (`transaction_confirm` / `transaction_receipt`); transaction list/detail/void; financial dashboard + exports; audit log; periods + working day open/close; reconciliations; `budget_report` redirects to `/budgets/`.
+Pending approvals; approve/reject/bulk; receipt/expense/remittance record; **adjustment journal** create/confirm (`views_adjustment.py`); **cash count** list/create/detail (`views_cash_count.py`); **post-record confirmation slip** (`transaction_confirm` / `transaction_receipt`); transaction list/detail/void; financial dashboard + exports; audit log; periods + working day open/close; reconciliations; `budget_report` redirects to `/budgets/`.
 
 Decorator `_finance_required`: login + view/manage finances or receipts/expenses.
 
@@ -153,18 +153,20 @@ Under `/transactions/` (`app_name=transactions`):
 | `periods/`, `lock/`, `unlock/` | periods |
 | `working-day/open/`, `close/` | working day |
 | `reconciliations/…` | recon |
+| `cash-counts/`, `add/`, `<uuid>/` | till count vs books |
 
 ---
 
 ## 12. Templates (Current)
 
-`templates/transactions/`: pending, transaction_list/detail, receipt, financial_dashboard, record_receipt/expense, audit_log, period_list, reconciliation_*, budget_report (legacy file; route redirects).
+`templates/transactions/`: pending, transaction_list/detail, receipt, financial_dashboard, record_receipt/expense, audit_log, period_list, reconciliation_*, cash_count_*, budget_report (legacy file; route redirects).
 
 ---
 
 ## 13. Business rules (Current)
 
 - Church required on every txn.  
+- **Cash count (Current):** church-scoped control record; snapshots approved cash/petty book balances as of the count date; does not post or edit journals; bank stays on Bank Reconciliation. View: `view_transactions` / `view_reconciliation` / `manage_finances`. Record: `manage_receipts` / `manage_reconciliation` / `manage_finances`. Counts are append-only (recount = new row).  
 - Reference format `{prefix}-{church.code}-{YYYY-MM}-{NNN}`.  
 - Receipt/expense amounts > 0.  
 - Remittance posting guarded against double transfer / pending REMIT audits.  

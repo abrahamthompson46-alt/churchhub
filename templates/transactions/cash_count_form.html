@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Record cash count — ChurchHub{% endblock %}
+
+{% block content %}
+<div class="page-container page-shell">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb" class="app-breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'transactions:cash_count_list' %}">Cash counts</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">New</li>
+                </ol>
+            </nav>
+            {% include "includes/page_header.html" with page_subtitle="Finance" page_title="Record a cash count" page_description="Count notes and coins in the till. The system snapshots the books as of the count date. This does not change journals." %}
+
+            <div class="cash-count-books card border-0 shadow-sm mb-3">
+                <div class="card-body card-body--compact">
+                    <p class="small text-uppercase text-muted fw-semibold mb-2">Books as of {{ count_date }}</p>
+                    <div class="metrics-row metrics-row--compact">
+                        <div class="metric-card">
+                            <span class="metric-label">Cash (books)</span>
+                            <span class="metric-value text-currency" id="book-cash" data-amount="{{ books.cash }}">{{ books.cash|floatformat:2|intcomma }}</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Petty cash (books)</span>
+                            <span class="metric-value text-currency" id="book-petty" data-amount="{{ books.petty_cash }}">{{ books.petty_cash|floatformat:2|intcomma }}</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">Bank (not counted here)</span>
+                            <span class="metric-value text-currency">{{ books.bank|floatformat:2|intcomma }}</span>
+                        </div>
+                    </div>
+                    <p class="form-hint mb-0 mt-2">Bank is reconciled separately. Equipment purchases already reduced cash; they stay on the balance sheet as assets.</p>
+                </div>
+            </div>
+
+            <div class="form-card-inner card compact-form">
+                <div class="card-body card-body--compact">
+                    <form method="post" novalidate class="compact-form" id="cash-count-form">
+                        {% csrf_token %}
+                        {% for field in form %}{% include "includes/form_field.html" with field=field %}{% endfor %}
+                        <p class="small mb-3" id="cash-count-preview">Enter the till total to see the variance.</p>
+                        <div class="d-flex gap-2 pt-1">
+                            <button type="submit" class="btn btn-primary">Save count</button>
+                            <a href="{% url 'transactions:cash_count_list' %}" class="btn btn-link">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const cash = document.getElementById("id_counted_cash");
+    const petty = document.getElementById("id_counted_petty_cash");
+    const preview = document.getElementById("cash-count-preview");
+    const bookCash = parseFloat((document.getElementById("book-cash") || {}).dataset.amount || "0");
+    const bookPetty = parseFloat((document.getElementById("book-petty") || {}).dataset.amount || "0");
+    function num(el) {
+        const v = parseFloat(el && el.value ? el.value : "0");
+        return Number.isFinite(v) ? v : 0;
+    }
+    function fmt(n) {
+        return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function update() {
+        if (!preview) return;
+        const vCash = num(cash) - bookCash;
+        const vPetty = num(petty) - bookPetty;
+        const total = vCash + vPetty;
+        if (!cash || cash.value === "") {
+            preview.textContent = "Enter the till total to see the variance.";
+            preview.className = "small mb-3 text-muted";
+            return;
+        }
+        if (Math.abs(total) < 0.005) {
+            preview.textContent = "Variance 0.00 — till matches the books.";
+            preview.className = "small mb-3 text-success";
+        } else {
+            preview.textContent = "Variance " + fmt(total) + " (cash " + fmt(vCash) + ", petty " + fmt(vPetty) + "). Positive means more in the till than the books.";
+            preview.className = "small mb-3 text-warning";
+        }
+    }
+    [cash, petty].forEach(function (el) {
+        if (el) el.addEventListener("input", update);
+    });
+    update();
+})();
+</script>
+{% endblock %}

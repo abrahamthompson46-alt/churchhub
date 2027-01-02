@@ -14,6 +14,7 @@ from django.db.models import Sum
 
 from .models import (
     Account,
+    CashCount,
     FinancialAuditLog,
     FinancialPeriod,
     MonthlyCutoff,
@@ -163,3 +164,7 @@ def set_monthly_cutoff_transfer_state(
     if church is not None and month is not None:
         return MonthlyCutoff.objects.filter(church=church, month=month).update(**updates)
     return 0
+
+
+def create_cash_count(**fields):
+    return CashCount.objects.create(**fields)

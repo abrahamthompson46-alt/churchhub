@@ -2100,6 +2100,29 @@ body.app-body.auth-page {
     margin-bottom: 1rem;
 }
 
+.report-run-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+    padding: 0.15rem 0 0.1rem;
+}
+.report-run-identity__kicker {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ch-text);
+    letter-spacing: -0.01em;
+}
+.report-run-identity__period {
+    font-size: 0.75rem;
+    color: var(--ch-muted);
+}
+.stmt--table .stmt__masthead {
+    padding: 0.55rem 0.9rem 0.4rem;
+}
+
 .page-container--report-run {
     --ch-content-gap: 0.35rem;
     gap: 0.35rem;
@@ -7607,14 +7630,15 @@ a.alert-banner:hover {
     border-bottom-color: var(--ch-border);
 }
 .stmt__notes {
-    padding: 1rem 1.5rem 1.25rem;
+    padding: 0.7rem 0.95rem 0.9rem;
     background: #f8fafc;
-    border-top: 1px solid var(--ch-border);
+    border-top: 1px dashed var(--ch-border);
 }
 .stmt__notes p {
     margin: 0 0 0.35rem;
-    font-size: 0.8rem;
-    color: var(--ch-muted);
+    font-size: 0.78rem;
+    color: var(--ch-text-secondary);
+    line-height: 1.45;
 }
 .stmt__notes p:last-child { margin-bottom: 0; }
 .gl__list {

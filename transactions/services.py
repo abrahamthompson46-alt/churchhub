@@ -1497,6 +1497,66 @@ def create_bank_reconciliation(church, bank_account, statement_date, statement_b
 
 
 @db_transaction.atomic
+def record_cash_count(
+    church,
+    user,
+    *,
+    count_date,
+    counted_cash,
+    counted_petty_cash=Decimal("0.00"),
+    notes="",
+    witness_name="",
+):
+    """Snapshot book cash/petty vs physical count. Does not post a journal."""
+    if church is None:
+        raise ValueError("A church is required to record a cash count.")
+    count_date = count_date or timezone.localdate()
+    cash_amt = _quantize_currency(counted_cash)
+    petty_amt = _quantize_currency(counted_petty_cash or Decimal("0.00"))
+    if cash_amt < 0 or petty_amt < 0:
+        raise ValueError("Counted amounts cannot be negative.")
+
+    from transactions.treasury import get_cash_position
+
+    books = get_cash_position(church, as_of=count_date)
+    book_cash = _quantize_currency(books["cash"])
+    book_petty = _quantize_currency(books["petty_cash"])
+    variance_cash = _quantize_currency(cash_amt - book_cash)
+    variance_petty = _quantize_currency(petty_amt - book_petty)
+
+    record = repo.create_cash_count(
+        church=church,
+        count_date=count_date,
+        counted_cash=cash_amt,
+        counted_petty_cash=petty_amt,
+        book_cash=book_cash,
+        book_petty_cash=book_petty,
+        variance_cash=variance_cash,
+        variance_petty_cash=variance_petty,
+        notes=(notes or "").strip(),
+        witness_name=(witness_name or "").strip(),
+        counted_by=user,
+    )
+    _log_audit(
+        church,
+        "CREATE",
+        user,
+        details={
+            "type": "cash_count",
+            "cash_count_id": str(record.pk),
+            "count_date": count_date.isoformat(),
+            "counted_cash": str(cash_amt),
+            "book_cash": str(book_cash),
+            "variance_cash": str(variance_cash),
+            "counted_petty_cash": str(petty_amt),
+            "book_petty_cash": str(book_petty),
+            "variance_petty_cash": str(variance_petty),
+        },
+    )
+    return record
+
+
+@db_transaction.atomic
 def update_reconciliation_matches(reconciliation, matched_line_ids, user):
     """Mark selected ledger lines as matched on a reconciliation."""
     if reconciliation.is_reconciled:

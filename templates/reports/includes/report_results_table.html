@@ -1,0 +1,53 @@
+{% load humanize %}
+<article class="stmt stmt--compact stmt--table" aria-label="{{ data.title }}">
+    <header class="stmt__masthead">
+        {% include "reports/includes/report_document_head.html" %}
+        <div class="stmt__heading">
+            <div>
+                <h2 class="stmt__title">{{ data.title }}</h2>
+                <p class="stmt__period">{{ data.period_label }} · {{ data.start_date }} to {{ data.end_date }}</p>
+            </div>
+        </div>
+    </header>
+    {% if data.statement.kpis %}
+    <div class="stmt__kpis" role="list">
+        {% for kpi in data.statement.kpis %}
+        <div class="stmt__kpi stmt__kpi--{{ kpi.tone|default:'primary' }}" role="listitem">
+            <span class="stmt__kpi-label">{{ kpi.label }}</span>
+            <span class="stmt__kpi-value text-currency">
+                {% if kpi.format == "integer" %}{{ kpi.value|intcomma }}{% else %}{{ kpi.value|floatformat:2|intcomma }}{% endif %}
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table table-sm stmt__table mb-0">
+            <thead>
+                <tr>
+                    {% for h in data.headers %}
+                    <th{% if forloop.counter > 1 %} class="text-end"{% endif %}>{{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data.rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td{% if not forloop.first %} class="text-end text-currency"{% endif %}>{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="{{ data.headers|length }}">{% include "includes/empty_state.html" with icon="bi-inbox" message="No data for this period." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if data.statement.notes %}
+    <footer class="stmt__notes">
+        {% for note in data.statement.notes %}
+        <p>{{ note }}</p>
+        {% endfor %}
+    </footer>
+    {% endif %}
+</article>

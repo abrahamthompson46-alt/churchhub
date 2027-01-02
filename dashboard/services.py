@@ -1772,10 +1772,12 @@ def build_home_context(request):
         context["net_balance"] = ek["mtd_net"]
 
     if show_teller and church_focused:
+        from transactions.selectors import latest_cash_count
         from transactions.treasury import get_cash_position, get_teller_daily_summary
 
         ops_church = scope.primary_church
         context["cash_position"] = get_cash_position(ops_church)
+        context["last_cash_count"] = latest_cash_count(ops_church)
         context["teller_console"] = get_teller_daily_summary(ops_church)
         context["show_teller_console"] = True
         context["suppress_workspace_cash"] = False

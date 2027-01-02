@@ -207,6 +207,7 @@ Tenant: **global** catalog (not church-scoped). Authorization scope is applied a
 | `BankReconciliationItem` | BigAuto | FK reconciliation, transaction_line | via rec |
 | `FinancialPeriod` | UUID | FK church, locked_by; unique `(church, year, month)` | church |
 | `WorkingDay` | UUID | FK church, opened_by, closed_by; unique `(church, date)`; indexes church+status/date | church |
+| `CashCount` | UUID | FK church, counted_by; counted/book/variance cash & petty; count_date; notes; witness_name; index church+count_date | church |
 | `FinancialIdempotencyKey` | UUID | FK church, user, transaction nullable; unique `(church, user, action, idempotency_key)` | church |
 
 ---

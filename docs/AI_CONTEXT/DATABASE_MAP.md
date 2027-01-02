@@ -159,6 +159,7 @@ Age groups (computed, not a stored enum on Member): `CHILD`, `TEEN`, `YOUTH`, `A
 | `Budget` | Levels CHURCH/DEPARTMENT/DISTRICT/CONFERENCE; year; org FKs; FK `account`; `amount` |
 | `FinancialAuditLog` | Financial audit |
 | `BankReconciliation` / `BankReconciliationItem` | Bank reconciliation |
+| `CashCount` | Physical till/petty count vs book snapshot (control record, not a journal) |
 | `FinancialPeriod` | Year/month period; `is_locked` |
 | `WorkingDay` | Business date; status OPEN/CLOSED |
 | `FinancialIdempotencyKey` | Idempotent financial operations |

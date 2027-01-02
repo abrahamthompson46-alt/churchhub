@@ -44,6 +44,8 @@ from permissions.checks import (
     can_manage_receipts,
     can_record_contributions,
     can_manage_reconciliation,
+    can_record_cash_counts,
+    can_view_cash_counts,
     can_manage_remittance_policy,
     can_manage_settlements,
     can_manage_spiritual_gifts,
@@ -309,6 +311,8 @@ def _finance_sections(user, active_church=None):
         planning_items.append(_item("Budgets", "budgets:list", "bi-calculator"))
     if can_view_reconciliation(user) or can_manage_reconciliation(user):
         planning_items.append(_item("Bank Reconciliation", "transactions:reconciliation_list", "bi-bank"))
+    if can_view_cash_counts(user) or can_record_cash_counts(user):
+        planning_items.append(_item("Cash counts", "transactions:cash_count_list", "bi-cash-stack"))
     if planning_items:
         sections.append(_section("Planning & cash", planning_items, "planning", zone="operations"))
 
@@ -817,6 +821,7 @@ MODULE_TABS = {
         _item("Budgets", "budgets:list", "bi-calculator"),
         _item("Remittance", "remittance:index", "bi-percent"),
         _item("Reconcile", "transactions:reconciliation_list", "bi-bank"),
+        _item("Cash count", "transactions:cash_count_list", "bi-cash-stack"),
         _item("Payroll", "payroll:index", "bi-currency-exchange"),
         _item("Assets", "assets:index", "bi-box-seam"),
     ],
@@ -867,6 +872,7 @@ FINANCE_TABS_TREASURY = frozenset({
     "ledger:index",
     "budgets:list",
     "remittance:index",
+    "transactions:cash_count_list",
 })
 FINANCE_TABS_LEADERSHIP = frozenset({
     "transactions:record_receipt",
@@ -874,6 +880,7 @@ FINANCE_TABS_LEADERSHIP = frozenset({
     "transactions:transaction_list",
     "remittance:index",
     "budgets:list",
+    "transactions:cash_count_list",
 })
 FINANCE_TABS_SECRETARY = frozenset({
     "transactions:pending_approvals",
@@ -903,6 +910,7 @@ def _prune_finance_tabs(user, tabs):
             "remittance:index",
             "transactions:adjustment_create",
             "transactions:reconciliation_list",
+            "transactions:cash_count_list",
             "payroll:index",
             "assets:index",
         ]
@@ -921,6 +929,7 @@ def _prune_finance_tabs(user, tabs):
             "budgets:list",
             "remittance:index",
             "transactions:adjustment_create",
+            "transactions:cash_count_list",
         ]
     elif user.role == UserRole.LOCAL_PASTOR:
         allow = FINANCE_TABS_LEADERSHIP
@@ -930,6 +939,7 @@ def _prune_finance_tabs(user, tabs):
             "transactions:transaction_list",
             "remittance:index",
             "budgets:list",
+            "transactions:cash_count_list",
         ]
     elif user.role == UserRole.SECRETARY:
         allow = FINANCE_TABS_SECRETARY
@@ -940,7 +950,12 @@ def _prune_finance_tabs(user, tabs):
             "ledger:index",
         ]
     else:
-        allow = FINANCE_TABS_TREASURY | {"payroll:index", "assets:index", "transactions:reconciliation_list"}
+        allow = FINANCE_TABS_TREASURY | {
+            "payroll:index",
+            "assets:index",
+            "transactions:reconciliation_list",
+            "transactions:cash_count_list",
+        }
         priority = [
             "transactions:record_receipt",
             "transactions:record_expense",
@@ -951,6 +966,7 @@ def _prune_finance_tabs(user, tabs):
             "remittance:index",
             "budgets:list",
             "transactions:reconciliation_list",
+            "transactions:cash_count_list",
             "ledger:index",
             "payroll:index",
             "assets:index",
@@ -1087,6 +1103,9 @@ def _tab_allowed(user, url_name, active_church=None, item=None):
         "budgets:list": lambda: can_view_budgets(user) or can_manage_budgets(user),
         "transactions:reconciliation_list": lambda: (
             can_view_reconciliation(user) or can_manage_reconciliation(user)
+        ),
+        "transactions:cash_count_list": lambda: (
+            can_view_cash_counts(user) or can_record_cash_counts(user)
         ),
         "remittance:index": lambda: _can_access_remittance_policy_index(user)
         and _church_feature(active_church, "remittance", user),

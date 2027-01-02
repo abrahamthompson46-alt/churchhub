@@ -1305,7 +1305,8 @@ def _income_statement(request, start, end, **hierarchy):
             "Figures are period activity shown as positive amounts. Income accounts "
             "are credit-normal; expense accounts are debit-normal. Fund receipts "
             "(Welfare Fund and Combined Retention) are excluded from net surplus so "
-            "it matches Current Year Earnings on the Balance Sheet. Click an account "
+            "it matches Current Year Earnings on the Balance Sheet. Surplus is not "
+            "the cash in the till — count cash separately. Click an account "
             "name for posted journal detail.",
         ],
     )
@@ -1338,11 +1339,17 @@ def _cash_position(request, start, end, **hierarchy):
     headers = ["Church", "Account", "Type", "Balance"]
     rows = []
     total = Decimal("0")
+    till_total = Decimal("0")
+    bank_total = Decimal("0")
     for entry in sorted(balances.values(), key=lambda x: (x["church_name"], x["account"].name)):
         if entry["account"].account_type not in {"CASH", "BANK"}:
             continue
         bal = _quantize(entry["balance"])
         total += bal
+        if entry["account"].account_type == "CASH":
+            till_total += bal
+        else:
+            bank_total += bal
         rows.append([
             entry["church_name"],
             entry["account"].name,
@@ -1358,8 +1365,35 @@ def _cash_position(request, start, end, **hierarchy):
         }
         for row in rows[:-1]
     ]
+    kpis = [
+        {"label": "Till & petty (cash)", "value": till_total, "tone": "primary"},
+        {"label": "Bank", "value": bank_total, "tone": "primary"},
+        {"label": "Cash & bank total", "value": total, "tone": "success"},
+    ]
+    notes = [
+        "Balances as of period end for CASH and BANK accounts (approved, non-voided journals).",
+        "Count the till against Cash (and Petty Cash). Confirm bank with Bank Reconciliation — equipment purchases reduce cash and stay on the balance sheet as assets.",
+        "Net surplus is not the cash in the tin.",
+    ]
+    church_list = list(churches)
+    if len(church_list) == 1:
+        from transactions.selectors import latest_cash_count
+
+        last = latest_cash_count(church_list[0])
+        if last:
+            kpis.append(
+                {
+                    "label": f"Last till count ({last.count_date})",
+                    "value": last.variance_total,
+                    "tone": "success" if last.is_balanced else "warning",
+                }
+            )
+            notes.append(
+                f"Latest cash count on {last.count_date}: till variance "
+                f"{last.variance_cash}."
+            )
     statement = _statement(
-        kpis=[{"label": "Cash & bank total", "value": total, "tone": "primary"}],
+        kpis=kpis,
         sections=[
             {
                 "id": "cash-bank",
@@ -1369,13 +1403,13 @@ def _cash_position(request, start, end, **hierarchy):
                 "empty": "No cash or bank balances at period end.",
             }
         ],
-        notes=["Balances as of period end for CASH and BANK accounts only."],
+        notes=notes,
     )
     return {
         "title": "Cash & Bank Position",
         "headers": headers,
         "rows": rows,
-        "summary": {"total": total},
+        "summary": {"total": total, "till": till_total, "bank": bank_total},
         "statement": statement,
     }
 

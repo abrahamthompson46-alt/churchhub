@@ -373,3 +373,40 @@ class BankReconciliationForm(forms.Form):
             self.fields["bank_account"].queryset = Account.objects.filter(
                 church=church, account_type="BANK"
             )
+
+
+class CashCountForm(forms.Form):
+    count_date = forms.DateField(
+        label="Count date",
+        widget=forms.DateInput(attrs={**input_attrs(), "type": "date"}),
+    )
+    counted_cash = forms.DecimalField(
+        label="Cash in the till",
+        min_value=Decimal("0.00"),
+        decimal_places=2,
+        widget=forms.NumberInput(attrs=_MONEY(id="id_counted_cash")),
+    )
+    counted_petty_cash = forms.DecimalField(
+        label="Petty cash",
+        min_value=Decimal("0.00"),
+        decimal_places=2,
+        required=False,
+        initial=Decimal("0.00"),
+        widget=forms.NumberInput(attrs=_MONEY(id="id_counted_petty_cash")),
+    )
+    witness_name = forms.CharField(
+        required=False,
+        label="Witness (optional)",
+        widget=forms.TextInput(attrs=input_attrs(placeholder="Second person who counted")),
+    )
+    notes = forms.CharField(
+        required=False,
+        label="Notes",
+        widget=forms.Textarea(
+            attrs=textarea_attrs(rows=2, placeholder="Over/short explanation, envelope totals, …")
+        ),
+    )
+
+    def clean_counted_petty_cash(self):
+        value = self.cleaned_data.get("counted_petty_cash")
+        return value if value is not None else Decimal("0.00")

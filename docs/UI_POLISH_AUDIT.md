@@ -79,6 +79,11 @@ Visual QA after deploy: hard-refresh (`Ctrl+F5`) so `style.css?v=20261130ui8` lo
 - **Approvals** journal steps policy → compact form + `form_actions`.
 - **Staff password reset** (`registration/*`) → compact auth cards.
 
+## Wave 9 roll-out (Current)
+
+- **Reports run:** identity bar (title + period + church) on every generate screen; table reports share statement chrome (`stmt--table`); notes/KPIs denser; CSS cache `style.css?v=20270102r1`.
+- **Cash counts:** till vs books, anytime (Finance → Cash counts).
+
 ## Wave 8 roll-out (Current)
 
 - **Transaction confirmation** (`receipt.html`): `print-document` toolbar parity; print styles in global CSS.
